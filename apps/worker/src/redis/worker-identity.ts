@@ -54,7 +54,7 @@ export class WorkerIdentity {
   }
 
   get name(): string {
-    if (!this.current) throw new Error('Identidad del worker sin reservar');
+    if (!this.current) throw new Error('Worker identity not reserved');
     return this.current;
   }
 
@@ -68,7 +68,7 @@ export class WorkerIdentity {
       const ok = await this.take(this.configured);
       if (!ok)
         this.logger.warn(
-          `Ya hay otra réplica viva con ${this.nameVariable}=${this.configured}: la Actividad las mezclará`,
+          `There is already another live replica with ${this.nameVariable}=${this.configured}: Activity will mix them up`,
         );
       this.current = this.configured;
     } else {
@@ -76,7 +76,7 @@ export class WorkerIdentity {
         if (await this.take(`${this.prefix}-${n}`)) this.current = `${this.prefix}-${n}`;
       if (!this.current)
         throw new Error(
-          `No hay ningún nombre libre entre ${this.prefix}-1 y ${this.prefix}-${MAX_ORDINAL}`,
+          `No free name between ${this.prefix}-1 and ${this.prefix}-${MAX_ORDINAL}`,
         );
     }
     processWorkerName = this.current;
@@ -148,7 +148,7 @@ export class WorkerIdentity {
       // Caducó (Redis caído o el proceso parado mucho rato): se vuelve a reservar si está libre.
       if (extended !== 1 && !(await this.take(this.current)))
         this.logger.warn(
-          `El nombre ${this.current} lo ha reservado otra réplica mientras esta no respondía`,
+          `The name ${this.current} was reserved by another replica while this one was not responding`,
         );
       if (this.info)
         await this.redis.client.set(

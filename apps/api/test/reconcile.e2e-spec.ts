@@ -364,7 +364,7 @@ describe('Reconciliación (e2e)', () => {
     const created = page.items.filter((n) => n.kind === 'asset_created');
     expect(created.map((n) => n.assetName).sort()).toEqual(['docker', 'pve']);
     const fromPve = created.find((n) => n.assetName === 'pve')!;
-    expect(fromPve.message).toBe('pve: 2 nuevos — debian (lxc), docker (lxc)');
+    expect(fromPve.message).toBe('pve: 2 new — debian (lxc), docker (lxc)');
     expect(fromPve.items.map((i) => [i.name, i.type])).toEqual([
       ['debian', 'lxc'],
       ['docker', 'lxc'],
@@ -446,7 +446,7 @@ describe('Reconciliación (e2e)', () => {
     expect((await notifications()).items[0]).toMatchObject({
       kind: 'asset_missing',
       assetName: 'pve',
-      message: 'pve: 1 desaparecido — docker (lxc)',
+      message: 'pve: 1 missing — docker (lxc)',
     });
 
     await reconcile(node.id);
@@ -460,7 +460,7 @@ describe('Reconciliación (e2e)', () => {
       expect((await assetByName(name)).status).toBe('retired');
     expect((await notifications()).items[0]).toMatchObject({
       kind: 'asset_retired',
-      message: 'pve: 1 retirado tras no verse — docker (lxc)',
+      message: 'pve: 1 retired after not being seen — docker (lxc)',
     });
     // Nada borrado: assets, snapshots y findings siguen.
     const [{ assets, snaps, findings }]: {
@@ -570,7 +570,7 @@ describe('Reconciliación (e2e)', () => {
     // Sin escaneo: 409 bajo demanda, fuera de la lista por defecto y del árbol; con «Ver todas», sí.
     const scan = await request('POST', `/assets/${web1.id}/scan`);
     expect(scan.statusCode).toBe(409);
-    expect(scan.json<{ message: string }>().message).toMatch(/desactivado/);
+    expect(scan.json<{ message: string }>().message).toMatch(/turned off/);
     const list = (
       await request('GET', '/vulnerabilities?status=open&minSeverity=LOW')
     ).json<Page<VulnerabilitySummary>>();
@@ -661,7 +661,7 @@ describe('Reconciliación (e2e)', () => {
     const after = await failures();
     expect(after.length).toBe(before + 1);
     expect(after[0]).toMatchObject({ assetName: 'pve' });
-    expect(after[0].message).toMatch(/^Descubrimiento de pve en la reconciliación: /);
+    expect(after[0].message).toMatch(/^Discovery of pve in the reconciliation: /);
     // Nada pasa a missing por un fallo.
     expect((await assetByName('docker')).status).toBe('active');
   });

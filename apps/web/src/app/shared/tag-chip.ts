@@ -1,3 +1,4 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { Component, input, output } from '@angular/core';
 
 /**
@@ -6,6 +7,7 @@ import { Component, input, output } from '@angular/core';
  */
 @Component({
   selector: 'app-tag-chip',
+  imports: [TranslocoPipe],
   template: `
     <span
       class="tag-chip"
@@ -19,7 +21,7 @@ import { Component, input, output } from '@angular/core';
         <button
           type="button"
           class="remove"
-          [attr.aria-label]="'Quitar el tag ' + tag()"
+          [attr.aria-label]="('shared.tagChip.quitar_el_tag' | transloco) + tag()"
           (click)="remove.emit(); $event.stopPropagation()"
         >
           <i class="bi bi-x" aria-hidden="true"></i>

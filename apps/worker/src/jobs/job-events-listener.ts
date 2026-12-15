@@ -126,12 +126,12 @@ export class JobEventsListener {
       this.enqueue(args.jobId, () =>
         this.runs.requeuedById(
           args.jobId,
-          (worker) => `Vuelve a la cola: ${worker} dejó de responder`,
+          (worker) => `Back to the queue: ${worker} stopped responding`,
         ),
       );
     });
     events.on('error', (error: Error) =>
-      this.logger.warn(`Eventos de la cola ${name}: ${error.name}`),
+      this.logger.warn(`Events of queue ${name}: ${error.name}`),
     );
   }
 
@@ -140,7 +140,7 @@ export class JobEventsListener {
       .then(fn)
       .catch((error: unknown) =>
         this.logger.warn(
-          `No se pudo registrar un evento del job ${id}: ${(error as Error).name}`,
+          `Could not record an event of job ${id}: ${(error as Error).name}`,
         ),
       )
       .finally(() => {

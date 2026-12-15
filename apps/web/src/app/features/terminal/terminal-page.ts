@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import {
   afterNextRender,
   Component,
@@ -38,20 +39,44 @@ import {
 
 /** Por qué terminó la sesión, para la persona. */
 export const TERMINAL_CLOSE_LABELS: Record<TerminalCloseReason, string> = {
-  exit: 'La sesión ha terminado',
-  client: 'Te has desconectado',
-  idle: 'Cerrada por inactividad',
-  max_duration: 'Cerrada: llegó a su duración máxima',
-  gateway_shutdown: 'Cerrada: el gateway se ha reiniciado',
-  limit: 'Sin hueco para otra terminal',
-  connect_failed: 'No se pudo conectar',
-  expired: 'El ticket caducó',
-  denied: 'Acceso denegado',
-  revoked: 'Cortada por InfraWard',
-  gateway_lost: 'El gateway dejó de responder',
+  get exit() {
+    return translate('terminal.page.la_sesion_ha_terminado');
+  },
+  get client() {
+    return translate('terminal.page.te_has_desconectado');
+  },
+  get idle() {
+    return translate('terminal.page.cerrada_por_inactividad');
+  },
+  get max_duration() {
+    return translate('terminal.page.cerrada_llego_a_su');
+  },
+  get gateway_shutdown() {
+    return translate('terminal.page.cerrada_el_gateway_se');
+  },
+  get limit() {
+    return translate('terminal.page.sin_hueco_para_otra');
+  },
+  get connect_failed() {
+    return translate('terminal.page.no_se_pudo_conectar');
+  },
+  get expired() {
+    return translate('terminal.page.el_ticket_caduco');
+  },
+  get denied() {
+    return translate('terminal.page.acceso_denegado');
+  },
+  get revoked() {
+    return translate('terminal.page.cortada_por_infraward');
+  },
+  get gateway_lost() {
+    return translate('terminal.page.el_gateway_dejo_de');
+  },
 };
 
-export const LEAVE_QUESTION = 'La terminal sigue abierta. ¿Salir y cerrarla?';
+export function leaveQuestion(): string {
+  return translate('terminal.page.leave');
+}
 
 type State =
   | { kind: 'connecting' }
@@ -71,7 +96,7 @@ const RESIZE_DEBOUNCE_MS = 120;
  */
 @Component({
   selector: 'app-terminal-page',
-  imports: [RouterLink, ButtonModule, TagModule, TooltipModule],
+  imports: [TranslocoPipe, RouterLink, ButtonModule, TagModule, TooltipModule],
   templateUrl: './terminal-page.html',
   styleUrl: './terminal-page.scss',
 })
@@ -150,19 +175,19 @@ export class TerminalPage {
   /** `canDeactivate` de la ruta. */
   canLeave(): boolean {
     if (!this.isOpen() || !this.socket) return true;
-    return confirm(LEAVE_QUESTION);
+    return confirm(leaveQuestion());
   }
 
   async copy(): Promise<void> {
     const text = this.view?.getSelection() ?? '';
     if (!text) {
-      this.messages.add({ severity: 'info', summary: 'Selecciona primero el texto a copiar' });
+      this.messages.add({ severity: 'info', summary: translate('terminal.page.selecciona_primero_el_texto') });
       return;
     }
     try {
       await navigator.clipboard.writeText(text);
     } catch {
-      this.messages.add({ severity: 'warn', summary: 'El navegador no deja copiar aquí' });
+      this.messages.add({ severity: 'warn', summary: translate('terminal.page.el_navegador_no_deja') });
     }
     this.view?.focus();
   }
@@ -175,8 +200,8 @@ export class TerminalPage {
     } catch {
       this.messages.add({
         severity: 'warn',
-        summary: 'El navegador no deja leer el portapapeles',
-        detail: 'Usa Ctrl+Shift+V (Cmd+V en macOS)',
+        summary: translate('terminal.page.el_navegador_no_deja_2'),
+        detail: translate('terminal.page.usa_ctrl_shift_v'),
       });
     }
     this.view?.focus();
@@ -195,28 +220,28 @@ export class TerminalPage {
       this.awaitConfirmation();
       return;
     }
-    this.view.write('\r\n\x1b[2m── Reconectando… ──\x1b[0m\r\n');
+    this.view.write(translate('terminal.page.2m_reconectando_0m'));
     void this.connect();
   }
 
   /** «Ejecutar»: la persona confirma la acción de la URL. */
   run(): void {
     if (this.state().kind !== 'confirm') return;
-    this.view?.write('\r\n\x1b[2m── Ejecutando… ──\x1b[0m\r\n');
+    this.view?.write(translate('terminal.page.2m_ejecutando_0m'));
     void this.connect();
   }
 
   /** Lo que hará la acción, para confirmarla («habilitar Podman rootless para alice, bob»). */
   actionLabel(): string {
     const action = this.terminalAction();
-    return action ? `habilitar Podman rootless para ${action.users.join(', ')}` : '';
+    return action ? translate('terminal.page.habilitar_podman_rootless_para', { join: action.users.join(', ') }) : '';
   }
 
   /** Acción válida en la URL: se queda a la espera de «Ejecutar» sin pedir ticket. */
   private awaitConfirmation(): void {
     this.state.set({ kind: 'confirm' });
     this.view?.write(
-      `\r\n\x1b[2m── Sin ejecutar: confirma arriba para ${this.actionLabel()} ──\x1b[0m\r\n`,
+      translate('terminal.page.2m_sin_ejecutar_confirma', { actionLabel: this.actionLabel() }),
     );
   }
 
@@ -225,9 +250,9 @@ export class TerminalPage {
       .then((asset) => {
         const name = asset.displayName ?? asset.name;
         this.assetName.set(name);
-        this.title.setTitle(`Terminal · ${name}`);
+        this.title.setTitle(translate('terminal.page.terminal_2', { name }));
       })
-      .catch(() => this.title.setTitle('Terminal · InfraWard'));
+      .catch(() => this.title.setTitle(translate('terminal.page.terminal_infraward')));
     await this.loadAndConnect();
   }
 
@@ -239,7 +264,7 @@ export class TerminalPage {
       view = await this.engine(container, this.theme());
     } catch (error) {
       console.error('No se pudo cargar la terminal', error);
-      this.state.set({ kind: 'closed', message: 'No se pudo cargar la terminal', error: true });
+      this.state.set({ kind: 'closed', message: translate('terminal.page.no_se_pudo_cargar'), error: true });
       return;
     }
     this.view = view;
@@ -278,7 +303,7 @@ export class TerminalPage {
     socket.onclose = () => {
       if (this.socket !== socket) return;
       this.socket = null;
-      if (this.isOpen()) this.closed('Se ha perdido la conexión con el gateway', true);
+      if (this.isOpen()) this.closed(translate('terminal.page.se_ha_perdido_la'), true);
     };
     this.view?.focus();
   }
@@ -293,7 +318,7 @@ export class TerminalPage {
         });
         if (this.terminalAction())
           this.view?.write(
-            `\x1b[2m── Solo lectura: habilitar Podman rootless para ${this.terminalAction()!.users.join(', ')} (sudo sh -c <script de InfraWard>) ──\x1b[0m\r\n`,
+            `\x1b[2m── ${translate('terminal.page.podmanBanner', { users: this.terminalAction()!.users.join(', ') })} ──\x1b[0m\r\n`,
           );
         return;
       case 'notice':
@@ -301,10 +326,10 @@ export class TerminalPage {
         this.messages.add({ severity: 'warn', summary: message.message, life: 10_000 });
         return;
       case 'exit': {
-        const label = TERMINAL_CLOSE_LABELS[message.reason] ?? 'La sesión ha terminado';
+        const label = TERMINAL_CLOSE_LABELS[message.reason] ?? translate('terminal.page.la_sesion_ha_terminado');
         const text = message.message ? `${label}: ${message.message}` : label;
         const error = message.reason !== 'exit' && message.reason !== 'client';
-        this.view?.write(`\r\n\x1b[${error ? '31' : '2'}m[InfraWard] ${text}\x1b[0m\r\n`);
+        this.view?.write(translate('terminal.page.m_infraward_0m', { error: error ? '31' : '2', text }));
         this.closed(text, error);
         return;
       }
@@ -319,7 +344,7 @@ export class TerminalPage {
     const socket = this.socket;
     this.socket = null;
     if (socket && socket.readyState <= 1) socket.close(1000, 'client');
-    if (this.isOpen()) this.closed('Te has desconectado', false);
+    if (this.isOpen()) this.closed(translate('terminal.page.te_has_desconectado'), false);
   }
 
   /** ¿Terminal de solo lectura? (se ve la salida, no se escribe). */
@@ -370,11 +395,11 @@ export class TerminalPage {
     if (error instanceof HttpErrorResponse && error.status === 403) {
       const code = (error.error as { code?: string } | null)?.code;
       if (code === 'recent_auth_required' || code === 'mfa_required_for_action')
-        return 'Hace falta confirmar tu identidad para abrir la terminal';
-      return 'No tienes permiso para abrir una terminal en este asset';
+        return translate('terminal.page.hace_falta_confirmar_tu');
+      return translate('terminal.page.no_tienes_permiso_para');
     }
     if (error instanceof Error && error.message === 'Acción no válida')
-      return 'El enlace de la terminal no es válido';
-    return apiErrorMessage(error, 'No se pudo abrir la terminal');
+      return translate('terminal.page.el_enlace_de_la');
+    return apiErrorMessage(error, translate('terminal.page.no_se_pudo_abrir'));
   }
 }

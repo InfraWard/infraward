@@ -27,6 +27,7 @@ export interface PolicyRuleInput {
   reconcileIntervalMinutes: number | null;
   scanEnabled: boolean | null;
   scanPeriodic: boolean | null;
+  authAlerts?: boolean | null;
   /** Lo que excluye del escaneo (QoL-6b); null = nada. */
   scanExclusions?: ScanExclusions | null;
 }
@@ -94,6 +95,7 @@ export function resolvePolicies(
       DEFAULT_INVENTORY_POLICY.reconcileIntervalMinutes,
     scanEnabled: global?.scanEnabled ?? DEFAULT_INVENTORY_POLICY.scanEnabled,
     scanPeriodic: global?.scanPeriodic ?? DEFAULT_INVENTORY_POLICY.scanPeriodic,
+    authAlerts: global?.authAlerts ?? DEFAULT_INVENTORY_POLICY.authAlerts,
   };
   const byAsset = new Map<string, PolicyRuleInput>();
   const byTag = new Map<string, PolicyRuleInput>();
@@ -341,10 +343,11 @@ export async function recomputePolicies(m: EntityManager): Promise<number> {
     reconcile_interval_minutes: number | null;
     scan_enabled: boolean | null;
     scan_periodic: boolean | null;
+    auth_alerts: boolean | null;
     scan_exclusions: ScanExclusions | null;
   }[] = await m.query(
     `SELECT scope, asset_id, tag, project_id, reconcile_interval_minutes, scan_enabled,
-            scan_periodic, scan_exclusions
+            scan_periodic, auth_alerts, scan_exclusions
        FROM inventory_policies`,
   );
   const imageHolders = new Map<string, string[]>();
@@ -386,6 +389,7 @@ export async function recomputePolicies(m: EntityManager): Promise<number> {
       reconcileIntervalMinutes: r.reconcile_interval_minutes,
       scanEnabled: r.scan_enabled,
       scanPeriodic: r.scan_periodic,
+      authAlerts: r.auth_alerts,
       scanExclusions: r.scan_exclusions,
     })),
     imageHolders,

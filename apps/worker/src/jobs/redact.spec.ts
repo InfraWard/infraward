@@ -8,9 +8,9 @@ describe('redactSecrets', () => {
       '-----END OPENSSH PRIVATE KEY-----',
     ].join('\n');
     const out = redactSecrets(`antes\n${key}\ndespués`);
-    expect(out).toBe('antes\n[clave privada censurada]\ndespués');
+    expect(out).toBe('antes\n[private key redacted]\ndespués');
     expect(redactSecrets('-----BEGIN RSA PRIVATE KEY-----\nMIIEow')).toBe(
-      '[clave privada censurada]',
+      '[private key redacted]',
     );
   });
 

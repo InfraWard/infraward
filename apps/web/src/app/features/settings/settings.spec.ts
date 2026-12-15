@@ -22,6 +22,7 @@ const ana: UserSummary = {
   origin: 'local',
   oidcLinked: false,
   mfaEnabled: false,
+  locale: null,
   emergency: false,
   active: true,
   mustChangePassword: false,
@@ -47,7 +48,7 @@ function configure(component: unknown) {
 function flushGeneral(http: HttpTestingController): void {
   for (const req of http.match('/api/inventory-policies'))
     req.flush({
-      global: { id: 'g', scope: 'global', reconcileIntervalMinutes: 360, scanEnabled: true, scanPeriodic: true },
+      global: { id: 'g', scope: 'global', reconcileIntervalMinutes: 360, scanEnabled: true, scanPeriodic: true, authAlerts: null },
       rules: [],
     });
 }

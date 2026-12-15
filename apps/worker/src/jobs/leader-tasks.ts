@@ -7,6 +7,8 @@ import {
   SBOM_REEVALUATE_ID,
 } from '@infraward/shared-types';
 import type { EnvironmentVariables } from '../config/env.validation.js';
+import { CveWatcher } from '../intel/cve-watcher.js';
+import { AuthLogIngest } from '../security/auth-log-ingest.js';
 import { IntelUpdater } from '../intel/intel-updater.js';
 import { PrioritizeTrigger } from '../intel/prioritize-trigger.js';
 import { InventoryReconciler } from '../inventory/reconciler.js';
@@ -53,6 +55,8 @@ export class LeaderTasks implements LeaderHooks {
     @Optional() private readonly acceptances?: AcceptanceExpiry,
     @Optional() private readonly alerts?: AlertDelivery,
     @Optional() private readonly logs?: JobRunLogs,
+    @Optional() private readonly cves?: CveWatcher,
+    @Optional() private readonly authLogs?: AuthLogIngest,
   ) {}
 
   async elected(): Promise<void> {
@@ -65,7 +69,7 @@ export class LeaderTasks implements LeaderHooks {
       const timer = setInterval(
         () =>
           void fn().catch((error: unknown) =>
-            this.logger.warn(`Tarea del líder: ${(error as Error).name}`),
+            this.logger.warn(`Leader task: ${(error as Error).name}`),
           ),
         ms,
       );
@@ -77,7 +81,7 @@ export class LeaderTasks implements LeaderHooks {
     void this.sweeper
       .sweep()
       .catch((error: unknown) =>
-        this.logger.warn(`Barrido de huérfanos: ${(error as Error).name}`),
+        this.logger.warn(`Orphan sweep: ${(error as Error).name}`),
       );
     every(PRUNE_EVERY_MS, () => this.prune());
     void this.prune();
@@ -86,7 +90,7 @@ export class LeaderTasks implements LeaderHooks {
       void alerts
         .publishStatus()
         .catch((error: unknown) =>
-          this.logger.warn(`Estado de las alertas: ${(error as Error).name}`),
+          this.logger.warn(`Alert state: ${(error as Error).name}`),
         );
       every(ALERTS_DISPATCH_EVERY_MS, () => alerts.dispatch());
     }
@@ -96,7 +100,7 @@ export class LeaderTasks implements LeaderHooks {
       void acceptances
         .run()
         .catch((error: unknown) =>
-          this.logger.warn(`Caducidad de riesgos aceptados: ${(error as Error).name}`),
+          this.logger.warn(`Expiry of accepted risks: ${(error as Error).name}`),
         );
     }
   }
@@ -105,6 +109,7 @@ export class LeaderTasks implements LeaderHooks {
   async prune(): Promise<void> {
     await this.runs.prune(this.config.get('JOB_RUNS_RETENTION_DAYS', { infer: true }));
     await this.logs?.prune(this.config.get('COLLECTION_LOG_RETENTION_DAYS', { infer: true }));
+    await this.authLogs?.prune();
   }
 
   async demoted(): Promise<void> {
@@ -117,28 +122,32 @@ export class LeaderTasks implements LeaderHooks {
   private async schedule(): Promise<void> {
     const steps: [string, () => Promise<unknown>][] = [
       [
-        'la reconciliación',
+        'the reconciliation',
         () => this.reconciler.schedule(this.config.get('RECONCILE_TICK', { infer: true })),
       ],
       [
-        'la re-evaluación de los SBOMs',
+        'the SBOM re-evaluation',
         () =>
           this.scans.scheduleReevaluation(
             this.config.get('SBOM_REEVALUATE_INTERVAL', { infer: true }),
           ),
       ],
       [
-        'la descarga de KEV y EPSS',
+        'the KEV and EPSS download',
         () => this.intel.schedule(this.config.get('VULN_INTEL_INTERVAL', { infer: true })),
       ],
       [
-        'la muestra de métricas',
+        'the CVE watch',
+        async () => this.cves?.schedule(this.config.get('CVE_WATCH_INTERVAL', { infer: true })),
+      ],
+      [
+        'the metrics sample',
         () =>
           this.metrics.schedule(this.config.get('METRICS_SAMPLE_INTERVAL', { infer: true })),
       ],
       // Schedulers de antes de separar las colas (sesión W-0).
       [
-        'los schedulers antiguos',
+        'the old schedulers',
         async () => {
           await this.queues
             .get(QUEUE_NAMES.discovery)
@@ -150,7 +159,7 @@ export class LeaderTasks implements LeaderHooks {
     for (const [what, step] of steps)
       await step().catch((error: unknown) =>
         this.logger.warn(
-          `No se pudo programar ${what}: ${(error as Error).name}: ${(error as Error).message}`,
+          `Could not schedule ${what}: ${(error as Error).name}: ${(error as Error).message}`,
         ),
       );
   }

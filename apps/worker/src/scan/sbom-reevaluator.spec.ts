@@ -204,7 +204,7 @@ describe('SbomReevaluator', () => {
         id: 's1',
         assetId: 'a1',
         json: '{"a":1}',
-        scan: new TrivyError('Trivy falló (código 1): bad SBOM'),
+        scan: new TrivyError('Trivy failed (code 1): bad SBOM'),
       },
       { id: 's2', assetId: 'a2', json: '{"b":2}', scan: 'timeout' },
       {
@@ -228,8 +228,8 @@ describe('SbomReevaluator', () => {
       .filter(([sql]) => sql.includes('evaluation_error = $2'))
       .map(([, p]) => p);
     expect(errors).toEqual([
-      ['s1', 'Trivy falló (código 1): bad SBOM'],
-      ['s2', 'Tiempo agotado tras 60 s (TRIVY_SCAN_TIMEOUT)'],
+      ['s1', 'Trivy failed (code 1): bad SBOM'],
+      ['s2', 'Timed out after 60 s (TRIVY_SCAN_TIMEOUT)'],
     ]);
     // El reemplazado no toca findings.
     const touched = t.writes
@@ -265,7 +265,7 @@ describe('SbomReevaluator', () => {
       noDb: true,
     });
     await expect(t.run()).rejects.toThrow(
-      'Sin base de datos de Trivy en la caché: No se pudo descargar la base de datos de Trivy',
+      'No Trivy database in the cache: No se pudo descargar la base de datos de Trivy',
     );
     expect(t.trivy.evaluate).not.toHaveBeenCalled();
   });

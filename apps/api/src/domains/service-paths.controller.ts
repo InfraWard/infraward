@@ -44,7 +44,7 @@ import {
 import { ServicePathsService } from './service-paths.service.js';
 
 const uuid = new ParseUUIDPipe();
-const FORBIDDEN = { description: 'Sin el permiso necesario para su rol' };
+const FORBIDDEN = { description: 'Without the permission its role requires' };
 
 /** Qué servicio sirve cada dominio (QoL-5b). Leer no exige permiso. */
 @ApiTags('assets')
@@ -55,23 +55,23 @@ export class ServicePathsController {
   constructor(private readonly paths: ServicePathsService) {}
 
   @Get(':id/service-path')
-  @ApiOkResponse({ type: ServicePathDto, description: 'Camino de un registro DNS hasta el asset que lo sirve' })
-  @ApiBadRequestResponse({ description: 'No es un registro DNS' })
+  @ApiOkResponse({ type: ServicePathDto, description: 'Path of a DNS record up to the asset serving it' })
+  @ApiBadRequestResponse({ description: 'Not a DNS record' })
   @ApiNotFoundResponse()
   pathOf(@Param('id', uuid) id: string): Promise<ServicePathView> {
     return this.paths.pathOf(id);
   }
 
   @Get(':id/service-paths')
-  @ApiOkResponse({ type: DomainServicePathsDto, description: 'Caminos de los registros de un dominio' })
-  @ApiBadRequestResponse({ description: 'No es un dominio' })
+  @ApiOkResponse({ type: DomainServicePathsDto, description: 'Paths of the records of a domain' })
+  @ApiBadRequestResponse({ description: 'Not a domain' })
   @ApiNotFoundResponse()
   pathsOfDomain(@Param('id', uuid) id: string): Promise<DomainServicePaths> {
     return this.paths.pathsOfDomain(id);
   }
 
   @Get(':id/served-domains')
-  @ApiOkResponse({ type: ServedDomainsDto, description: 'Registros que sirve el asset o que pasan por él' })
+  @ApiOkResponse({ type: ServedDomainsDto, description: 'Records served by the asset or that go through it' })
   @ApiNotFoundResponse()
   servedBy(@Param('id', uuid) id: string): Promise<ServedDomains> {
     return this.paths.servedBy(id);
@@ -96,7 +96,7 @@ export class ServicePathsController {
   @Delete(':id/service-path/pin')
   @Can('assets.write')
   @ApiOkResponse({ type: ServicePathDto })
-  @ApiConflictResponse({ description: 'El registro no tiene destino fijado' })
+  @ApiConflictResponse({ description: 'The record has no pinned destination' })
   @ApiNotFoundResponse()
   @ApiForbiddenResponse(FORBIDDEN)
   unpin(
@@ -125,7 +125,7 @@ export class NatForwardsController {
   @Can('policy.write')
   @ApiCreatedResponse({ type: NatForwardDto })
   @ApiBadRequestResponse()
-  @ApiConflictResponse({ description: 'Ya hay un reenvío para esa IP, puerto y protocolo' })
+  @ApiConflictResponse({ description: 'There is already a forward for that IP, port and protocol' })
   @ApiForbiddenResponse(FORBIDDEN)
   create(
     @Body() body: NatForwardInputDto,
@@ -139,7 +139,7 @@ export class NatForwardsController {
   @ApiOkResponse({ type: NatForwardDto })
   @ApiBadRequestResponse()
   @ApiNotFoundResponse()
-  @ApiConflictResponse({ description: 'Ya hay un reenvío para esa IP, puerto y protocolo' })
+  @ApiConflictResponse({ description: 'There is already a forward for that IP, port and protocol' })
   @ApiForbiddenResponse(FORBIDDEN)
   update(
     @Param('id', uuid) id: string,

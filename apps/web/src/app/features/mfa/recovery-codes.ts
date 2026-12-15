@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { Component, inject, input } from '@angular/core';
 import { MessageService } from '@openng/optimus-ui/api';
 import { ButtonModule } from '@openng/optimus-ui/button';
@@ -9,11 +10,10 @@ import { MessageModule } from '@openng/optimus-ui/message';
  */
 @Component({
   selector: 'app-recovery-codes',
-  imports: [ButtonModule, MessageModule],
+  imports: [TranslocoPipe, ButtonModule, MessageModule],
   template: `
     <p-message severity="warn" icon="bi bi-exclamation-triangle">
-      Guárdalos en un sitio seguro (un gestor de contraseñas). Cada uno sirve una sola vez si pierdes
-      el móvil, y no se volverán a enseñar.
+      {{ 'mfa.recoveryCodes.guardalos_en_un_sitio' | transloco }}
     </p-message>
     <ol class="codes" data-recovery-codes>
       @for (code of codes(); track code) {
@@ -21,9 +21,9 @@ import { MessageModule } from '@openng/optimus-ui/message';
       }
     </ol>
     <div class="actions">
-      <p-button label="Copiar" icon="bi bi-clipboard" severity="secondary" size="small" (onClick)="copy()"
+      <p-button [label]="'mfa.recoveryCodes.copiar' | transloco" icon="bi bi-clipboard" severity="secondary" size="small" (onClick)="copy()"
         data-action="copy-codes" />
-      <p-button label="Descargar .txt" icon="bi bi-download" severity="secondary" size="small"
+      <p-button [label]="'mfa.recoveryCodes.descargar_txt' | transloco" icon="bi bi-download" severity="secondary" size="small"
         (onClick)="download()" data-action="download-codes" />
     </div>
   `,
@@ -53,13 +53,14 @@ export class RecoveryCodes {
 
   protected async copy(): Promise<void> {
     await navigator.clipboard?.writeText(this.codes().join('\n'));
-    this.messages?.add({ severity: 'success', summary: 'Códigos copiados', life: 2500 });
+    this.messages?.add({ severity: 'success', summary: translate('mfa.recoveryCodes.codigos_copiados'), life: 2500 });
   }
 
   protected download(): void {
+    const account = this.account() ? ` (${this.account()})` : '';
     const text = [
-      `Códigos de recuperación de InfraWard${this.account() ? ` (${this.account()})` : ''}`,
-      'Cada uno sirve una sola vez.',
+      translate('mfa.recoveryCodes.codigos_de_recuperacion_de', { account }),
+      translate('mfa.recoveryCodes.cada_uno_sirve_una'),
       '',
       ...this.codes(),
       '',

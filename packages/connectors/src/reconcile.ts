@@ -103,7 +103,7 @@ export function planReconcile(input: ReconcileInput): ReconcilePlan {
       rename = d.naturalKey;
     } else if (target && aliased) {
       plan.warnings.push(
-        `${d.name}: existe con la clave ${d.naturalKey} y con una antigua (${aliased.naturalKey}); se usa la nueva`,
+        `${d.name}: exists with key ${d.naturalKey} and with an old one (${aliased.naturalKey}); using the new one`,
       );
     }
     if (!target) {
@@ -113,7 +113,7 @@ export function planReconcile(input: ReconcileInput): ReconcilePlan {
     handled.add(target.id);
     if (target.status === 'retired' && !target.retiredAuto) {
       plan.warnings.push(
-        `${d.name} (${d.naturalKey}) está dado de baja: no se actualiza`,
+        `${d.name} (${d.naturalKey}) is decommissioned: not updated`,
       );
       continue;
     }

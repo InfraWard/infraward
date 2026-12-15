@@ -19,11 +19,11 @@ const MAX_LENGTH = 1024;
 export function parseSecretRef(ref: string): SecretRef {
   if (typeof ref !== 'string' || ref.length > MAX_LENGTH) {
     throw new InvalidSecretRefError(
-      `debe ser un texto de hasta ${MAX_LENGTH} caracteres`,
+      `must be a text of up to ${MAX_LENGTH} characters`,
     );
   }
   if (!ref.startsWith(SECRET_REF_PREFIX)) {
-    throw new InvalidSecretRefError(`debe empezar por ${SECRET_REF_PREFIX}`);
+    throw new InvalidSecretRefError(`must start with ${SECRET_REF_PREFIX}`);
   }
   const rest = ref.slice(SECRET_REF_PREFIX.length);
   const hash = rest.indexOf('#');
@@ -33,7 +33,7 @@ export function parseSecretRef(ref: string): SecretRef {
   const slash = location.indexOf('/');
   if (slash === -1) {
     throw new InvalidSecretRefError(
-      'falta la ruta (secret://<proveedor>/<ruta>)',
+      'the path is missing (secret://<provider>/<path>)',
     );
   }
   const provider = location.slice(0, slash);
@@ -41,24 +41,25 @@ export function parseSecretRef(ref: string): SecretRef {
 
   if (!PROVIDER.test(provider)) {
     throw new InvalidSecretRefError(
-      'el proveedor solo admite minúsculas, números y guiones y empieza por letra',
+      'the provider only allows lowercase letters, digits and hyphens and starts with a letter',
     );
   }
   const segments = path.split('/');
   if (segments.some((s) => !SEGMENT.test(s) || s === '.' || s === '..')) {
     throw new InvalidSecretRefError(
-      'la ruta son segmentos [A-Za-z0-9._-] separados por /, sin vacíos, . ni ..',
+      'the path is [A-Za-z0-9._-] segments separated by /, without empty ones, . or ..',
     );
   }
   if (field !== undefined && !FIELD.test(field)) {
-    throw new InvalidSecretRefError('el campo solo admite [A-Za-z0-9._-]');
+    throw new InvalidSecretRefError('the field only allows [A-Za-z0-9._-]');
   }
   return field === undefined ? { provider, path } : { provider, path, field };
 }
 
 /** Construye la referencia canónica (y la valida). */
 export function formatSecretRef({ provider, path, field }: SecretRef): string {
-  const ref = `${SECRET_REF_PREFIX}${provider}/${path}${field === undefined ? '' : `#${field}`}`;
+  const fragment = field === undefined ? '' : `#${field}`;
+  const ref = `${SECRET_REF_PREFIX}${provider}/${path}${fragment}`;
   parseSecretRef(ref);
   return ref;
 }

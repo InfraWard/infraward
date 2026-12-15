@@ -48,9 +48,9 @@ describe('OrphanSweeper', () => {
       [
         'lost',
         'failed',
-        'El job se perdió: worker-2 dejó de responder y ya no está en la cola',
+        'The job was lost: worker-2 stopped responding and it is no longer in the queue',
       ],
-      ['gone', 'failed', 'El job ya no está en la cola (caducó o se borró)'],
+      ['gone', 'failed', 'The job is no longer in the queue (expired or deleted)'],
       ['done', 'completed', null],
       ['failed', 'failed', 'SSH caído'],
     ]);

@@ -21,14 +21,14 @@ export class PackageListQueryDto
   implements PackageListQuery
 {
   @ApiPropertyOptional({
-    description: 'Nombre que contenga el texto (sin distinguir mayúsculas)',
+    description: 'Name containing the text (case-insensitive)',
   })
   @IsOptional()
   @IsString()
   @MaxLength(100)
   q?: string;
 
-  @ApiPropertyOptional({ example: 'deb', description: 'Tipo del purl' })
+  @ApiPropertyOptional({ example: 'deb', description: 'purl type' })
   @IsOptional()
   @Matches(/^[a-z0-9.+-]{1,32}$/)
   ecosystem?: string;
@@ -45,7 +45,7 @@ class SbomOsDto {
 export class SbomSummaryDto implements SbomSummary {
   @ApiProperty({
     format: 'uuid',
-    description: 'Asset del SBOM (la imagen, en un contenedor)',
+    description: 'Asset of the SBOM (the image, for a container)',
   })
   assetId: string;
 
@@ -64,7 +64,7 @@ export class SbomSummaryDto implements SbomSummary {
   @ApiProperty()
   packageCount: number;
 
-  @ApiProperty({ description: 'Tamaño del JSON sin comprimir' })
+  @ApiProperty({ description: 'Size of the uncompressed JSON' })
   sizeBytes: number;
 
   @ApiProperty({ type: String, nullable: true })
@@ -80,7 +80,7 @@ export class SbomSummaryDto implements SbomSummary {
     type: String,
     format: 'date-time',
     nullable: true,
-    description: 'BD de vulnerabilidades de Trivy de la última evaluación',
+    description: 'Trivy vulnerability database of the last evaluation',
   })
   dbUpdatedAt: string | null;
 
@@ -90,7 +90,7 @@ export class SbomSummaryDto implements SbomSummary {
   @ApiProperty({
     type: String,
     nullable: true,
-    description: 'Motivo si la última re-evaluación falló',
+    description: 'Reason if the last re-evaluation failed',
   })
   evaluationError: string | null;
 }
@@ -130,7 +130,7 @@ export class AssetPackagesPageDto implements AssetPackagesPage {
 export class ReevaluateSbomsDto {
   @ApiPropertyOptional({
     description:
-      'Descargar antes la BD de Trivy aunque no haya caducado (sale a Internet desde el worker)',
+      'Download the Trivy database first even if it has not expired (the worker goes out to the Internet)',
   })
   @IsOptional()
   @IsBoolean()

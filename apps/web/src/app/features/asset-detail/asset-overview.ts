@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -62,6 +63,8 @@ import { AssetProjectsCard } from './asset-projects';
 import { AssetPolicyBlock } from './asset-policy';
 import { AssetAccessCard } from './asset-access';
 import { AdminAccessControl } from './admin-access';
+import { ConnectionChange } from './connection-dialogs';
+import { AssetHistoryCard } from './asset-history';
 import { detectedPodmanUsers, PodmanUsersCard } from './podman-users';
 import { AuthService } from '../../core/auth/auth.service';
 import { TERMINAL_ASSET_TYPES } from '@infraward/shared-types';
@@ -99,7 +102,7 @@ interface Link {
  */
 @Component({
   selector: 'app-asset-overview',
-  imports: [
+  imports: [TranslocoPipe, 
     DatePipe,
     RouterLink,
     ButtonModule,
@@ -117,6 +120,8 @@ interface Link {
     DomainServicePathsCard,
     AssetAccessCard,
     AdminAccessControl,
+    ConnectionChange,
+    AssetHistoryCard,
     PodmanUsersCard,
   ],
   templateUrl: './asset-overview.html',
@@ -152,7 +157,7 @@ export class AssetOverview {
     const detected = (this.asset().facts as { detected?: { docker?: unknown; podman?: unknown } })
       ?.detected;
     if (!detected?.docker && detected?.podman) return 'Podman';
-    if (detected?.docker && detected?.podman) return 'Docker y Podman';
+    if (detected?.docker && detected?.podman) return translate('assetDetail.overview.docker_y_podman');
     return 'Docker';
   });
 
@@ -277,7 +282,7 @@ export class AssetOverview {
   protected readonly dependsOn = computed<Link[]>(() => {
     const rel = this.relations();
     const parent = this.ancestors().at(-1);
-    const links: Link[] = parent ? [{ label: 'Dentro de', peer: parent }] : [];
+    const links: Link[] = parent ? [{ label: translate('assetDetail.overview.dentro_de'), peer: parent }] : [];
     for (const r of rel.outgoing.filter((r) => r.type !== 'contains'))
       links.push({ label: outgoingLabel(r), peer: r.peer });
     return links;
@@ -298,5 +303,5 @@ export class AssetOverview {
 }
 
 function outgoingLabel(r: AssetRelationWithPeer): string {
-  return r.type === 'instance_of' ? 'Imagen' : `${RELATION_LABELS[r.type][0].toUpperCase()}${RELATION_LABELS[r.type].slice(1)}`;
+  return r.type === 'instance_of' ? translate('assetDetail.overview.imagen') : `${RELATION_LABELS[r.type][0].toUpperCase()}${RELATION_LABELS[r.type].slice(1)}`;
 }

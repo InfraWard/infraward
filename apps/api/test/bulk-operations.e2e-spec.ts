@@ -2,7 +2,7 @@ import { getQueueToken } from '@nestjs/bullmq';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import {
   QUEUE_NAMES,
-  SCAN_DISABLED_REASON,
+  scanDisabledReason,
   type AuditPage,
   type BulkOperationResult,
   type BulkPreviewResponse,
@@ -121,7 +121,7 @@ describe('Operaciones en lote (e2e)', () => {
       state: 'completed',
       assetId: null,
     });
-    expect(runs.items[0]!.message).toContain('Etiquetar · 3 assets');
+    expect(runs.items[0]!.message).toContain('Tag · 3 assets');
     expect(runs.items[0]!.assetName).toMatch(/web|cache|db/);
   });
 
@@ -140,7 +140,7 @@ describe('Operaciones en lote (e2e)', () => {
     const out = again.json<BulkOperationResult>();
     expect(out.applied.map((a) => a.name)).toEqual(['db']);
     expect(out.skipped).toEqual([
-      expect.objectContaining({ name: 'web', reason: 'Ya estaba así' }),
+      expect.objectContaining({ name: 'web', reason: 'Already like that' }),
     ]);
     expect(
       (await request('POST', '/assets/bulk/tags', { assetIds: [inv.web], add: ['x'], remove: ['x'] }))
@@ -157,7 +157,7 @@ describe('Operaciones en lote (e2e)', () => {
     expect(out.applied.map((a) => a.name)).toEqual(['web', 'cache', 'db']);
     expect(out.jobs).toHaveLength(3);
     expect(out.skipped).toEqual([
-      expect.objectContaining({ name: 'pendiente', reason: expect.stringMatching(/escanean/) }),
+      expect.objectContaining({ name: 'pendiente', reason: expect.stringMatching(/are scanned/) }),
     ]);
 
     const children = (
@@ -174,7 +174,7 @@ describe('Operaciones en lote (e2e)', () => {
       id: out.operationId,
       children: { total: 3, running: 3, failed: 0 },
     });
-    expect(parent!.message).toContain('Escanear · 3 assets · 1 omitido · 3 tareas');
+    expect(parent!.message).toContain('Scan · 3 assets · 1 skipped · 3 tasks');
 
     const [event] = await audit('asset.bulk_scan');
     expect(event).toMatchObject({
@@ -191,7 +191,7 @@ describe('Operaciones en lote (e2e)', () => {
     const [latest] = (await request('GET', '/jobs?name=assets.bulk&limit=1')).json<
       Page<JobRunSummary>
     >().items;
-    expect(latest!.message).toContain('3 tareas · 3 ya en curso');
+    expect(latest!.message).toContain('3 tasks · 3 already running');
     // Las ya en curso siguen colgando de la operación que las lanzó.
     expect(latest!.children).toBeUndefined();
   });
@@ -261,8 +261,8 @@ describe('Operaciones en lote (e2e)', () => {
     ).json<BulkOperationResult>();
     expect(scan.applied).toEqual([]);
     expect(scan.skipped.map((s) => s.reason)).toEqual([
-      SCAN_DISABLED_REASON,
-      SCAN_DISABLED_REASON,
+      scanDisabledReason(null),
+      scanDisabledReason(null),
     ]);
     const [event] = await audit('asset.bulk_policy');
     expect(event!.details).toMatchObject({ count: 2, scanEnabled: false });
@@ -273,7 +273,7 @@ describe('Operaciones en lote (e2e)', () => {
     });
     const out = clear.json<BulkOperationResult>();
     expect(out.applied).toHaveLength(2);
-    expect(out.skipped).toEqual([expect.objectContaining({ name: 'db', reason: 'Ya estaba así' })]);
+    expect(out.skipped).toEqual([expect.objectContaining({ name: 'db', reason: 'Already like that' })]);
     expect((await request('POST', '/assets/bulk/policy', { assetIds: [inv.web] })).statusCode).toBe(
       400,
     );
@@ -308,7 +308,7 @@ describe('Operaciones en lote (e2e)', () => {
       await request('POST', '/assets/bulk/tags', { assetIds: [ghost, inv.db], add: ['z'], remove: [] })
     ).json<BulkOperationResult>();
     expect(out.applied.map((a) => a.name)).toEqual(['db']);
-    expect(out.skipped).toEqual([expect.objectContaining({ id: ghost, reason: 'No existe' })]);
+    expect(out.skipped).toEqual([expect.objectContaining({ id: ghost, reason: 'Does not exist' })]);
   });
 
   it('dar de baja: la confirmación enseña el subárbol; una auditoría con todos', async () => {
@@ -341,7 +341,7 @@ describe('Operaciones en lote (e2e)', () => {
       await request('POST', '/assets/bulk/retire', { assetIds: [inv.ct] })
     ).json<BulkOperationResult>();
     expect(again.skipped).toEqual([
-      expect.objectContaining({ reason: 'Ya estaba dado de baja' }),
+      expect.objectContaining({ reason: 'Already retired' }),
     ]);
   });
 

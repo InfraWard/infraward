@@ -22,7 +22,10 @@ import {
   isSudoDenial,
   parsePodmanUsers,
   podmanRootlessWarnings,
+  parseAuthLog,
+  sourceIpOf,
   parseSshdAuth,
+  type ParsedAuthLog,
   parseNginxRoutes,
   parseProcessPackages,
 } from '@infraward/connectors';
@@ -98,12 +101,11 @@ export function normalizeCollection(
     const stderr = (r.stderr ?? '').trim();
     if (isSudoDenial(stderr, r.rc)) {
       warnings.push(
-        `sudo denegado para '${key}': alta manual o sudoers desactualizado`,
+        `sudo denied for '${key}': manual enrollment or outdated sudoers`,
       );
     } else if (key !== 'docker' && key !== 'podman') {
-      warnings.push(
-        `'${key}' falló (código ${r.rc})${stderr ? `: ${clip(firstLine(stderr))}` : ''}`,
-      );
+      const detail = stderr ? `: ${clip(firstLine(stderr))}` : '';
+      warnings.push(`'${key}' failed (code ${r.rc})${detail}`);
     }
     return null;
   };
@@ -118,9 +120,9 @@ export function normalizeCollection(
   // Con podman-docker, `docker` es Podman y `docker info` no tiene `ServerVersion`: no es un
   // demonio caído, lo inventaría el descubridor de Podman.
   if (present.has('docker') && dockerVersion === null && !present.has('podman'))
-    warnings.push('docker está instalado pero el demonio no responde');
+    warnings.push('docker is installed but the daemon does not respond');
   if (present.has('podman') && podmanVersion === null && !podmanDenied(sudo.get('podman')))
-    warnings.push('podman está instalado pero no responde (podman info)');
+    warnings.push('podman is installed but does not respond (podman info)');
   const podmanUsers = podmanRootless(sudo.get('podman_users'));
   if (podmanUsers) warnings.push(...podmanRootlessWarnings({ detected: podmanUsers }));
   const ports = collectPorts(raw, present, ssOutput, warnings);
@@ -132,17 +134,17 @@ export function normalizeCollection(
   // Si está desactualizado depende de los roles del asset: lo decide `checkSudoers`.
   if (via === 'ssh' && sudoersVersion === null)
     warnings.push(
-      'sin sudoers de InfraWard (alta manual): la recolección es parcial',
+      'no InfraWard sudoers (manual enrollment): the collection is partial',
     );
 
   const packages = normalizePackages(raw);
-  if (!packages)
-    warnings.push(
-      `no se pudo obtener la lista de paquetes${raw.packagesError ? `: ${clip(raw.packagesError)}` : ''}`,
-    );
+  if (!packages) {
+    const detail = raw.packagesError ? `: ${clip(raw.packagesError)}` : '';
+    warnings.push(`could not get the package list${detail}`);
+  }
   const services = normalizeServices(raw.services);
   if (!services)
-    warnings.push('no se pudo obtener la lista de servicios (¿sin systemd?)');
+    warnings.push('could not get the service list (no systemd?)');
 
   return {
     machineId: str(f.machine_id),
@@ -257,11 +259,12 @@ export function checkSudoers(facts: CollectedFacts, roles: string[]): void {
   meta.sudoersOutdated = gaps.outdated.length > 0;
   meta.sudoersNotes = gaps.notes;
   meta.warnings = meta.warnings.filter(
-    (w) => !w.startsWith('sudoers desactualizado'),
+    // `sudoers desactualizado`: el de las recolecciones anteriores a que se escribiera en inglés.
+    (w) => !w.startsWith('outdated sudoers') && !w.startsWith('sudoers desactualizado'),
   );
   if (meta.sudoersOutdated) {
     meta.warnings.push(
-      `sudoers desactualizado (v${meta.sudoersVersion}, hace falta v${requiredSudoersVersion(roles)}): genera un comando de actualización`,
+      `outdated sudoers (v${meta.sudoersVersion}, v${requiredSudoersVersion(roles)} is required): generate an update command`,
     );
   }
 }
@@ -299,17 +302,17 @@ function collectPorts(
   if (ssOutput !== null) return parseSs(ssOutput);
   if (present.has('ss')) return [];
   if (raw.netstat?.rc === 0) {
-    warnings.push("sin 'ss': puertos leídos con netstat");
+    warnings.push("no 'ss': ports read with netstat");
     return parseNetstat(raw.netstat.stdout);
   }
   if (raw.procNet?.trim()) {
     warnings.push(
-      "sin 'ss' ni 'netstat': puertos leídos de /proc/net, sin proceso",
+      "neither 'ss' nor 'netstat': ports read from /proc/net, without process",
     );
     return parseProcNet(raw.procNet);
   }
   warnings.push(
-    "sin 'ss' ni 'netstat': no se pueden listar los puertos en escucha",
+    "neither 'ss' nor 'netstat': listening ports cannot be listed",
   );
   return [];
 }
@@ -453,7 +456,7 @@ function splitHostPort(
     address: local
       .slice(0, sep)
       .replace(/^\[(.*)\]$/, '$1')
-      .replace(/%.*$/, ''),
+      .split('%')[0], // sin la zona (`%lo`, `%eth0`)
     port,
   };
 }
@@ -575,7 +578,8 @@ export function parseDmidecodeSystem(output: string): Record<string, string> {
       continue;
     }
     if (!inSystem) continue;
-    const m = /^\t([^:\t]+):\s*(.*)$/.exec(line);
+    // `\s*` y `\S` no se solapan: el valor empieza en el primer carácter que no es espacio.
+    const m = /^\t([^:\t]+):\s*(\S.*)?$/.exec(line);
     const value = m ? str(m[2]) : null;
     if (m && value) fields[m[1].trim()] = value;
   }
@@ -696,4 +700,25 @@ export function parseSshCaKeys(text: string): SshCaTrust | null {
     }
   }
   return { version: version ? Number(version[1]) : null, trusted };
+}
+
+/**
+ * Accesos leídos del servidor (sudoers v9, issue #11). Van aparte de los facts (no hacen snapshot);
+ * null si no se pidieron, el sudoers no lo permite o el script falló.
+ */
+/**
+ * IP desde la que el servidor ve al worker en esta recolección (`SSH_CONNECTION` del usuario
+ * `inventory`): los accesos por clave de las cuentas de InfraWard desde ella no avisan.
+ */
+export function ownSourcesOf(raw: RawCollection): string[] {
+  const env = (raw.facts ?? {}).env as Record<string, unknown> | undefined;
+  const conn = typeof env?.SSH_CONNECTION === 'string' ? env.SSH_CONNECTION : '';
+  const ip = sourceIpOf(conn.split(' ')[0] ?? '');
+  return ip ? [ip] : [];
+}
+
+export function authLogOf(raw: RawCollection, now = new Date()): ParsedAuthLog | null {
+  const r = raw.sudo.find((s) => s.item?.key === 'authlog');
+  if (!r || r.skipped || r.rc !== 0) return null;
+  return parseAuthLog(r.stdout ?? '', now);
 }

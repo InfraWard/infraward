@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { DatePipe } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal, type OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -86,7 +87,7 @@ export function auditQuery(f: AuditFilters): AuditQuery {
 /** Ajustes > Auditoría (solo admin): quién hizo qué, sobre qué, cuándo y desde dónde. */
 @Component({
   selector: 'app-audit-log',
-  imports: [
+  imports: [TranslocoPipe, 
     DatePipe,
     FormsModule,
     RouterLink,
@@ -101,30 +102,29 @@ export function auditQuery(f: AuditFilters): AuditQuery {
   ],
   template: `
     <p-card styleClass="block" data-block="audit">
-      <ng-template #title>Registro de auditoría</ng-template>
+      <ng-template #title>{{ 'settings.auditLog.registro_de_auditoria' | transloco }}</ng-template>
       <p class="text-muted intro">
-        Altas y bajas, purgas, cambios de política, de usuarios y de roles, pasos a CA e inicios de
-        sesión (también los fallidos), con su IP. Nunca guarda contraseñas ni secretos.
+        {{ 'settings.auditLog.altas_y_bajas_purgas' | transloco }}
       </p>
       <div class="filters">
         <p-multiselect [options]="categoryOptions" optionLabel="label" optionValue="value"
           [ngModel]="filters().category" (ngModelChange)="set({ category: $event })"
-          placeholder="Todas las acciones" ariaLabel="Tipo de acción" display="chip" [showToggleAll]="false"
+          [placeholder]="'settings.auditLog.todas_las_acciones' | transloco" [ariaLabel]="'settings.auditLog.tipo_de_accion' | transloco" display="chip" [showToggleAll]="false"
           data-filter="category" />
         <p-select [options]="actorOptions()" optionLabel="label" optionValue="value" [filter]="true"
           [ngModel]="filters().actor" (ngModelChange)="set({ actor: $event })"
-          ariaLabel="Usuario" data-filter="actor" />
+          [ariaLabel]="'settings.auditLog.usuario' | transloco" data-filter="actor" />
         <p-select [options]="outcomeOptions" optionLabel="label" optionValue="value"
           [ngModel]="filters().outcome" (ngModelChange)="set({ outcome: $event })"
-          ariaLabel="Resultado" data-filter="outcome" />
-        <input pInputText type="search" placeholder="Objetivo o email…" aria-label="Buscar"
+          [ariaLabel]="'settings.auditLog.resultado' | transloco" data-filter="outcome" />
+        <input pInputText type="search" [placeholder]="'settings.auditLog.objetivo_o_email' | transloco" [attr.aria-label]="'settings.auditLog.buscar' | transloco"
           [ngModel]="filters().q" (change)="set({ q: $any($event.target).value })" data-filter="q" />
-        <label class="date">Desde <input pInputText type="date" [ngModel]="filters().from"
+        <label class="date">{{ 'settings.auditLog.desde' | transloco }} <input pInputText type="date" [ngModel]="filters().from"
           (ngModelChange)="set({ from: $event ?? '' })" data-filter="from" /></label>
-        <label class="date">Hasta <input pInputText type="date" [ngModel]="filters().to"
+        <label class="date">{{ 'settings.auditLog.hasta' | transloco }} <input pInputText type="date" [ngModel]="filters().to"
           (ngModelChange)="set({ to: $event ?? '' })" data-filter="to" /></label>
         @if (filtered()) {
-          <p-button label="Quitar filtros" icon="bi bi-x-lg" size="small" severity="secondary" [text]="true"
+          <p-button [label]="'settings.auditLog.quitar_filtros' | transloco" icon="bi bi-x-lg" size="small" severity="secondary" [text]="true"
             (onClick)="clear()" data-action="clear-filters" />
         }
       </div>
@@ -136,18 +136,18 @@ export function auditQuery(f: AuditFilters): AuditQuery {
           <p-table [value]="events()" size="small" dataKey="id" [loading]="loading()">
             <ng-template #header>
               <tr>
-                <th style="width: 10rem">Cuándo</th>
-                <th>Quién</th>
-                <th>Acción</th>
-                <th>Sobre qué</th>
+                <th style="width: 10rem">{{ 'settings.auditLog.cuando' | transloco }}</th>
+                <th>{{ 'settings.auditLog.quien' | transloco }}</th>
+                <th>{{ 'settings.auditLog.accion' | transloco }}</th>
+                <th>{{ 'settings.auditLog.sobre_que' | transloco }}</th>
                 <th style="width: 8rem">IP</th>
-                <th>Detalle</th>
+                <th>{{ 'settings.auditLog.detalle' | transloco }}</th>
               </tr>
             </ng-template>
             <ng-template #body let-e>
               <tr [attr.data-event]="e.action">
                 <td class="nowrap">{{ e.occurredAt | date: 'short' }}</td>
-                <td class="wrap">{{ e.actorEmail ?? 'sistema' }}</td>
+                <td class="wrap">{{ e.actorEmail ?? ('settings.auditLog.sistema' | transloco) }}</td>
                 <td>
                   <p-tag [value]="actionLabel(e)" [severity]="e.outcome === 'failure' ? 'danger' : 'secondary'"
                     [icon]="e.outcome === 'failure' ? 'bi bi-x-circle' : ''" />
@@ -166,12 +166,12 @@ export function auditQuery(f: AuditFilters): AuditQuery {
               </tr>
             </ng-template>
             <ng-template #emptymessage>
-              <tr><td colspan="6" class="text-muted">{{ loading() ? 'Cargando…' : 'Ningún evento con estos filtros.' }}</td></tr>
+              <tr><td colspan="6" class="text-muted">{{ loading() ? ('settings.auditLog.cargando' | transloco) : ('settings.auditLog.ningun_evento_con_estos' | transloco) }}</td></tr>
             </ng-template>
           </p-table>
         </div>
         @if (nextCursor()) {
-          <p-button label="Cargar más" icon="bi bi-chevron-down" size="small" severity="secondary" [text]="true"
+          <p-button [label]="'settings.auditLog.cargar_mas' | transloco" icon="bi bi-chevron-down" size="small" severity="secondary" [text]="true"
             [loading]="loading()" (onClick)="more()" data-action="more" />
         }
       }
@@ -216,9 +216,9 @@ export class AuditLog implements OnInit {
 
   protected readonly categoryOptions = CATEGORIES.map((c) => ({ value: c, label: AUDIT_CATEGORY_LABELS[c] }));
   protected readonly outcomeOptions = [
-    { value: null, label: 'Cualquier resultado' },
-    { value: 'success', label: 'Correctas' },
-    { value: 'failure', label: 'Fallidas' },
+    { value: null, label: translate('settings.auditLog.cualquier_resultado') },
+    { value: 'success', label: translate('settings.auditLog.correctas') },
+    { value: 'failure', label: translate('settings.auditLog.fallidas') },
   ];
 
   protected readonly filters = signal<AuditFilters>(auditFilters({}));
@@ -228,7 +228,7 @@ export class AuditLog implements OnInit {
   protected readonly error = signal<string | null>(null);
   private readonly users = signal<UserSummary[]>([]);
   protected readonly actorOptions = computed(() => [
-    { value: null, label: 'Cualquier usuario' },
+    { value: null, label: translate('settings.auditLog.cualquier_usuario') },
     ...this.users().map((u) => ({ value: u.id, label: `${u.name} (${u.email})` })),
   ]);
   protected readonly filtered = computed(() => {
@@ -282,7 +282,7 @@ export class AuditLog implements OnInit {
       },
       error: (err: unknown) => {
         this.loading.set(false);
-        this.error.set(apiErrorMessage(err, 'No se pudo leer el registro de auditoría.'));
+        this.error.set(apiErrorMessage(err, translate('settings.auditLog.no_se_pudo_leer')));
       },
     });
   }

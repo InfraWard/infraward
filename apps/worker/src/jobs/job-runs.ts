@@ -60,7 +60,7 @@ export async function recordQueued(
     await recordQueuedJob(db.manager, job, parentJobId ?? null, trigger);
   } catch (error) {
     logger.warn(
-      `No se pudo registrar el job ${job.id}: ${(error as Error).name}`,
+      `Could not record job ${job.id}: ${(error as Error).name}`,
     );
   }
 }
@@ -146,7 +146,7 @@ export class JobRuns {
       );
     } catch (error) {
       this.logger.warn(
-        `No se pudo registrar el estado del job ${job.id}: ${(error as Error).name}`,
+        `Could not record the state of job ${job.id}: ${(error as Error).name}`,
       );
     }
   }
@@ -165,11 +165,11 @@ export class JobRuns {
       await this.db.query(
         `UPDATE job_runs SET state = 'queued', message = $2, finished_at = NULL
           WHERE id = $1 AND state IN ('queued', 'active')`,
-        [id, clipMessage(reason(row?.worker ?? 'la réplica'))],
+        [id, clipMessage(reason(row?.worker ?? 'the replica'))],
       );
     } catch (error) {
       this.logger.warn(
-        `No se pudo registrar la vuelta a la cola del job ${id}: ${(error as Error).name}`,
+        `Could not record the return to the queue of job ${id}: ${(error as Error).name}`,
       );
     }
   }
@@ -198,7 +198,7 @@ export class JobRuns {
       );
       if (result[1] > 0)
         this.logger.log(
-          `${result[1]} ejecuciones de más de ${days} días borradas`,
+          `${result[1]} runs older than ${days} days deleted`,
         );
       // Las notificaciones (§10) se conservan lo mismo que la Actividad.
       await this.db.query(
@@ -207,7 +207,7 @@ export class JobRuns {
       );
     } catch (error) {
       this.logger.warn(
-        `No se pudieron limpiar las ejecuciones antiguas: ${(error as Error).name}`,
+        `Could not clean up the old runs: ${(error as Error).name}`,
       );
     }
   }

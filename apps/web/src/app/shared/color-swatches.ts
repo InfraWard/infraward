@@ -1,9 +1,11 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { Component, input, model } from '@angular/core';
 import { ORGANIZATION_COLORS } from '@infraward/shared-types';
 
 /** Paleta fija de colores (proyectos y tags) con «Sin color»; legible en claro y en oscuro. */
 @Component({
   selector: 'app-color-swatches',
+  imports: [TranslocoPipe],
   template: `
     <div class="swatches" role="radiogroup" [attr.aria-label]="label()">
       <button
@@ -12,8 +14,8 @@ import { ORGANIZATION_COLORS } from '@infraward/shared-types';
         role="radio"
         [attr.aria-checked]="!value()"
         [class.selected]="!value()"
-        aria-label="Sin color"
-        title="Sin color"
+        [attr.aria-label]="'shared.colorSwatches.sin_color' | transloco"
+        [title]="'shared.colorSwatches.sin_color' | transloco"
         (click)="value.set(null)"
       >
         <i class="bi bi-slash-lg" aria-hidden="true"></i>
@@ -26,7 +28,7 @@ import { ORGANIZATION_COLORS } from '@infraward/shared-types';
           [attr.aria-checked]="value() === c"
           [class.selected]="value() === c"
           [style.background]="c"
-          [attr.aria-label]="'Color ' + c"
+          [attr.aria-label]="('shared.colorSwatches.color' | transloco) + c"
           [title]="c"
           [attr.data-color]="c"
           (click)="value.set(c)"
@@ -68,6 +70,6 @@ import { ORGANIZATION_COLORS } from '@infraward/shared-types';
 })
 export class ColorSwatches {
   readonly value = model<string | null>(null);
-  readonly label = input('Color');
+  readonly label = input(translate('shared.colorSwatches.color_2'));
   protected readonly colors = ORGANIZATION_COLORS;
 }

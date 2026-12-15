@@ -67,7 +67,7 @@ export class JobsController {
    */
   @Get('runs/:id')
   @ApiOkResponse({ type: JobRunSummaryDto })
-  @ApiNotFoundResponse({ description: 'No existe o ya se borró del historial' })
+  @ApiNotFoundResponse({ description: 'It does not exist or was already deleted from the history' })
   run(@Param('id', new ParseUUIDPipe()) id: string): Promise<JobRunSummary> {
     return this.runs.get(id);
   }
@@ -80,8 +80,8 @@ export class JobsController {
   @Get('runs/:id/log')
   @Can('assets.operate')
   @ApiOkResponse({ type: JobRunLogDto })
-  @ApiForbiddenResponse({ description: 'Requiere assets.operate (admin, editor u operador)' })
-  @ApiNotFoundResponse({ description: 'No existe o ya se borró del historial' })
+  @ApiForbiddenResponse({ description: 'Requires assets.operate (admin, editor or operator)' })
+  @ApiNotFoundResponse({ description: 'It does not exist or was already deleted from the history' })
   runLog(@Param('id', new ParseUUIDPipe()) id: string): Promise<JobRunLog> {
     return this.runs.runLog(id);
   }
@@ -108,7 +108,7 @@ export class JobsController {
   /** Estado, progreso, eventos de progreso y resultado de un job. */
   @Get(':id')
   @ApiOkResponse({ type: JobStatusDto })
-  @ApiNotFoundResponse({ description: 'El job no existe o ya caducó' })
+  @ApiNotFoundResponse({ description: 'The job does not exist or already expired' })
   status(@Param('id', new ParseUUIDPipe()) id: string): Promise<JobStatus> {
     return this.jobs.status(id);
   }

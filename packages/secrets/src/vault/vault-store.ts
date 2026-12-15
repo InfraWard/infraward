@@ -42,7 +42,7 @@ export const VAULT_MAX_VERSIONS_LIMIT = 100;
 /** Ruta de una entrada: `entries/<uuid>`. */
 export function vaultEntryPath(entryId: string): string {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(entryId)) {
-    throw new InvalidSecretRefError('id de entrada de la caja fuerte inválido');
+    throw new InvalidSecretRefError('invalid vault entry id');
   }
   return `entries/${entryId.toLowerCase()}`;
 }
@@ -57,7 +57,7 @@ export function vaultRefPath(ref: string, provider: VaultProviderId): string {
   const parsed = parseSecretRef(ref);
   if (parsed.provider !== provider) {
     throw new InvalidSecretRefError(
-      `la referencia es del proveedor ${parsed.provider} y la caja fuerte usa ${provider}`,
+      `the reference belongs to provider ${parsed.provider} and the vault uses ${provider}`,
     );
   }
   return parsed.path;

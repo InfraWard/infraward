@@ -161,47 +161,48 @@ describe('motivos', () => {
       'cvss',
     ]);
     expect(priorityExplanation(r.reasons.slice(1))).toBe(
-      'en KEV · expuesto en 80, 443 (nginx) · cargado por nginx · parche disponible',
+      'in KEV · exposed on 80, 443 (nginx) · loaded by nginx · fix available',
     );
   });
 
   it('dice cuándo faltan datos de procesos y si no hay parche', () => {
     const r = scoreFinding({ ...base, processData: false });
     expect(r.reasons.map(priorityReasonText)).toEqual([
-      'sin parche aún',
-      'severidad HIGH (sin CVSS)',
-      'sin datos de procesos (sudoers v6)',
+      'no fix yet',
+      'severity HIGH (no CVSS)',
+      'no process data (sudoers v6)',
     ]);
   });
 
+  // Por defecto, en inglés (los de la API y el worker); la web pone su traductor.
   it('textos', () => {
     expect(priorityReasonText({ code: 'epss', epss: 0.3412 })).toBe(
       'EPSS 34 %',
     );
     expect(priorityReasonText({ code: 'epss', epss: 0.004 })).toBe('EPSS <1 %');
-    expect(priorityReasonText({ code: 'cvss', score: 9.8 })).toBe('CVSS 9,8');
+    expect(priorityReasonText({ code: 'cvss', score: 9.8 })).toBe('CVSS 9.8');
     expect(
       priorityReasonText({
         code: 'public',
         domains: ['a.es', 'b.es'],
         total: 5,
       }),
-    ).toBe('dominio público: a.es, b.es y 3 más');
+    ).toBe('public domain: a.es, b.es and 3 more');
     expect(
       priorityReasonText({
         code: 'port',
         ports: [1, 2, 3, 4, 5, 6],
         process: null,
       }),
-    ).toBe('expuesto en 1, 2, 3, 4 y 2 más');
+    ).toBe('exposed on 1, 2, 3, 4 and 2 more');
     expect(priorityReasonText({ code: 'container', running: 1 })).toBe(
-      '1 contenedor en marcha',
+      '1 container running',
     );
     expect(
       priorityReasonText({ code: 'kernel_other', running: '7.0.0-38-generic' }),
-    ).toBe('kernel no en uso (en ejecución: 7.0.0-38-generic)');
+    ).toBe('kernel not in use (running: 7.0.0-38-generic)');
     expect(priorityReasonText({ code: 'kev', ransomware: true })).toBe(
-      'en KEV (usado por ransomware)',
+      'in KEV (used by ransomware)',
     );
   });
 });

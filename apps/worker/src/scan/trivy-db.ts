@@ -83,17 +83,17 @@ export class TrivyDb {
     try {
       text = await readFile(join(generation, 'db', 'metadata.json'), 'utf8');
     } catch {
-      throw new TrivyDbError('No hay BD de Trivy descargada en el worker');
+      throw new TrivyDbError('No Trivy database downloaded on the worker');
     }
     let meta: Record<string, unknown>;
     try {
       meta = JSON.parse(text) as Record<string, unknown>;
     } catch {
-      throw new TrivyDbError('metadata.json de la BD de Trivy ilegible');
+      throw new TrivyDbError('Unreadable metadata.json of the Trivy database');
     }
     if (meta.Version !== TRIVY_DB_SCHEMA_VERSION)
       throw new TrivyDbError(
-        `Esquema de la BD de Trivy no reconocido (versión ${String(meta.Version)}, se esperaba ${TRIVY_DB_SCHEMA_VERSION})`,
+        `Unrecognized Trivy database schema (version ${String(meta.Version)}, expected ${TRIVY_DB_SCHEMA_VERSION})`,
       );
     return {
       updatedAt: typeof meta.UpdatedAt === 'string' ? meta.UpdatedAt : null,
@@ -114,7 +114,7 @@ export async function readBoltValue(
   try {
     fh = await open(path, 'r');
   } catch {
-    throw new TrivyDbError('No se puede abrir la BD de Trivy');
+    throw new TrivyDbError('Cannot open the Trivy database');
   }
   try {
     const reader = new BoltReader(fh);
@@ -157,7 +157,7 @@ class BoltReader {
       (m): m is Meta => !!m && m.pageSize === pageSize,
     );
     if (!valid.length)
-      throw new TrivyDbError('BD de Trivy no válida (cabecera de BoltDB)');
+      throw new TrivyDbError('Invalid Trivy database (BoltDB header)');
     this.m = valid.reduce((a, b) => (b.txid > a.txid ? b : a), valid[0]);
     return this.m;
   }
@@ -190,7 +190,7 @@ class BoltReader {
         return null;
       }
       if (!(flags & BRANCH) || node.kind === 'inline')
-        throw new TrivyDbError('BD de Trivy no válida (página inesperada)');
+        throw new TrivyDbError('Invalid Trivy database (unexpected page)');
       // Último elemento con clave <= la buscada (el primero si todas son mayores).
       let child: bigint | null = null;
       for (let i = 0; i < count; i++) {
@@ -202,10 +202,10 @@ class BoltReader {
         child = page.readBigUInt64LE(e + 8);
       }
       if (child === null)
-        throw new TrivyDbError('BD de Trivy no válida (rama vacía)');
+        throw new TrivyDbError('Invalid Trivy database (empty branch)');
       page = await this.page({ kind: 'page', pgid: child });
     }
-    throw new TrivyDbError('BD de Trivy no válida (árbol demasiado profundo)');
+    throw new TrivyDbError('Invalid Trivy database (tree too deep)');
   }
 
   private async page(node: Node): Promise<Buffer> {
@@ -213,12 +213,12 @@ class BoltReader {
     const meta = this.m!;
     // Las páginas 0 y 1 son las meta; nada válido apunta más allá de la marca de agua.
     if (node.pgid < 2n || node.pgid >= meta.highWater)
-      throw new TrivyDbError('BD de Trivy no válida (página fuera de rango)');
+      throw new TrivyDbError('Invalid Trivy database (page out of range)');
     const offset = node.pgid * BigInt(meta.pageSize);
     const head = await this.read(offset, meta.pageSize);
     const overflow = head.readUInt32LE(12);
     if (head.readBigUInt64LE(0) !== node.pgid || overflow > MAX_OVERFLOW)
-      throw new TrivyDbError('BD de Trivy no válida (página corrupta)');
+      throw new TrivyDbError('Invalid Trivy database (corrupt page)');
     return overflow
       ? this.read(offset, (overflow + 1) * meta.pageSize)
       : head;
@@ -228,7 +228,7 @@ class BoltReader {
     const buf = Buffer.alloc(length);
     const { bytesRead } = await this.fh.read(buf, 0, length, Number(offset));
     if (bytesRead !== length)
-      throw new TrivyDbError('BD de Trivy truncada');
+      throw new TrivyDbError('Truncated Trivy database');
     return buf;
   }
 }
@@ -255,18 +255,18 @@ function parseMeta(page: Buffer): Meta | null {
 /** Valor de un bucket: `{ root, sequence }` y, si `root` es 0, su página inline detrás. */
 function bucketRoot(value: Buffer): Node {
   if (value.length < BUCKET_HEADER)
-    throw new TrivyDbError('BD de Trivy no válida (bucket)');
+    throw new TrivyDbError('Invalid Trivy database (bucket)');
   const root = value.readBigUInt64LE(0);
   if (root !== 0n) return { kind: 'page', pgid: root };
   const page = value.subarray(BUCKET_HEADER);
   if (page.length < PAGE_HEADER || !(page.readUInt16LE(8) & LEAF))
-    throw new TrivyDbError('BD de Trivy no válida (bucket inline)');
+    throw new TrivyDbError('Invalid Trivy database (inline bucket)');
   return { kind: 'inline', page };
 }
 
 function slice(page: Buffer, start: number, length: number): Buffer {
   if (start < 0 || start + length > page.length)
-    throw new TrivyDbError('BD de Trivy no válida (elemento fuera de la página)');
+    throw new TrivyDbError('Invalid Trivy database (element outside the page)');
   return page.subarray(start, start + length);
 }
 
@@ -288,7 +288,7 @@ export function parseVulnerability(raw: Buffer): VulnerabilityDetails {
   try {
     v = JSON.parse(raw.toString('utf8')) as Record<string, unknown>;
   } catch {
-    throw new TrivyDbError('Detalles del CVE ilegibles en la BD de Trivy');
+    throw new TrivyDbError('Unreadable CVE details in the Trivy database');
   }
   const cvss: CvssScore[] = [];
   if (v.CVSS && typeof v.CVSS === 'object')

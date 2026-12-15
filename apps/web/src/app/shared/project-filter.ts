@@ -1,3 +1,4 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { Component, computed, inject, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SelectModule } from '@openng/optimus-ui/select';
@@ -9,7 +10,7 @@ import { OrganizationStore } from '../core/organization-store';
  */
 @Component({
   selector: 'app-project-filter',
-  imports: [FormsModule, SelectModule],
+  imports: [TranslocoPipe, FormsModule, SelectModule],
   template: `
     @if (options().length) {
       <p-select
@@ -19,8 +20,8 @@ import { OrganizationStore } from '../core/organization-store';
         [ngModel]="value() ?? null"
         (ngModelChange)="changed.emit($event ?? null)"
         [showClear]="true"
-        placeholder="Todos los proyectos"
-        ariaLabel="Filtrar por proyecto"
+        [placeholder]="'shared.projectFilter.todos_los_proyectos' | transloco"
+        [ariaLabel]="'shared.projectFilter.filtrar_por_proyecto' | transloco"
         appendTo="body"
         styleClass="project-filter"
         data-project-filter

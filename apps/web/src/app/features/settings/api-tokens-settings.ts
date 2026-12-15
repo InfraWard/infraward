@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -29,12 +30,20 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const API_TOKEN_SCOPE_INFO: Record<ApiTokenScope, { label: string; help: string }> = {
   read: {
-    label: 'Solo lectura',
-    help: 'Solo GET: inventario, vulnerabilidades y lo que tu rol pueda leer. Cualquier cambio, 403.',
+    get label() {
+    return translate('settings.apiTokensSettings.solo_lectura');
+  },
+    get help() {
+    return translate('settings.apiTokensSettings.solo_get_inventario_vulnerabilidades');
+  },
   },
   role: {
-    label: 'Lo que permita tu rol',
-    help: 'Lo mismo que puedes hacer tú en la web, en cada momento (si te cambian el rol, el token cambia con él).',
+    get label() {
+    return translate('settings.apiTokensSettings.lo_que_permita_tu');
+  },
+    get help() {
+    return translate('settings.apiTokensSettings.lo_mismo_que_puedes');
+  },
   },
 };
 
@@ -59,7 +68,7 @@ export function expiryIso(choice: number | 'custom', customDate: string, now = D
  */
 @Component({
   selector: 'app-api-tokens-settings',
-  imports: [
+  imports: [TranslocoPipe, 
     DatePipe,
     NgTemplateOutlet,
     FormsModule,
@@ -78,13 +87,12 @@ export function expiryIso(choice: number | 'custom', customDate: string, now = D
     <p-card styleClass="block" data-block="api-tokens">
       <ng-template #title>
         <div class="title">
-          <span>Tus tokens de API</span>
-          <p-button label="Nuevo token" icon="bi bi-key" size="small" (onClick)="openCreate()" data-action="new-token" />
+          <span>{{ 'settings.apiTokensSettings.tus_tokens_de_api' | transloco }}</span>
+          <p-button [label]="'settings.apiTokensSettings.nuevo_token' | transloco" icon="bi bi-key" size="small" (onClick)="openCreate()" data-action="new-token" />
         </div>
       </ng-template>
       <p class="text-muted hint">
-        Para scripts y herramientas: <code>Authorization: Bearer iwt_…</code>. Caducan siempre (como mucho
-        en un año) y valen como tú: nunca más que tu rol.
+        {{ 'settings.apiTokensSettings.para_scripts_y_herramientas' | transloco }} <code>Authorization: Bearer iwt_…</code>{{ 'settings.apiTokensSettings.caducan_siempre_como_mucho' | transloco }}
       </p>
       @if (error(); as message) {
         <p-message severity="error" icon="bi bi-exclamation-triangle">{{ message }}</p-message>
@@ -97,16 +105,16 @@ export function expiryIso(choice: number | 'custom', customDate: string, now = D
       <p-card styleClass="block" data-block="all-api-tokens">
         <ng-template #title>
           <div class="title">
-            <span>Tokens de todos los usuarios</span>
+            <span>{{ 'settings.apiTokensSettings.tokens_de_todos_los' | transloco }}</span>
             <p-select
               [options]="ownerOptions()"
               optionLabel="label"
               optionValue="value"
               [ngModel]="ownerFilter()"
               (ngModelChange)="ownerFilter.set($event)"
-              placeholder="Todos los usuarios"
+              [placeholder]="'settings.apiTokensSettings.todos_los_usuarios' | transloco"
               [showClear]="true"
-              ariaLabel="Filtrar por usuario"
+              [ariaLabel]="'settings.apiTokensSettings.filtrar_por_usuario' | transloco"
               data-filter="owner"
             />
           </div>
@@ -125,14 +133,14 @@ export function expiryIso(choice: number | 'custom', customDate: string, now = D
           <ng-template #header>
             <tr>
               @if (owner) {
-                <th>Usuario</th>
+                <th>{{ 'settings.apiTokensSettings.usuario' | transloco }}</th>
               }
-              <th>Nombre</th>
-              <th style="width: 9rem">Token</th>
-              <th style="width: 10rem">Alcance</th>
-              <th style="width: 8rem">Caduca</th>
-              <th style="width: 11rem">Último uso</th>
-              <th style="width: 7rem">Estado</th>
+              <th>{{ 'settings.apiTokensSettings.nombre' | transloco }}</th>
+              <th style="width: 9rem">{{ 'settings.apiTokensSettings.token' | transloco }}</th>
+              <th style="width: 10rem">{{ 'settings.apiTokensSettings.alcance' | transloco }}</th>
+              <th style="width: 8rem">{{ 'settings.apiTokensSettings.caduca' | transloco }}</th>
+              <th style="width: 11rem">{{ 'settings.apiTokensSettings.ultimo_uso' | transloco }}</th>
+              <th style="width: 7rem">{{ 'settings.apiTokensSettings.estado' | transloco }}</th>
               <th style="width: 6rem"></th>
             </tr>
           </ng-template>
@@ -153,24 +161,24 @@ export function expiryIso(choice: number | 'custom', customDate: string, now = D
               <td class="nowrap" [pTooltip]="(t.expiresAt | date: 'medium') ?? undefined">{{ t.expiresAt | date: 'd MMM y' }}</td>
               <td class="nowrap">
                 @if (t.lastUsedAt) {
-                  <span [pTooltip]="t.lastUsedIp ? 'Desde ' + t.lastUsedIp : undefined">{{ t.lastUsedAt | date: 'short' }}</span>
+                  <span [pTooltip]="t.lastUsedIp ? ('settings.apiTokensSettings.desde' | transloco) + t.lastUsedIp : undefined">{{ t.lastUsedAt | date: 'short' }}</span>
                 } @else {
-                  <span class="text-muted">Nunca</span>
+                  <span class="text-muted">{{ 'settings.apiTokensSettings.nunca' | transloco }}</span>
                 }
               </td>
               <td>
                 @if (t.revokedAt) {
-                  <p-tag value="Revocado" severity="danger" [pTooltip]="(t.revokedAt | date: 'medium') ?? undefined" />
+                  <p-tag [value]="'settings.apiTokensSettings.revocado' | transloco" severity="danger" [pTooltip]="(t.revokedAt | date: 'medium') ?? undefined" />
                 } @else if (!t.active) {
-                  <p-tag value="Caducado" severity="warn" />
+                  <p-tag [value]="'settings.apiTokensSettings.caducado' | transloco" severity="warn" />
                 } @else {
-                  <p-tag value="Vigente" severity="success" />
+                  <p-tag [value]="'settings.apiTokensSettings.vigente' | transloco" severity="success" />
                 }
               </td>
               <td class="row-actions">
                 @if (t.active) {
                   <p-button
-                    label="Revocar"
+                    [label]="'settings.apiTokensSettings.revocar' | transloco"
                     severity="danger"
                     [text]="true"
                     size="small"
@@ -184,7 +192,7 @@ export function expiryIso(choice: number | 'custom', customDate: string, now = D
           <ng-template #emptymessage>
             <tr>
               <td [attr.colspan]="owner ? 8 : 7" class="text-muted">
-                {{ owner ? 'Nadie tiene tokens.' : 'Aún no tienes tokens.' }}
+                {{ owner ? ('settings.apiTokensSettings.nadie_tiene_tokens' | transloco) : ('settings.apiTokensSettings.aun_no_tienes_tokens' | transloco) }}
               </td>
             </tr>
           </ng-template>
@@ -192,20 +200,20 @@ export function expiryIso(choice: number | 'custom', customDate: string, now = D
       </div>
     </ng-template>
 
-    <p-dialog header="Nuevo token de API" [visible]="formOpen()" (visibleChange)="formOpen.set($event)"
+    <p-dialog [header]="'settings.apiTokensSettings.nuevo_token_de_api' | transloco" [visible]="formOpen()" (visibleChange)="formOpen.set($event)"
       [modal]="true" [style]="{ width: 'min(32rem, 95vw)' }" data-dialog="new-token">
       <div class="form">
-        <label for="token-name">Nombre</label>
+        <label for="token-name">{{ 'settings.apiTokensSettings.nombre' | transloco }}</label>
         <input pInputText id="token-name" [(ngModel)]="name" [maxlength]="nameMax"
-          placeholder="Para qué es (script de copias, CI…)" autocomplete="off" data-field="name" />
-        <label for="token-expiry">Caduca</label>
+          [placeholder]="'settings.apiTokensSettings.para_que_es_script' | transloco" autocomplete="off" data-field="name" />
+        <label for="token-expiry">{{ 'settings.apiTokensSettings.caduca' | transloco }}</label>
         <p-select inputId="token-expiry" [options]="expiryOptions" optionLabel="label" optionValue="value"
           [(ngModel)]="expiry" appendTo="body" data-field="expiry" />
         @if (expiry === 'custom') {
-          <input pInputText type="date" aria-label="Fecha de caducidad" [(ngModel)]="customDate"
+          <input pInputText type="date" [attr.aria-label]="'settings.apiTokensSettings.fecha_de_caducidad' | transloco" [(ngModel)]="customDate"
             [min]="minDate" [max]="maxDate" data-field="date" />
         }
-        <span class="label">Alcance</span>
+        <span class="label">{{ 'settings.apiTokensSettings.alcance' | transloco }}</span>
         @for (scope of scopes; track scope) {
           <div class="radio">
             <p-radiobutton [inputId]="'scope-' + scope" name="scope" [value]="scope" [(ngModel)]="scope_" />
@@ -220,31 +228,29 @@ export function expiryIso(choice: number | 'custom', customDate: string, now = D
         <p-message severity="error" icon="bi bi-exclamation-triangle" styleClass="mt">{{ message }}</p-message>
       }
       <ng-template #footer>
-        <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="formOpen.set(false)" />
-        <p-button label="Crear" icon="bi bi-check-lg" [loading]="busy()" (onClick)="create()" data-action="create-token" />
+        <p-button [label]="'settings.apiTokensSettings.cancelar' | transloco" severity="secondary" [text]="true" (onClick)="formOpen.set(false)" />
+        <p-button [label]="'settings.apiTokensSettings.crear' | transloco" icon="bi bi-check-lg" [loading]="busy()" (onClick)="create()" data-action="create-token" />
       </ng-template>
     </p-dialog>
 
-    <p-dialog header="Token creado" [visible]="!!issued()" (visibleChange)="!$event && issued.set(null)"
+    <p-dialog [header]="'settings.apiTokensSettings.token_creado' | transloco" [visible]="!!issued()" (visibleChange)="!$event && issued.set(null)"
       [modal]="true" [style]="{ width: 'min(36rem, 95vw)' }" data-dialog="issued-token">
       @if (issued(); as t) {
-        <p>Token <strong>{{ t.token.name }}</strong> ({{ scopeInfo[t.token.scope].label.toLowerCase() }}, caduca el
-          {{ t.token.expiresAt | date: 'd MMM y' }}):</p>
+        <p>{{ 'settings.apiTokensSettings.token' | transloco }} <strong>{{ t.token.name }}</strong> {{ 'settings.apiTokensSettings.caduca_el' | transloco: { toLowerCase: scopeInfo[t.token.scope].label.toLowerCase(), expiresAt: (t.token.expiresAt | date: 'd MMM y') } }}</p>
         <div class="secret">
           <code data-issued-token>{{ t.secret }}</code>
           <p-button icon="bi bi-clipboard" size="small" severity="secondary" [text]="true"
-            [ariaLabel]="copied() ? 'Copiado' : 'Copiar'" [pTooltip]="copied() ? 'Copiado' : 'Copiar'"
+            [ariaLabel]="copied() ? ('settings.apiTokensSettings.copiado' | transloco) : ('settings.apiTokensSettings.copiar' | transloco)" [pTooltip]="copied() ? ('settings.apiTokensSettings.copiado' | transloco) : ('settings.apiTokensSettings.copiar' | transloco)"
             (onClick)="copy(t.secret)" data-action="copy" />
         </div>
         <p-message severity="warn" icon="bi bi-eye-slash">
-          Solo se muestra ahora: InfraWard guarda únicamente su huella. Guárdalo en un gestor de secretos;
-          si lo pierdes, revócalo y crea otro.
+          {{ 'settings.apiTokensSettings.solo_se_muestra_ahora' | transloco }}
         </p-message>
-        <p class="label">Pruébalo:</p>
+        <p class="label">{{ 'settings.apiTokensSettings.pruebalo' | transloco }}</p>
         <pre class="example"><code>curl -H "Authorization: Bearer $INFRAWARD_TOKEN" {{ apiUrl }}/assets/tree</code></pre>
       }
       <ng-template #footer>
-        <p-button label="Hecho" (onClick)="issued.set(null)" data-action="close-issued" />
+        <p-button [label]="'settings.apiTokensSettings.hecho' | transloco" (onClick)="issued.set(null)" data-action="close-issued" />
       </ng-template>
     </p-dialog>
   `,
@@ -341,11 +347,11 @@ export class ApiTokensSettings implements OnInit {
   protected readonly scopes: ApiTokenScope[] = ['read', 'role'];
   protected readonly nameMax = API_TOKEN_NAME_MAX;
   protected readonly expiryOptions = [
-    { label: '7 días', value: 7 },
-    { label: '30 días', value: 30 },
-    { label: '90 días', value: 90 },
-    { label: '1 año', value: API_TOKEN_MAX_DAYS },
-    { label: 'Otra fecha…', value: 'custom' },
+    { label: translate('settings.apiTokensSettings.7_dias'), value: 7 },
+    { label: translate('settings.apiTokensSettings.30_dias'), value: 30 },
+    { label: translate('settings.apiTokensSettings.90_dias'), value: 90 },
+    { label: translate('settings.apiTokensSettings.1_ano'), value: API_TOKEN_MAX_DAYS },
+    { label: translate('settings.apiTokensSettings.otra_fecha'), value: 'custom' },
   ];
   protected readonly minDate = dateInDays(1);
   protected readonly maxDate = dateInDays(API_TOKEN_MAX_DAYS - 1);
@@ -389,7 +395,7 @@ export class ApiTokensSettings implements OnInit {
       },
       error: (err: unknown) => {
         this.loading.set(false);
-        this.error.set(apiErrorMessage(err, 'No se pudieron cargar tus tokens.'));
+        this.error.set(apiErrorMessage(err, translate('settings.apiTokensSettings.no_se_pudieron_cargar')));
       },
     });
     if (this.auth.can('users.manage'))
@@ -399,7 +405,7 @@ export class ApiTokensSettings implements OnInit {
           this.allError.set(null);
         },
         error: (err: unknown) =>
-          this.allError.set(apiErrorMessage(err, 'No se pudieron cargar los tokens de todos.')),
+          this.allError.set(apiErrorMessage(err, translate('settings.apiTokensSettings.no_se_pudieron_cargar_2'))),
       });
   }
 
@@ -419,12 +425,12 @@ export class ApiTokensSettings implements OnInit {
   protected create(): void {
     const name = this.name.trim();
     if (!name) {
-      this.formError.set('Ponle un nombre para reconocerlo.');
+      this.formError.set(translate('settings.apiTokensSettings.ponle_un_nombre_para'));
       return;
     }
     const expiresAt = expiryIso(this.expiry, this.customDate);
     if (!expiresAt) {
-      this.formError.set(`Elige una fecha entre mañana y dentro de ${API_TOKEN_MAX_DAYS} días.`);
+      this.formError.set(translate('settings.apiTokensSettings.elige_una_fecha_entre', { API_TOKEN_MAX_DAYS }));
       return;
     }
     this.busy.set(true);
@@ -438,24 +444,24 @@ export class ApiTokensSettings implements OnInit {
       },
       error: (err: unknown) => {
         this.busy.set(false);
-        this.formError.set(apiErrorMessage(err, 'No se pudo crear el token.'));
+        this.formError.set(apiErrorMessage(err, translate('settings.apiTokensSettings.no_se_pudo_crear')));
       },
     });
   }
 
   protected confirmRevoke(token: ApiTokenSummary, asAdmin: boolean): void {
-    const whose = asAdmin && token.user ? ` de ${token.user.email}` : '';
+    const whose = asAdmin && token.user ? translate('settings.apiTokensSettings.de', { email: token.user.email }) : '';
     this.confirm.confirm({
-      header: `¿Revocar «${token.name}»${whose}?`,
-      message: 'Deja de valer al momento: los scripts que lo usen recibirán 401. No se puede deshacer.',
+      header: translate('settings.apiTokensSettings.revocar_2', { name: token.name, whose }),
+      message: translate('settings.apiTokensSettings.deja_de_valer_al'),
       icon: 'bi bi-key',
-      acceptLabel: 'Revocar',
-      rejectLabel: 'Cancelar',
+      acceptLabel: translate('settings.apiTokensSettings.revocar'),
+      rejectLabel: translate('settings.apiTokensSettings.cancelar'),
       acceptButtonProps: { severity: 'danger' },
       rejectButtonProps: { severity: 'secondary', text: true },
       accept: () => {
         const own = !asAdmin || token.user?.id === this.auth.user()?.id;
-        this.run(own ? this.api.revokeMine(token.id) : this.api.revoke(token.id), 'Token revocado');
+        this.run(own ? this.api.revokeMine(token.id) : this.api.revoke(token.id), translate('settings.apiTokensSettings.token_revocado'));
       },
     });
   }
@@ -469,7 +475,7 @@ export class ApiTokensSettings implements OnInit {
       error: (err: unknown) =>
         this.messages.add({
           severity: 'error',
-          summary: apiErrorMessage(err, 'No se pudo revocar el token.'),
+          summary: apiErrorMessage(err, translate('settings.apiTokensSettings.no_se_pudo_revocar')),
           life: 6000,
         }),
     });

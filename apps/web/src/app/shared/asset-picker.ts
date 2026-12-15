@@ -1,3 +1,4 @@
+import { translate } from '@jsverse/transloco';
 import { Component, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { AssetSummary, AssetType } from '@infraward/shared-types';
@@ -45,7 +46,7 @@ export class AssetPicker {
   private readonly api = inject(OrganizationApi);
   readonly inputId = input.required<string>();
   readonly types = input.required<readonly AssetType[]>();
-  readonly placeholder = input('Busca por nombre');
+  readonly placeholder = input(translate('shared.assetPicker.busca_por_nombre'));
   readonly picked = output<AssetSummary>();
 
   protected readonly typeIcons: Readonly<Record<string, string>> = ASSET_TYPE_ICONS;

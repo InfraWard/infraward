@@ -68,7 +68,7 @@ export class SbomsController {
   @Header('Content-Disposition', 'attachment; filename="sbom.cdx.json"')
   @ApiProduces('application/vnd.cyclonedx+json')
   @ApiOkResponse({ description: 'CycloneDX JSON' })
-  @ApiNotFoundResponse({ description: 'El asset no existe o no tiene SBOM' })
+  @ApiNotFoundResponse({ description: 'The asset does not exist or has no SBOM' })
   cyclonedx(@Param('id', ParseUUIDPipe) id: string): Promise<string> {
     return this.sboms.cyclonedx(id);
   }
@@ -81,7 +81,7 @@ export class SbomsController {
   @Post('sboms/reevaluate')
   @Can('assets.operate')
   @HttpCode(HttpStatus.ACCEPTED)
-  @ApiForbiddenResponse({ description: 'Sin el permiso necesario para su rol' })
+  @ApiForbiddenResponse({ description: 'Without the permission its role requires' })
   @ApiAcceptedResponse({ type: EnqueueJobResponseDto })
   async reevaluate(
     @AuditCtx() actor: AuditActor,

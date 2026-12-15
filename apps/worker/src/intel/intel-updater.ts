@@ -66,7 +66,7 @@ export class IntelUpdater {
       await reportProgress(
         job,
         Math.round((i / INTEL_SOURCES.length) * 100),
-        `Descargando ${source === 'kev' ? 'CISA KEV' : 'EPSS'}`,
+        `Downloading ${source === 'kev' ? 'CISA KEV' : 'EPSS'}`,
       );
       feeds.push(await this.update(source, job.data.force === true));
     }
@@ -77,7 +77,7 @@ export class IntelUpdater {
       job,
       100,
       failed.length
-        ? `Se conservan los datos anteriores de ${failed.map((f) => f.source.toUpperCase()).join(' y ')}: ${failed.map((f) => f.error).join('; ')}`
+        ? `Keeping the previous data of ${failed.map((f) => f.source.toUpperCase()).join(' and ')}: ${failed.map((f) => f.error).join('; ')}`
         : feeds.map(summary).join(' · '),
     );
     return { feeds };
@@ -166,7 +166,7 @@ export class IntelUpdater {
           ? error.message
           : `error inesperado (${(error as Error).name})`;
       this.logger.warn(
-        `${source.toUpperCase()}: ${message}; se conservan los datos anteriores`,
+        `${source.toUpperCase()}: ${message}; keeping the previous data`,
       );
       await this.saveFeed(source, {
         enabled: true,
@@ -198,7 +198,7 @@ export class IntelUpdater {
       return job.id ?? null;
     } catch (error) {
       this.logger.warn(
-        `No se pudo encolar la descarga de KEV/EPSS: ${(error as Error).name}`,
+        `Could not queue the KEV/EPSS download: ${(error as Error).name}`,
       );
       return null;
     }
@@ -224,7 +224,7 @@ export class IntelUpdater {
         data: {} satisfies VulnerabilityIntelJobData,
       },
     );
-    this.logger.log(`Descarga de KEV y EPSS programada cada ${hours} h`);
+    this.logger.log(`KEV and EPSS download scheduled every ${hours} h`);
   }
 }
 
@@ -235,9 +235,9 @@ function summary(f: VulnerabilityIntelFeedResult): string {
       return `${name}: ${f.records} CVE`;
     case 'not_modified':
     case 'unchanged':
-      return `${name}: sin cambios`;
+      return `${name}: unchanged`;
     case 'disabled':
-      return `${name}: desactivado`;
+      return `${name}: disabled`;
     case 'failed':
       return `${name}: ${f.error}`;
   }

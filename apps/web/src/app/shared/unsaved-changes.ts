@@ -1,3 +1,4 @@
+import { translate } from '@jsverse/transloco';
 import { inject, Injectable, signal } from '@angular/core';
 import type { CanDeactivateFn } from '@angular/router';
 
@@ -18,13 +19,15 @@ export class UnsavedChanges {
   }
 }
 
-export const DISCARD_QUESTION = 'El panel tiene cambios sin guardar. ¿Salir y descartarlos?';
+export function discardQuestion(): string {
+  return translate('shared.unsavedChanges.discard');
+}
 
 /** Al salir de una página con un panel en edición y cambios, pregunta antes. */
 export const unsavedChangesGuard: CanDeactivateFn<unknown> = () => {
   const unsaved = inject(UnsavedChanges);
   if (!unsaved.dirty()) return true;
-  if (!confirm(DISCARD_QUESTION)) return false;
+  if (!confirm(discardQuestion())) return false;
   unsaved.set(false);
   return true;
 };

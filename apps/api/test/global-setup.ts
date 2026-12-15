@@ -32,7 +32,7 @@ export default async function setup(project: TestProject) {
   const databaseUrl =
     process.env.DATABASE_URL ??
     (postgres = await new PostgreSqlContainer(
-      'docker.io/library/postgres:18-alpine',
+      'docker.io/library/postgres:18',
     ).start()).getConnectionUri();
   const redisUrl =
     process.env.REDIS_URL ??

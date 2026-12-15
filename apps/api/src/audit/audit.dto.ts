@@ -64,7 +64,7 @@ export class AuditQueryDto implements AuditQuery {
   @IsIn(AUDIT_OUTCOMES)
   outcome?: AuditOutcome;
 
-  @ApiPropertyOptional({ description: 'Texto en el objetivo o en el email del actor' })
+  @ApiPropertyOptional({ description: 'Text in the target or in the actor email' })
   @IsOptional()
   @IsString()
   @MaxLength(200)
@@ -129,7 +129,7 @@ export class AuditEventDto implements AuditEvent {
   @ApiProperty({
     type: 'object',
     additionalProperties: true,
-    description: 'Detalle pequeño y plano; nunca secretos',
+    description: 'Small, flat detail; never secrets',
   })
   details: AuditDetails;
 }

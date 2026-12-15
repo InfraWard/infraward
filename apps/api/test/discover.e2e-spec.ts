@@ -433,7 +433,7 @@ describe('Descubrimiento de Proxmox (e2e)', () => {
     done = await discoverCt();
     expect(done.state).toBe('failed');
     expect(done.failedReason).toMatch(
-      /^No se pudo listar Docker: docker ps falló \(código 1\): Cannot connect/,
+      /^Could not list Docker: docker ps failed \(code 1\): Cannot connect/,
     );
     expect((await containersOf(ct.id)).map((c) => c.status)).toEqual([
       'active',
@@ -475,7 +475,7 @@ describe('Descubrimiento de Proxmox (e2e)', () => {
       `/assets/${orphan.json<Asset>().id}/collect`,
     );
     expect(res.statusCode).toBe(409);
-    expect(res.json<{ message: string }>().message).toMatch(/padre/);
+    expect(res.json<{ message: string }>().message).toMatch(/parent/);
   });
 
   it('si el listado de pvesh falla, el job falla y no cambia ningún estado', async () => {
@@ -485,7 +485,7 @@ describe('Descubrimiento de Proxmox (e2e)', () => {
     const done = await finished(res.json<EnqueueJobResponse>().id);
     expect(done.state).toBe('failed');
     expect(done.failedReason).toMatch(
-      /^No se pudo listar Proxmox: pvesh get \/cluster\/resources falló \(código 1\): ipcc_send_rec/,
+      /^Could not list Proxmox: pvesh get \/cluster\/resources failed \(code 1\): ipcc_send_rec/,
     );
     const after = await children();
     expect(after.map((c) => c.status)).toEqual(before.map((c) => c.status));

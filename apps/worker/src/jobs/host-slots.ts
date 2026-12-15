@@ -107,8 +107,9 @@ export class HostSlots {
     )) as [number, number];
     if (granted !== 1) {
       const base = BUSY_DELAY_MS[kind];
+      const scanLimit = kind === 'scan' ? `${this.maxScanJobs} scans and ` : '';
       throw new HostBusy(
-        `Esperando turno en ${hostName} (${running} jobs en curso, máximo ${kind === 'scan' ? `${this.maxScanJobs} escaneos y ` : ''}${this.maxJobs})`,
+        `Waiting for a slot on ${hostName} (${running} jobs running, maximum ${scanLimit}${this.maxJobs})`,
         base + Math.floor(Math.random() * base),
       );
     }
@@ -173,7 +174,7 @@ export class SlotLease implements JobLease {
     );
     if (renewed !== 1)
       this.logger.warn(
-        `La concesión de ${this.member} en ${this.keys[0]} caducó: el límite por host puede pasarse un momento`,
+        `The lease of ${this.member} on ${this.keys[0]} expired: the per-host limit may be exceeded for a moment`,
       );
   }
 

@@ -18,7 +18,7 @@ export class DashboardAttentionDto implements DashboardAttention {
   @ApiProperty()
   count: number;
 
-  @ApiProperty({ type: [AssetSummaryDto], description: 'Como mucho 5' })
+  @ApiProperty({ type: [AssetSummaryDto], description: 'At most 5' })
   assets: AssetSummaryDto[];
 }
 
@@ -35,24 +35,24 @@ export class DashboardVulnerabilityDto implements DashboardVulnerability {
   @ApiProperty()
   kev: boolean;
 
-  @ApiProperty({ description: 'Assets afectados (servidores, CT e imágenes)' })
+  @ApiProperty({ description: 'Affected assets (servers, CTs and images)' })
   assets: number;
 }
 
 export class DashboardVulnerabilitiesDto {
-  @ApiProperty({ description: 'CVE de prioridad urgente' })
+  @ApiProperty({ description: 'Urgent priority CVEs' })
   urgent: number;
 
-  @ApiProperty({ description: 'CVE de prioridad alta' })
+  @ApiProperty({ description: 'High priority CVEs' })
   high: number;
 
-  @ApiProperty({ description: 'CVE de prioridad media' })
+  @ApiProperty({ description: 'Medium priority CVEs' })
   medium: number;
 
-  @ApiProperty({ description: 'CVE en el catálogo KEV' })
+  @ApiProperty({ description: 'CVEs in the KEV catalog' })
   kev: number;
 
-  @ApiProperty({ description: 'CVE distintos (prioridad ≥ media)' })
+  @ApiProperty({ description: 'Distinct CVEs (priority ≥ medium)' })
   cves: number;
 
   @ApiProperty({ type: [DashboardVulnerabilityDto] })
@@ -68,62 +68,62 @@ export class DashboardAttentionsDto {
 
   @ApiProperty({
     type: DashboardAttentionDto,
-    description: 'Assets cuya última ejecución falló en las últimas 24 h',
+    description: 'Assets whose last run failed in the last 24 h',
   })
   failedJobs: DashboardAttentionDto;
 
   @ApiProperty({
     type: DashboardAttentionDto,
-    description: 'Servidores cuyo machine-id ya es de otro asset',
+    description: 'Servers whose machine-id already belongs to another asset',
   })
   duplicates: DashboardAttentionDto;
 
   @ApiProperty({
     type: DashboardAttentionDto,
     description:
-      'Servidores clonados que comparten machine-id con otros (hay que regenerarlo)',
+      'Cloned servers sharing their machine-id with others (it must be regenerated)',
   })
   clones: DashboardAttentionDto;
 
   @ApiProperty({
     type: DashboardAttentionDto,
     description:
-      'Certificados caducados o que caducan antes del umbral mayor de expiryWarningDays',
+      'Certificates expired or expiring before the largest expiryWarningDays threshold',
   })
   certificatesExpiring: DashboardAttentionDto;
 
   @ApiProperty({
     type: DashboardAttentionDto,
     description:
-      'Dominios caducados o que caducan (RDAP) antes del umbral mayor de expiryWarningDays',
+      'Domains expired or expiring (RDAP) before the largest expiryWarningDays threshold',
   })
   domainsExpiring: DashboardAttentionDto;
 
   @ApiProperty({
     type: DashboardAttentionDto,
     description:
-      'Registros DNS colgantes de prioridad alta (takeover o destino retirado) sin marcar como esperados',
+      'High-priority dangling DNS records (takeover or retired target) not marked as expected',
   })
   dnsDangling: DashboardAttentionDto;
 
   @ApiProperty({
     type: DashboardAttentionDto,
     description:
-      'Registros DNS a IPs públicas que no están en el inventario, sin marcar como esperados (informativo)',
+      'DNS records to public IPs not in the inventory, not marked as expected (informational)',
   })
   dnsUnknown: DashboardAttentionDto;
 
   @ApiProperty({
     type: DashboardAttentionDto,
     description:
-      'Servidores en modo CA que no confían exactamente en las CA vigentes',
+      'Servers in CA mode that do not trust exactly the current CAs',
   })
   sshCaOutdated: DashboardAttentionDto;
 
   @ApiProperty({
     type: DashboardAttentionDto,
     description:
-      'Servidores cuyo sshd admite el login de root o por contraseña (sshd -T, sudoers v7)',
+      'Servers whose sshd allows root or password login (sshd -T, sudoers v7)',
   })
   sshdPasswordLogin: DashboardAttentionDto;
 }
@@ -135,7 +135,7 @@ export class DashboardSummaryDto implements DashboardSummary {
       ASSET_TYPES.map((t) => [t, { type: 'integer' }]),
     ),
     required: [...ASSET_TYPES],
-    description: 'Assets no retirados por tipo',
+    description: 'Non-retired assets by type',
   })
   assetsByType: Record<AssetType, number>;
 
@@ -145,7 +145,7 @@ export class DashboardSummaryDto implements DashboardSummary {
   @ApiProperty({
     type: DashboardVulnerabilitiesDto,
     description:
-      'Lo prioritario de la vista principal de Vulnerabilidades (sin ruido ni imágenes sin uso)',
+      'The priorities of the main Vulnerabilities view (without noise or unused images)',
   })
   vulnerabilities: DashboardVulnerabilitiesDto;
 
@@ -156,17 +156,17 @@ export class DashboardSummaryDto implements DashboardSummary {
     type: Number,
     nullable: true,
     description:
-      'Credenciales de la caja fuerte con la rotación vencida (null sin el permiso vault.manage)',
+      'Vault credentials with overdue rotation (null without the vault.manage permission)',
   })
   vaultRotationOverdue: number | null;
 
   @ApiProperty({
     type: [Number],
-    description: 'Umbrales de aviso de caducidad (días, de mayor a menor)',
+    description: 'Expiry warning thresholds (days, largest first)',
   })
   expiryWarningDays: number[];
 
-  @ApiProperty({ description: 'Jobs en cola o en curso' })
+  @ApiProperty({ description: 'Queued or running jobs' })
   runningJobs: number;
 
   @ApiProperty({ type: [JobRunSummaryDto] })
@@ -176,7 +176,7 @@ export class DashboardSummaryDto implements DashboardSummary {
 export class DashboardQueryDto implements DashboardQuery {
   @ApiPropertyOptional({
     format: 'uuid',
-    description: 'Solo lo del proyecto (heredado incluido)',
+    description: 'Only what belongs to the project (inherited included)',
   })
   @IsOptional()
   @IsUUID()

@@ -1,3 +1,4 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -18,7 +19,7 @@ import { countTiles, type DashboardLinks } from '../dashboard-links';
 /** CVE prioritarios de la vista principal: urgentes + altos, con KEV y el total ≥ media. */
 @Component({
   selector: 'app-vulnerability-counts-widget',
-  imports: [DecimalPipe, RouterLink],
+  imports: [TranslocoPipe, DecimalPipe, RouterLink],
   template: `
     @let d = data();
     <a
@@ -34,24 +35,24 @@ import { countTiles, type DashboardLinks } from '../dashboard-links';
             aria-hidden="true"
           ></i>
           {{ d.urgent | number }}
-          {{ d.urgent === 1 ? 'urgente' : 'urgentes' }}</span
+          {{ d.urgent === 1 ? ('dashboard.counterWidgets.urgente' | transloco) : ('dashboard.counterWidgets.urgentes' | transloco) }}</span
         >
         <span
           ><i
             class="bi bi-exclamation-triangle-fill dw-high"
             aria-hidden="true"
           ></i>
-          {{ d.high | number }} {{ d.high === 1 ? 'alta' : 'altas' }}</span
+          {{ d.high | number }} {{ d.high === 1 ? ('dashboard.counterWidgets.alta' | transloco) : ('dashboard.counterWidgets.altas' | transloco) }}</span
         >
         @if (d.kev) {
           <span
             ><i class="bi bi-fire dw-critical" aria-hidden="true"></i>
-            {{ d.kev | number }} en KEV</span
+            {{ 'dashboard.counterWidgets.en_kev' | transloco: { kev: (d.kev | number) } }}</span
           >
         }
       </span>
       <span class="dw-muted"
-        >{{ d.cves | number }} CVE con prioridad media o más</span
+        >{{ 'dashboard.counterWidgets.cve_con_prioridad_media' | transloco: { cves: (d.cves | number) } }}</span
       >
     </a>
   `,
@@ -64,7 +65,7 @@ export class VulnerabilityCountsWidget {
 /** Assets por tipo o por estado, cada uno enlazado al inventario filtrado. */
 @Component({
   selector: 'app-asset-counts-widget',
-  imports: [DecimalPipe, RouterLink],
+  imports: [TranslocoPipe, DecimalPipe, RouterLink],
   template: `
     @if (tiles().length) {
       <ul class="dw-counts">
@@ -92,8 +93,8 @@ export class VulnerabilityCountsWidget {
       </ul>
     } @else {
       <p class="dw-muted">
-        No hay assets con estos filtros.
-        <a routerLink="/enroll">Añade un servidor</a>.
+        {{ 'dashboard.counterWidgets.no_hay_assets_con' | transloco }}
+        <a routerLink="/enroll">{{ 'dashboard.counterWidgets.anade_un_servidor' | transloco }}</a>.
       </p>
     }
   `,
@@ -109,7 +110,7 @@ export class AssetCountsWidget {
 /** Lista corta de assets (los primeros de un aviso o de los pendientes) con «y N más». */
 @Component({
   selector: 'app-asset-sample',
-  imports: [RouterLink],
+  imports: [TranslocoPipe, RouterLink],
   template: `
     <ul class="dw-sample">
       @for (a of assets(); track a.id) {
@@ -121,7 +122,7 @@ export class AssetCountsWidget {
         </li>
       }
       @if (count() > assets().length) {
-        <li class="dw-muted">y {{ count() - assets().length }} más</li>
+        <li class="dw-muted">{{ 'dashboard.counterWidgets.y_mas' | transloco: { assets: (count() - assets().length) } }}</li>
       }
     </ul>
   `,
@@ -134,7 +135,7 @@ export class AssetSample {
 
 @Component({
   selector: 'app-pending-enrollment-widget',
-  imports: [DecimalPipe, RouterLink, AssetSample],
+  imports: [TranslocoPipe, DecimalPipe, RouterLink, AssetSample],
   template: `
     @let d = data();
     <a
@@ -145,8 +146,8 @@ export class AssetSample {
       <span class="dw-value">{{ d.count | number }}</span>
       <span class="dw-muted">{{
         d.count
-          ? 'Servidores esperando al script de alta'
-          : 'Ningún servidor pendiente'
+          ? ('dashboard.counterWidgets.servidores_esperando_al_script' | transloco)
+          : ('dashboard.counterWidgets.ningun_servidor_pendiente' | transloco)
       }}</span>
     </a>
     @if (d.assets.length) {
@@ -161,7 +162,7 @@ export class PendingEnrollmentWidget {
 
 @Component({
   selector: 'app-running-jobs-widget',
-  imports: [DecimalPipe, RouterLink],
+  imports: [TranslocoPipe, DecimalPipe, RouterLink],
   template: `
     @let d = data();
     <a
@@ -172,8 +173,8 @@ export class PendingEnrollmentWidget {
       <span class="dw-value">{{ d.count | number }}</span>
       <span class="dw-muted">{{
         d.count
-          ? 'Recolecciones, descubrimientos o escaneos'
-          : 'El worker está en reposo'
+          ? ('dashboard.counterWidgets.recolecciones_descubrimientos_o_escaneos' | transloco)
+          : ('dashboard.counterWidgets.el_worker_esta_en' | transloco)
       }}</span>
     </a>
   `,
@@ -199,7 +200,7 @@ function asStats(
 /** Total de assets y un chip por tipo → inventario filtrado. */
 @Component({
   selector: 'app-asset-summary-widget',
-  imports: [DecimalPipe, RouterLink, AssetTypeChips],
+  imports: [TranslocoPipe, DecimalPipe, RouterLink, AssetTypeChips],
   template: `
     <a
       class="dw-tile"
@@ -210,7 +211,7 @@ function asStats(
       @if (data().total) {
         <app-asset-type-chips [stats]="stats()" />
       } @else {
-        <span class="dw-muted">Ninguno todavía</span>
+        <span class="dw-muted">{{ 'dashboard.counterWidgets.ninguno_todavia' | transloco }}</span>
       }
     </a>
   `,
@@ -226,7 +227,7 @@ export class AssetSummaryWidget {
 /** Críticos + altos con parche, «2 C · 5 H», CVE abiertos y la barra por severidad. */
 @Component({
   selector: 'app-fixable-vulnerabilities-widget',
-  imports: [DecimalPipe, RouterLink, SeverityBar],
+  imports: [TranslocoPipe, DecimalPipe, RouterLink, SeverityBar],
   template: `
     @let d = data();
     <a
@@ -238,8 +239,7 @@ export class AssetSummaryWidget {
         d.fixableFindings.CRITICAL + d.fixableFindings.HIGH | number
       }}</span>
       <span class="dw-muted"
-        >{{ label() ?? 'Ninguna C/H con parche' }} ·
-        {{ d.openVulnerabilities | number }} CVE abiertos</span
+        >{{ 'dashboard.counterWidgets.cve_abiertos' | transloco: { ninguna_c_h_con: (label() ?? ('dashboard.counterWidgets.ninguna_c_h_con' | transloco)), openVulnerabilities: (d.openVulnerabilities | number) } }}</span
       >
       @if (d.openVulnerabilities) {
         <app-severity-bar [stats]="stats()" />

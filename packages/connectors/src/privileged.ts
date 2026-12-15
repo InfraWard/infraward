@@ -14,6 +14,7 @@ import {
 } from './podman/formats.js';
 import { PODMAN_USERS_SCRIPT } from './podman/podman-users.js';
 import { PROCESS_PACKAGES_SCRIPT } from './processes/process-packages.js';
+import { AUTH_LOG_SCRIPT } from './sshd/auth-log.js';
 import { SSHD_AUTH_SCRIPT } from './sshd/sshd-auth.js';
 import { NGINX_DUMP, NGINX_ROUTES_SCRIPT } from './proxies/nginx-filter.js';
 
@@ -53,6 +54,8 @@ export const QUERY_ARG = {
    * además que el uid sea de un usuario de `/etc/infraward/podman-users`.
    */
   podmanScope: /^(?:root|[1-9][0-9]{0,9})$/,
+  /** Segundos desde 1970 (v9: desde cuándo leer el log de autenticación). */
+  epoch: /^[0-9]{1,12}$/,
 } as const;
 
 /** Socket de Podman de un usuario rootless (`systemctl --user enable --now podman.socket`). */
@@ -257,6 +260,13 @@ export const PRIVILEGED_QUERIES = {
   'process-packages': fixed('sh', '-c', PROCESS_PACKAGES_SCRIPT, 'sh'),
   // v7 (QoL-7): autenticación efectiva de sshd (`sshd -T`), filtrada en el servidor.
   'sshd-auth': fixed('sh', '-c', SSHD_AUTH_SCRIPT, 'sh'),
+  // v9 (issue #11): accesos por SSH, sudo y su desde <epoch> y huellas de authorized_keys,
+  // filtrados en el servidor.
+  'auth-log': {
+    arity: [1, 1],
+    args: [QUERY_ARG.epoch],
+    argv: ([since]) => ['sh', '-c', AUTH_LOG_SCRIPT, 'sh', since],
+  },
   'plesk-version': fixed('plesk', 'version'),
   'plesk-domains': { ...fixed(), argv: () => pleskDb('domains') },
   'plesk-aliases': { ...fixed(), argv: () => pleskDb('aliases') },
@@ -277,18 +287,18 @@ export class QueryRejectedError extends Error {}
 export function validateQuery(query: PrivilegedQuery): string[] {
   const spec = (PRIVILEGED_QUERIES as Record<string, QuerySpec>)[query.name];
   if (!spec || !Object.hasOwn(PRIVILEGED_QUERIES, query.name))
-    throw new QueryRejectedError(`consulta desconocida: ${query.name}`);
+    throw new QueryRejectedError(`unknown query: ${query.name}`);
   const args = [...(query.args ?? [])];
   const [min, max] = spec.arity;
   if (args.length < min || args.length > max)
     throw new QueryRejectedError(
-      `${query.name}: número de argumentos no válido`,
+      `${query.name}: invalid number of arguments`,
     );
   args.forEach((arg, i) => {
     const pattern = spec.args[Math.min(i, spec.args.length - 1)];
     if (pattern && !pattern.test(arg))
       throw new QueryRejectedError(
-        `${query.name}: argumento ${i + 1} no válido`,
+        `${query.name}: invalid argument ${i + 1}`,
       );
   });
   return args;

@@ -16,7 +16,16 @@ const PAGE: NotificationPage = {
       kind: 'asset_created',
       assetId: 'pve',
       assetName: 'pve-pruebas',
-      message: 'pve-pruebas: 1 nuevo — test (lxc)',
+      message: 'pve-pruebas: 1 new — test (lxc)',
+      text: {
+        key: 'messages.assets_grouped',
+        params: {
+          parent: { key: 'messages.parent_prefix', params: { name: 'pve-pruebas' } },
+          head: { key: 'messages.asset_created.one', params: { count: 1 } },
+          names: 'test (lxc)',
+          more: '',
+        },
+      },
       items: [{ id: 'ct', name: 'test', type: 'lxc' }],
       total: 1,
       createdAt: '2026-10-12T10:00:00Z',

@@ -45,7 +45,7 @@ export class TerminalActionDto {
 
   @ApiProperty({
     type: [String],
-    description: 'Usuarios de Podman rootless detectados en el servidor que se habilitan',
+    description: 'Rootless Podman users detected on the server to enable',
   })
   @IsArray()
   @ArrayMinSize(1)
@@ -56,14 +56,14 @@ export class TerminalActionDto {
 }
 
 export class CreateTerminalSessionDto implements CreateTerminalSessionRequest {
-  @ApiProperty({ format: 'uuid', description: 'Servidor, CT o contenedor' })
+  @ApiProperty({ format: 'uuid', description: 'Server, CT or container' })
   @IsUUID()
   assetId: string;
 
   @ApiPropertyOptional({
     type: TerminalActionDto,
     description:
-      'Comando fijo en lugar de la shell (terminal de solo lectura: se ve la salida, no se escribe)',
+      'Fixed command instead of the shell (read-only terminal: the output is shown, nothing can be typed)',
   })
   @IsOptional()
   @ValidateNested()
@@ -77,13 +77,13 @@ export class TerminalSessionTicketDto implements CreateTerminalSessionResponse {
 
   @ApiProperty({
     description:
-      'Ticket de un solo uso (60 s) para el primer mensaje del WebSocket del gateway; solo se devuelve aquí',
+      'Single-use ticket (60 s) for the first message of the gateway WebSocket; only returned here',
   })
   ticket: string;
 
   @ApiProperty({
     example: '/gateway/terminal',
-    description: 'Ruta del mismo origen que la web (lo normal) o URL `ws://`/`wss://`',
+    description: 'Same-origin path as the web (the usual) or a `ws://`/`wss://` URL',
   })
   gatewayUrl: string;
 
@@ -94,10 +94,10 @@ export class TerminalSessionTicketDto implements CreateTerminalSessionResponse {
 // --- Rutas internas del gateway ---
 
 export class AssetTerminalStatusDto implements AssetTerminalStatus {
-  @ApiProperty({ description: 'Puede abrir terminal aquí (rol o regla de acceso)' })
+  @ApiProperty({ description: 'Can open a terminal here (role or access rule)' })
   allowed: boolean;
 
-  @ApiProperty({ description: 'El asset admite terminal ahora' })
+  @ApiProperty({ description: 'The asset supports a terminal now' })
   available: boolean;
 
   @ApiProperty({ type: String, nullable: true })
@@ -123,7 +123,7 @@ export class RedeemTicketDto implements RedeemTerminalTicketRequest {
   @Matches(GATEWAY_NAME)
   gateway: string;
 
-  @ApiProperty({ type: String, nullable: true, description: 'sha256 (hex) de la cookie de sesión' })
+  @ApiProperty({ type: String, nullable: true, description: 'sha256 (hex) of the session cookie' })
   @ValidateIf((_o, v) => v !== null)
   @IsString()
   @Matches(/^[0-9a-f]{64}$/)
@@ -135,7 +135,7 @@ class HeartbeatSessionDto {
   @IsUUID()
   id: string;
 
-  @ApiProperty({ description: 'Hubo actividad desde el latido anterior' })
+  @ApiProperty({ description: 'There was activity since the previous heartbeat' })
   @IsBoolean()
   active: boolean;
 }
@@ -191,7 +191,7 @@ export class RedeemedTerminalSessionDto implements RedeemTerminalTicketResponse 
 }
 
 export class TerminalCertificateRequestDto implements TerminalCertificateRequest {
-  @ApiProperty({ description: 'Clave pública efímera `ssh-ed25519 …` del gateway' })
+  @ApiProperty({ description: 'Ephemeral `ssh-ed25519 …` public key of the gateway' })
   @IsString()
   @MaxLength(512)
   @Matches(/^ssh-ed25519 [A-Za-z0-9+/]+={0,2}( [A-Za-z0-9@._:-]{1,64})?$/)
@@ -199,7 +199,7 @@ export class TerminalCertificateRequestDto implements TerminalCertificateRequest
 }
 
 export class TerminalCertificateDto implements TerminalCertificateResponse {
-  @ApiProperty({ description: 'Certificado SSH de usuario (`ssh-ed25519-cert-v01@openssh.com …`)' })
+  @ApiProperty({ description: 'SSH user certificate (`ssh-ed25519-cert-v01@openssh.com …`)' })
   certificate: string;
 
   @ApiProperty()

@@ -17,6 +17,7 @@ import { FindingsModule } from './findings/findings.module.js';
 import { HealthModule } from './health/health.module.js';
 import { InventoryModule } from './inventory/inventory.module.js';
 import { JobsModule } from './jobs/jobs.module.js';
+import { SecurityModule } from './security/security.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { ProjectsModule } from './projects/projects.module.js';
 import { SecretsApiModule } from './secrets/secrets-api.module.js';
@@ -44,6 +45,7 @@ import { VaultModule } from './vault/vault.module.js';
     HealthModule,
     InventoryModule,
     JobsModule,
+    SecurityModule,
     NotificationsModule,
     ProjectsModule,
     SecretsApiModule,

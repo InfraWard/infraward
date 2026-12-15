@@ -339,11 +339,15 @@ export class EnvironmentVariables {
   @IsString()
   TRIVY_CACHE_DIR?: string;
 
-  /** Horas tras las que se vuelven a descargar las bases de datos de Trivy. */
+  /**
+   * Horas tras las que se vuelven a descargar las bases de datos de Trivy. 6 por defecto: Aqua la
+   * publica cada pocas horas y un CVE nuevo tarda en llegar como mucho esto más la re-evaluación
+   * (issue #5).
+   */
   @IsInt()
   @Min(1)
   @Max(168)
-  TRIVY_DB_MAX_AGE: number = 12;
+  TRIVY_DB_MAX_AGE: number = 6;
 
   /** Tiempo máximo de un escaneo (descarga de la imagen + Trivy), en segundos. */
   @IsInt()
@@ -375,12 +379,12 @@ export class EnvironmentVariables {
 
   /**
    * Horas entre re-evaluaciones de los SBOMs guardados con `trivy sbom` (sin conectarse a las
-   * máquinas). 0 = desactivada.
+   * máquinas). 0 = desactivada. 6 por defecto, como `TRIVY_DB_MAX_AGE` (issue #5).
    */
   @IsInt()
   @Min(0)
   @Max(720)
-  SBOM_REEVALUATE_INTERVAL: number = 24;
+  SBOM_REEVALUATE_INTERVAL: number = 6;
 
   /**
    * Bytes máximos de las BDs de paquetes que se copian de un servidor o CT para su SBOM
@@ -433,6 +437,44 @@ export class EnvironmentVariables {
   @Min(1000)
   @Max(600_000)
   VULN_INTEL_TIMEOUT_MS: number = 120_000;
+
+  /**
+   * Días que se guardan los accesos leídos de los servidores (usuarios e IPs, issue #11; DESIGN
+   * §19). Las redes conocidas y las huellas de claves no caducan: son el estado actual.
+   */
+  @IsInt()
+  @Min(1)
+  @Max(3650)
+  AUTH_EVENTS_RETENTION_DAYS: number = 90;
+
+  /**
+   * IPs (separadas por comas) desde las que también entra InfraWard por SSH, además de la que ve
+   * el servidor en cada recolección: p. ej. la salida NAT del worker o un bastión. Los accesos por
+   * clave de `inventory` e `infraward-admin` desde otra IP sí avisan.
+   */
+  @Matches(/^([0-9A-Fa-f:.]+(\s*,\s*[0-9A-Fa-f:.]+)*)?$/)
+  AUTH_OWN_SOURCES: string = '';
+
+  // Vigilancia de CVEs nuevos (issue #5, DESIGN §9): avisos de las distros en OSV.
+
+  /**
+   * Base del bucket de OSV (`<base>/<Ecosistema>/modified_id.csv` y `<base>/<Ecosistema>/<id>.json`).
+   * Vacío = sin vigilancia (entorno sin salida a Internet).
+   */
+  @Matches(/^(https?:\/\/[^\s]+)?$/)
+  CVE_WATCH_OSV_URL: string = 'https://osv-vulnerabilities.storage.googleapis.com';
+
+  /** Minutos entre pasadas de la vigilancia. 0 = nunca. */
+  @IsInt()
+  @Min(0)
+  @Max(1440)
+  CVE_WATCH_INTERVAL: number = 15;
+
+  /** Avisos que se leen como mucho por carpeta y pasada (el resto, en la siguiente). */
+  @IsInt()
+  @Min(1)
+  @Max(5000)
+  CVE_WATCH_MAX_ADVISORIES: number = 300;
 
   // Reconciliación (DESIGN §10). El intervalo de cada nodo raíz sale de su política de inventario.
 

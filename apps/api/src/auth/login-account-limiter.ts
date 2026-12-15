@@ -80,7 +80,8 @@ function accountKey(email: string): string {
 
 function clientKey(email: string, ip: string | null): string {
   const network = ip ? normalizeIp(ip) : '';
-  return `${PREFIX}:known:${sha256(`${normalizeEmail(email)}|${network}`)}`;
+  const known = `${normalizeEmail(email)}|${network}`;
+  return `${PREFIX}:known:${sha256(known)}`;
 }
 
 function sha256(value: string): string {

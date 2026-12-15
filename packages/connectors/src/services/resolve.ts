@@ -17,6 +17,7 @@ import {
   type ServiceResolverKind,
 } from '@infraward/shared-types';
 import { isPrivateIp } from '../domains/link.js';
+import { nginxImageKind } from '../proxies/labels.js';
 
 // --- Entrada ---
 
@@ -31,6 +32,11 @@ export interface ServiceAsset {
   ips: string[];
   /** Puertos en escucha (`ss`) de un host; null si no se recogieron. */
   ports: CollectedPort[] | null;
+  /**
+   * Puertas de enlace de las redes de Docker/Podman del host (`subnets[].gateway` de sus redes):
+   * desde un contenedor, esas IPs son el propio host.
+   */
+  gateways?: string[];
   /** nginx/NPM del host o del contenedor: undefined = no hay; null = no se pudo leer. */
   proxy?: ProxyFacts | null;
   /** Solo contenedores. */
@@ -157,7 +163,7 @@ const hop = (
   label?: string,
 ): ServiceHop => ({
   assetId: asset?.id ?? null,
-  label: (label ?? `${asset?.name ?? '?'}${port ? `:${port}` : ''}`).slice(0, 255),
+  label: (label ?? hostPort(asset?.name ?? '?', port)).slice(0, 255),
   port,
   resolver,
   source: source.slice(0, 512),
@@ -168,10 +174,28 @@ const LOOPBACK = new Set(['127.0.0.1', 'localhost', '::1', '0.0.0.0']);
 const TRAEFIK_IMAGE = /(?:^|\/)traefik(?:[:@]|$)/i;
 const CADDY_IMAGE = /caddy/i;
 const CLOUDFLARED = /cloudflared/i;
+const HAPROXY_IMAGE = /(?:^|\/)haproxy(?:[:@]|$)/i;
+const ENVOY_IMAGE = /(?:^|\/)envoy(?:[:@]|$)/i;
+/**
+ * Procesos que tienen abierto en el host el puerto que publica un contenedor: `docker-proxy`
+ * (Docker), `conmon` (Podman rootful con netavark) y `rootlessport`/`pasta` (Podman rootless).
+ */
+const PUBLISHER = /^(?:docker-proxy|conmon|rootlessport|pasta(?:\.avx2)?)$/;
+
+/** ¿La imagen es de un proxy inverso conocido? (Su configuración dice a dónde envía.) */
+export function isProxyImage(image: string): boolean {
+  return (
+    TRAEFIK_IMAGE.test(image) ||
+    CADDY_IMAGE.test(image) ||
+    HAPROXY_IMAGE.test(image) ||
+    ENVOY_IMAGE.test(image) ||
+    nginxImageKind(image) !== null
+  );
+}
 
 /**
- * docker-proxy: un puerto del host publicado por un contenedor. Confirmado si `ss` muestra
- * `docker-proxy` (o el contenedor con red de host) escuchando; deducido si solo lo dice Docker
+ * docker-proxy: un puerto del host publicado por un contenedor. Confirmado si `ss` muestra quien
+ * lo publica escuchando (`docker-proxy`, `conmon` de Podman…); deducido si solo lo dice el motor
  * (sin proxy de usuario: iptables).
  */
 const dockerProxy: ServiceResolver = {
@@ -181,7 +205,7 @@ const dockerProxy: ServiceResolver = {
   next(at, asset, ctx) {
     const { container, binding } = publishedBy(at, asset, ctx)!;
     const listener = listenerOn(asset, at);
-    const confirmed = listener?.process === 'docker-proxy';
+    const confirmed = PUBLISHER.test(listener?.process ?? '');
     return {
       hop: hop(
         container,
@@ -303,7 +327,7 @@ function labelRoute(
   }
   return {
     cut: 'no_route_for_host',
-    detail: `${source} en ${proxy.name}: ninguna etiqueta con ${at.hostname}`,
+    detail: `${source} on ${proxy.name}: no label with ${at.hostname}`,
   };
 }
 
@@ -339,7 +363,7 @@ function nginxRoute(
   if (!asset.proxy)
     return {
       cut: 'proxy_unreadable',
-      detail: `no se pudo leer la configuración de ${kind === 'npm' ? 'Nginx Proxy Manager' : 'nginx'} en ${asset.name} (¿sudoers anterior a la v5?)`,
+      detail: `could not read the ${kind === 'npm' ? 'Nginx Proxy Manager' : 'nginx'} configuration on ${asset.name} (sudoers older than v5?)`,
     };
   const picked = pickRoute(asset.proxy.routes, at);
   const { route } = picked;
@@ -348,9 +372,9 @@ function nginxRoute(
   if (!route)
     return {
       cut: 'no_route_for_host',
-      detail: `${kind}: ningún server de ${asset.name} atiende ${at.hostname}:${at.port}`,
+      detail: `${kind}: no server of ${asset.name} serves ${at.hostname}:${at.port}`,
     };
-  const label = route.hosts.length ? route.hosts.join(', ') : 'por defecto';
+  const label = route.hosts.length ? route.hosts.join(', ') : 'default';
   const upstream = route.upstreams[0];
   if (!upstream) {
     // Ya enrutado por nombre hasta aquí: este asset es el destino, sin otro eslabón.
@@ -361,7 +385,7 @@ function nginxRoute(
         asset,
         at.port,
         kind,
-        `${kind}: server_name ${label} lo sirve el propio nginx`,
+        `${kind}: server_name ${label} is served by nginx itself`,
         confidence,
       ),
       next: null,
@@ -371,7 +395,7 @@ function nginxRoute(
   if (!target)
     return {
       cut: 'unknown_upstream',
-      detail: `${kind}: ${label} → ${upstream.host}${upstream.port ? `:${upstream.port}` : ''} (no está en el inventario)`,
+      detail: `${kind}: ${label} → ${hostPort(upstream.host, upstream.port)} (not in the inventory)`,
     };
   const port = upstream.port ?? 80;
   return {
@@ -438,7 +462,7 @@ const listener: ServiceResolver = {
           hostNet,
           at.port,
           'listener',
-          `${l.process} en ${asset.name}:${at.port} (contenedor con la red del host)`,
+          `${l.process} on ${asset.name}:${at.port} (container with the host network)`,
           'deduced',
         ),
         next: { ...at, assetId: hostNet.id },
@@ -448,9 +472,9 @@ const listener: ServiceResolver = {
         asset,
         at.port,
         'listener',
-        `${l.process ?? 'proceso'} escucha en ${l.address}:${at.port}`,
+        `${l.process ?? 'process'} listens on ${l.address}:${at.port}`,
         'confirmed',
-        `${asset.name}:${at.port}${l.process ? ` (${l.process})` : ''}`,
+        l.process ? `${asset.name}:${at.port} (${l.process})` : `${asset.name}:${at.port}`,
       ),
       next: null,
     };
@@ -500,7 +524,7 @@ function resolveName(
       return { asset: parent, confidence: 'confirmed', local: true };
     return { asset: from, confidence: 'confirmed', local: true };
   }
-  if (host === 'host.docker.internal' && parent)
+  if ((host === 'host.docker.internal' || host === 'host.containers.internal') && parent)
     return { asset: parent, confidence: 'deduced', local: true };
   const docker = from.docker ? parent : from;
   const neighbours = docker ? ctx.containersOf(docker.id) : [];
@@ -510,9 +534,14 @@ function resolveName(
       n.docker!.networks.some((net) => net.ipv4 === host || net.ipv6 === host),
     );
     if (c) return { asset: c, confidence: 'confirmed' };
-    // Puerta de enlace de una red de Docker (172.17.0.1): el host.
-    if (from.docker && parent && /^172\.(1[6-9]|2\d|3[01])\.\d+\.1$/.test(host))
-      return { asset: parent, confidence: 'deduced' };
+    // Puerta de enlace de una red del host: la que dicen sus redes (10.89.0.1 en Podman) o, si
+    // no se conocen, la típica de Docker (172.17.0.1).
+    if (from.docker && parent) {
+      if (parent.gateways?.some((g) => normIp(g) === host))
+        return { asset: parent, confidence: 'confirmed' };
+      if (/^172\.(1[6-9]|2\d|3[01])\.\d+\.1$/.test(host))
+        return { asset: parent, confidence: 'deduced' };
+    }
     const hosts = ctx.hostsWithIp(host);
     if (hosts.length)
       return {
@@ -629,7 +658,7 @@ function entryFor(
       port: nat.targetPort,
       hops: [
         hop(null, port, 'dns', `${record.type} ${record.name} → ${record.content}`, 'confirmed', `${record.content}:${port}`),
-        hop(target, nat.targetPort, 'nat', `reenvío NAT ${record.content}:${port} → ${target.name}:${nat.targetPort}`, 'confirmed'),
+        hop(target, nat.targetPort, 'nat', `NAT forward ${record.content}:${port} → ${target.name}:${nat.targetPort}`, 'confirmed'),
       ],
     };
   }
@@ -638,6 +667,7 @@ function entryFor(
     .filter((a): a is ServiceAsset => !!a && !a.docker);
   if (!hosts.length) return null;
   const host = hosts[0];
+  const sharedIp = hosts.length > 1 ? ` (${hosts.length} assets with that IP)` : '';
   return {
     asset: host,
     port,
@@ -646,7 +676,7 @@ function entryFor(
         host,
         port,
         'dns',
-        `${record.type} ${record.name} → ${record.content}${hosts.length > 1 ? ` (${hosts.length} assets con esa IP)` : ''}`,
+        `${record.type} ${record.name} → ${record.content}${sharedIp}`,
         hosts.length > 1 ? 'deduced' : 'confirmed',
       ),
     ],
@@ -663,7 +693,7 @@ function tunnelEntry(
   const id = record.content.toLowerCase().split('.')[0];
   const tunnel = ctx.input.tunnels.find((t) => t.id === id);
   if (!tunnel) return { hops: [], cut: 'tunnel_unknown' };
-  const tunnelHop = hop(null, null, 'tunnel', `túnel de Cloudflare ${tunnel.name}`, 'confirmed', `túnel ${tunnel.name}`);
+  const tunnelHop = hop(null, null, 'tunnel', `Cloudflare tunnel ${tunnel.name}`, 'confirmed', `tunnel ${tunnel.name}`);
   if (!tunnel.ingress) return { hops: [tunnelHop], cut: 'tunnel_no_config' };
   const rule = tunnel.ingress.find(
     (r) => r.hostname === null || hostMatches([r.hostname], hostname),
@@ -687,7 +717,7 @@ function tunnelEntry(
       target.asset,
       port,
       'tunnel',
-      `túnel ${tunnel.name}: ${rule.hostname ?? '*'} → ${rule.service} (cloudflared en ${runner.name})`,
+      `tunnel ${tunnel.name}: ${rule.hostname ?? '*'} → ${rule.service} (cloudflared on ${runner.name})`,
       confidence,
     );
     const walked = walk(
@@ -718,6 +748,10 @@ function walk(
     if (!asset) return { hops, cut: 'unknown_upstream' };
     const resolver = resolvers.find((r) => r.applies(at, asset, ctx));
     if (!resolver) {
+      // Un proxy cuyas rutas no se conocen (Caddy con Caddyfile, HAProxy…) no es el destino: el
+      // camino se corta ahí. Si otro proxy ya lo eligió por el nombre, es el servicio final.
+      if (asset.docker && !at.routed && isProxyImage(asset.docker.image))
+        return { hops, cut: 'proxy_no_routes' };
       // Un contenedor sin proxy es el destino final; un host sin nada escuchando, un corte.
       if (asset.docker) return { hops, cut: null };
       return { hops, cut: 'no_listener' };
@@ -775,12 +809,21 @@ export function hostMatches(names: readonly string[], host: string): boolean {
   });
 }
 
+/** `host:puerto`, o solo `host` sin puerto. */
+function hostPort(host: string, port: number | null | undefined): string {
+  return port ? `${host}:${port}` : host;
+}
+
 function worst(a: HopConfidence, b: HopConfidence): HopConfidence {
   return a === 'confirmed' && b === 'confirmed' ? 'confirmed' : 'deduced';
 }
 
-function isIp(v: string): boolean {
-  return /^\d{1,3}(\.\d{1,3}){3}$/.test(v) || /^[0-9a-f:]+:[0-9a-f:]*$/i.test(v);
+/**
+ * IPv4 con puntos o algo con pinta de IPv6 (solo hexadecimales y `:`, con algún `:` a partir del
+ * segundo carácter). El primer carácter va aparte para que `[0-9a-f]*` y `:` no se solapen.
+ */
+export function isIp(v: string): boolean {
+  return /^\d{1,3}(\.\d{1,3}){3}$/.test(v) || /^[0-9a-f:][0-9a-f]*:[0-9a-f:]*$/i.test(v);
 }
 
 function normIp(v: string): string {

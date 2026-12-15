@@ -59,7 +59,7 @@ describe('Exportaciones (e2e)', () => {
     expect(res.statusCode).toBe(200);
     expect(res.headers['content-type']).toBe('text/csv; charset=utf-8');
     expect(res.headers['content-disposition']).toMatch(
-      /^attachment; filename="infraward-inventario-\d{4}-\d{2}-\d{2}\.csv"$/,
+      /^attachment; filename="infraward-inventory-\d{4}-\d{2}-\d{2}\.csv"$/,
     );
     expect(res.headers['cache-control']).toBe('no-store');
     expect(res.body.startsWith('\uFEFF')).toBe(true);
@@ -109,7 +109,7 @@ describe('Exportaciones (e2e)', () => {
       `/vulnerabilities/export?status=open&minSeverity=CRITICAL&projectId=${project}`,
     );
     expect(res.statusCode).toBe(200);
-    expect(res.headers['content-disposition']).toContain('infraward-vulnerabilidades-');
+    expect(res.headers['content-disposition']).toContain('infraward-vulnerabilities-');
     const lines = res.body.replace(/^\uFEFF/, '').split('\r\n').filter(Boolean);
     expect(lines[0]).toBe(
       'vulnerabilityId,priority,band,reasons,severity,cvss,kev,epss,title,fixable,packages,images,containers,otherAssets,unusedImages,publicDomains,url',
@@ -124,7 +124,7 @@ describe('Exportaciones (e2e)', () => {
 
   it('vulnerabilidades por asset (CSV y JSON)', async () => {
     const csv = await get('/vulnerabilities/export?status=open&groupBy=asset');
-    expect(csv.headers['content-disposition']).toContain('vulnerabilidades-por-asset');
+    expect(csv.headers['content-disposition']).toContain('vulnerabilities-by-asset');
     const [header, ...rows] = csvRows(csv.body);
     expect(header!.slice(0, 6)).toEqual(['assetId', 'asset', 'type', 'projects', 'containers', 'cves']);
     // Los más graves primero.

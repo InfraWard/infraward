@@ -54,7 +54,7 @@ export class LocalSecretProvider implements SecretProvider {
       Object.values(data).some((v) => typeof v !== 'string')
     ) {
       throw new TypeError(
-        'Un secreto es un objeto no vacío de campos de texto',
+        'A secret is a non-empty object of text fields',
       );
     }
     const iv = randomBytes(IV_BYTES);

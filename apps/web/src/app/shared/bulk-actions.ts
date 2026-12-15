@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -49,7 +50,7 @@ const BULK_ACTION_ICONS: Record<BulkAssetAction, string> = {
 /** «web1, web2, web3 y 4 más». */
 export function namesSummary(names: readonly string[], max = 8): string {
   if (names.length <= max) return names.join(', ');
-  return `${names.slice(0, max).join(', ')} y ${names.length - max} más`;
+  return translate('shared.bulkActions.y_mas_2', { slice: names.slice(0, max).join(', '), max: names.length - max });
 }
 
 /** Quién puede hacer alguna acción en lote (para enseñar las casillas). */
@@ -67,7 +68,7 @@ export function canBulk(
  */
 @Component({
   selector: 'app-bulk-actions',
-  imports: [
+  imports: [TranslocoPipe, 
     FormsModule,
     RouterLink,
     ButtonModule,
@@ -82,7 +83,7 @@ export function canBulk(
   template: `
     <div class="dock">
     @if (count() > 0) {
-      <div class="bulk-bar" role="region" aria-label="Acciones en lote" data-bulk-bar>
+      <div class="bulk-bar" role="region" [attr.aria-label]="'shared.bulkActions.acciones_en_lote' | transloco" data-bulk-bar>
         <span class="count" aria-live="polite">
           <i class="bi bi-check2-square" aria-hidden="true"></i>
           <strong>{{ count() }}</strong> {{ noun() }}
@@ -105,7 +106,7 @@ export function canBulk(
           <ng-content />
         </span>
         <p-button
-          label="Quitar la selección"
+          [label]="'shared.bulkActions.quitar_la_seleccion' | transloco"
           icon="bi bi-x-lg"
           severity="secondary"
           [text]="true"
@@ -126,23 +127,23 @@ export function canBulk(
         <div class="result">
           <span>
             <strong>{{ labels[r.action] }}</strong>: {{ r.applied.length }}
-            {{ r.applied.length === 1 ? 'asset' : 'assets' }}
+            {{ r.applied.length === 1 ? ('shared.bulkActions.asset' | transloco) : ('shared.bulkActions.assets' | transloco) }}
             @if (r.jobs.length) {
-              · {{ r.jobs.length }} {{ r.jobs.length === 1 ? 'tarea' : 'tareas' }}
+              · {{ r.jobs.length }} {{ r.jobs.length === 1 ? ('shared.bulkActions.tarea' | transloco) : ('shared.bulkActions.tareas' | transloco) }}
             }
             @if (r.skipped.length) {
-              · {{ r.skipped.length }} {{ r.skipped.length === 1 ? 'omitido' : 'omitidos' }}
+              · {{ r.skipped.length }} {{ r.skipped.length === 1 ? ('shared.bulkActions.omitido' | transloco) : ('shared.bulkActions.omitidos' | transloco) }}
             }
           </span>
           <a [routerLink]="['/activity', r.operationId]" data-bulk-activity>
-            Ver en Actividad
+            {{ 'shared.bulkActions.ver_en_actividad' | transloco }}
           </a>
           <p-button
             icon="bi bi-x-lg"
             severity="secondary"
             [text]="true"
             size="small"
-            ariaLabel="Cerrar"
+            [ariaLabel]="'shared.bulkActions.cerrar' | transloco"
             (onClick)="result.set(null)"
           />
         </div>
@@ -152,13 +153,13 @@ export function canBulk(
               <li><strong>{{ s.name }}</strong>: {{ s.reason }}</li>
             }
             @if (r.skipped.length > 20) {
-              <li>y {{ r.skipped.length - 20 }} más</li>
+              <li>{{ 'shared.bulkActions.y_mas' | transloco: { skipped: (r.skipped.length - 20) } }}</li>
             }
           </ul>
         }
         @if (r.revocations?.length) {
           <p class="revocations">
-            Quita el acceso de los servidores dados de baja con estos comandos (como root):
+            {{ 'shared.bulkActions.quita_el_acceso_de' | transloco }}
           </p>
           @for (rev of r.revocations; track rev.assetId) {
             @if (rev.command) {
@@ -182,7 +183,7 @@ export function canBulk(
       @switch (dialog()) {
         @case ('tags') {
           <div class="field">
-            <span class="label" id="bulk-add-label">Añadir</span>
+            <span class="label" id="bulk-add-label">{{ 'shared.bulkActions.anadir' | transloco }}</span>
             <app-tag-editor
               [tags]="addTags()"
               [editable]="true"
@@ -192,7 +193,7 @@ export function canBulk(
             />
           </div>
           <div class="field">
-            <span class="label" id="bulk-remove-label">Quitar</span>
+            <span class="label" id="bulk-remove-label">{{ 'shared.bulkActions.quitar' | transloco }}</span>
             <app-tag-editor
               [tags]="removeTags()"
               [editable]="true"
@@ -201,17 +202,17 @@ export function canBulk(
               data-bulk-remove
             />
           </div>
-          <p class="muted small">Los demás tags de cada asset no cambian.</p>
+          <p class="muted small">{{ 'shared.bulkActions.los_demas_tags_de' | transloco }}</p>
         }
         @case ('project') {
           <div class="field">
-            <label class="label" for="bulk-project">Proyecto</label>
+            <label class="label" for="bulk-project">{{ 'shared.bulkActions.proyecto' | transloco }}</label>
             <p-select
               inputId="bulk-project"
               [options]="store.projects()"
               optionLabel="name"
               optionValue="id"
-              placeholder="Elige un proyecto"
+              [placeholder]="'shared.bulkActions.elige_un_proyecto' | transloco"
               [ngModel]="projectId()"
               (ngModelChange)="projectId.set($event)"
               appendTo="body"
@@ -219,7 +220,7 @@ export function canBulk(
             />
           </div>
           <div class="field">
-            <span class="label">Cómo</span>
+            <span class="label">{{ 'shared.bulkActions.como' | transloco }}</span>
             <p-selectbutton
               [options]="projectModes"
               optionLabel="label"
@@ -227,15 +228,14 @@ export function canBulk(
               [ngModel]="projectMode()"
               (ngModelChange)="projectMode.set($event)"
               [allowEmpty]="false"
-              aria-label="Cómo entran en el proyecto"
+              [attr.aria-label]="'shared.bulkActions.como_entran_en_el' | transloco"
             />
           </div>
           <p class="muted small">{{ projectModeHelp() }}</p>
         }
         @case ('policy') {
           <p class="muted small">
-            Se fija como regla propia de cada asset (y de lo que contiene). «Heredar» deja de fijar ese
-            campo.
+            {{ 'shared.bulkActions.se_fija_como_regla' | transloco }}
           </p>
           <app-policy-form [(value)]="policyDraft" id="bulk-policy" />
         }
@@ -246,7 +246,7 @@ export function canBulk(
       <ng-template #footer>
         @if (dialog() === 'policy') {
           <p-button
-            label="Quitar la regla propia"
+            [label]="'shared.bulkActions.quitar_la_regla_propia' | transloco"
             icon="bi bi-x-lg"
             severity="danger"
             [text]="true"
@@ -255,9 +255,9 @@ export function canBulk(
             data-bulk-policy-clear
           />
         }
-        <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="closeDialog()" />
+        <p-button [label]="'shared.bulkActions.cancelar' | transloco" severity="secondary" [text]="true" (onClick)="closeDialog()" />
         <p-button
-          label="Aplicar"
+          [label]="'shared.bulkActions.aplicar' | transloco"
           icon="bi bi-check-lg"
           [loading]="!!busy()"
           [disabled]="!canApply()"
@@ -401,9 +401,9 @@ export class BulkActions {
   protected policyDraft: InventoryPolicyFields = {};
 
   protected readonly projectModes = [
-    { label: 'Incluir', value: 'include' },
-    { label: 'Excluir', value: 'exclude' },
-    { label: 'Heredar', value: 'inherit' },
+    { label: translate('shared.bulkActions.incluir'), value: 'include' },
+    { label: translate('shared.bulkActions.excluir'), value: 'exclude' },
+    { label: translate('shared.bulkActions.heredar'), value: 'inherit' },
   ];
 
   protected readonly dialogHeader = computed(() => {
@@ -413,18 +413,18 @@ export class BulkActions {
 
   protected readonly scopeText = computed(() => {
     const names = this.previewNames();
-    if (!names) return 'Calculando a qué assets afecta…';
-    return `${names.length} ${names.length === 1 ? 'asset' : 'assets'}: ${namesSummary(names)}`;
+    if (!names) return translate('shared.bulkActions.calculando_a_que_assets');
+    return `${names.length} ${names.length === 1 ? translate('shared.bulkActions.asset') : translate('shared.bulkActions.assets')}: ${namesSummary(names)}`;
   });
 
   protected readonly projectModeHelp = computed(() => {
     switch (this.projectMode()) {
       case 'include':
-        return 'Entran en el proyecto con todo lo que contienen.';
+        return translate('shared.bulkActions.entran_en_el_proyecto');
       case 'exclude':
-        return 'Excepción: quedan fuera aunque su nodo superior esté dentro.';
+        return translate('shared.bulkActions.excepcion_quedan_fuera_aunque');
       default:
-        return 'Se quita su fila propia: vuelven a heredar lo que diga su nodo superior.';
+        return translate('shared.bulkActions.se_quita_su_fila');
     }
   });
 
@@ -464,6 +464,7 @@ export class BulkActions {
       reconcileIntervalMinutes: null,
       scanEnabled: null,
       scanPeriodic: null,
+      authAlerts: null,
       scanExclusions: null,
     };
     this.dialogError.set(null);
@@ -474,7 +475,7 @@ export class BulkActions {
     this.api.preview(this.target()).subscribe({
       next: (p) => this.previewNames.set(p.assets.map((a) => a.name)),
       error: (err: unknown) =>
-        this.dialogError.set(apiErrorMessage(err, 'No se pudo calcular a qué assets afecta.')),
+        this.dialogError.set(apiErrorMessage(err, translate('shared.bulkActions.no_se_pudo_calcular'))),
     });
   }
 
@@ -524,14 +525,14 @@ export class BulkActions {
         this.busy.set(null);
         const descendants = p.retire.descendants;
         const more = descendants.length
-          ? ` Con ellos se dan de baja ${descendants.length} que contienen: ${namesSummary(descendants.map((d) => d.name), 6)}.`
+          ? translate('shared.bulkActions.con_ellos_se_dan', { descendants: descendants.length, namesSummary: namesSummary(descendants.map((d) => d.name), 6) })
           : '';
         this.confirmation.confirm({
-          header: `¿Dar de baja ${p.retire.total} ${p.retire.total === 1 ? 'asset' : 'assets'}?`,
-          message: `${namesSummary(p.assets.map((a) => a.name), 12)}.${more} Se puede deshacer (no es una purga), pero se borran sus claves y hay que quitarles el acceso.`,
+          header: translate('shared.bulkActions.dar_de_baja', { total: p.retire.total, assets: p.retire.total === 1 ? translate('shared.bulkActions.asset') : translate('shared.bulkActions.assets') }),
+          message: translate('shared.bulkActions.se_puede_deshacer_no', { namesSummary: namesSummary(p.assets.map((a) => a.name), 12), more }),
           icon: 'bi bi-archive',
-          acceptLabel: `Dar de baja ${p.retire.total}`,
-          rejectLabel: 'Cancelar',
+          acceptLabel: translate('shared.bulkActions.dar_de_baja_2', { total: p.retire.total }),
+          rejectLabel: translate('shared.bulkActions.cancelar'),
           acceptButtonProps: { severity: 'danger' },
           rejectButtonProps: { severity: 'secondary', text: true },
           accept: () => this.run('retire', this.api.retire(this.assetIds())),
@@ -541,7 +542,7 @@ export class BulkActions {
         this.busy.set(null);
         this.messages.add({
           severity: 'error',
-          summary: apiErrorMessage(err, 'No se pudo preparar la baja.'),
+          summary: apiErrorMessage(err, translate('shared.bulkActions.no_se_pudo_preparar')),
           life: 6000,
         });
       },
@@ -561,7 +562,7 @@ export class BulkActions {
       },
       error: (err: unknown) => {
         this.busy.set(null);
-        const message = apiErrorMessage(err, `No se pudo ${BULK_ACTION_LABELS[action].toLowerCase()}.`);
+        const message = apiErrorMessage(err, translate('shared.bulkActions.no_se_pudo', { toLowerCase: BULK_ACTION_LABELS[action].toLowerCase() }));
         if (this.dialog()) this.dialogError.set(message);
         else this.messages.add({ severity: 'error', summary: message, life: 6000 });
       },

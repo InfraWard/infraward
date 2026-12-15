@@ -1,4 +1,4 @@
-<p-breadcrumb [home]="home" [model]="crumbs()" styleClass="crumbs" aria-label="Ruta" />
+<p-breadcrumb [home]="home" [model]="crumbs()" styleClass="crumbs" [attr.aria-label]="'assetDetail.ruta' | transloco" />
 
 @switch (loaded().state) {
   @case ('loading') {
@@ -26,7 +26,7 @@
           [value]="runtimeLabels[rs]"
           [severity]="runtimeSeverity[rs]"
           icon="bi {{ runtimeIcons[rs] }}"
-          [pTooltip]="'Estado de ejecución: ' + node()?.runtimeDetail"
+          [pTooltip]="('assetDetail.estado_de_ejecucion' | transloco) + node()?.runtimeDetail"
           data-runtime
         />
       }
@@ -34,7 +34,7 @@
         <p-tag
           [value]="statusLabels[a.status]"
           [severity]="statusSeverity[a.status]"
-          pTooltip="Estado en el inventario"
+          [pTooltip]="'assetDetail.estado_en_el_inventario' | transloco"
         />
       }
       @if (node()?.address; as address) {
@@ -68,8 +68,8 @@
   @if (a.status === 'pending_enrollment') {
     <p-message severity="info" icon="bi bi-hourglass-split" styleClass="mb">
       <span>
-        Este servidor aún no se ha dado de alta.
-        <a [routerLink]="['/assets', a.id, 'enrollment']" data-action="continue-enrollment">Continuar el alta</a>
+        {{ 'assetDetail.este_servidor_aun_no' | transloco }}
+        <a [routerLink]="['/assets', a.id, 'enrollment']" data-action="continue-enrollment">{{ 'assetDetail.continuar_el_alta' | transloco }}</a>
       </span>
     </p-message>
   }
@@ -77,14 +77,13 @@
   @if (a.status === 'missing') {
     <p-message severity="warn" icon="bi bi-question-circle" styleClass="mb" data-warning="missing">
       <span>
-        <strong>Desaparecido</strong>
+        <strong>{{ 'assetDetail.desaparecido' | transloco }}</strong>
         @if (a.missingSince) {
-          desde el {{ a.missingSince | date: 'short' }}
+          {{ 'assetDetail.desde_el' | transloco: { missingSince: (a.missingSince | date: 'short') } }}
         }
         @if (a.missingRuns) {
-          ({{ a.missingRuns }} {{ a.missingRuns === 1 ? 'ejecución' : 'ejecuciones' }} sin verlo)
-        }.
-        Si sigue sin aparecer en las próximas reconciliaciones pasará a retirado; no se borra nada.
+          {{ 'assetDetail.sin_verlo' | transloco: { missingRuns: a.missingRuns, ejecucion: (a.missingRuns === 1 ? ('assetDetail.ejecucion' | transloco) : ('assetDetail.ejecuciones' | transloco)) } }}
+        }{{ 'assetDetail.si_sigue_sin_aparecer' | transloco }}
       </span>
     </p-message>
   }
@@ -92,29 +91,34 @@
     <p-message severity="secondary" icon="bi bi-archive" styleClass="mb" data-warning="retired">
       <span>
         @if (a.retiredAuto) {
-          <strong>Retirado automáticamente</strong> tras no verse en varias reconciliaciones. Si
-          vuelve a aparecer, se reactiva solo. Su historial se conserva.
+          <strong>{{ 'assetDetail.retirado_automaticamente' | transloco }}</strong> {{ 'assetDetail.tras_no_verse_en' | transloco }}
         } @else {
-          <strong>Dado de baja.</strong> Su historial se conserva; aunque vuelva a aparecer, no se
-          reactiva.
+          <strong>{{ 'assetDetail.dado_de_baja' | transloco }}</strong> {{ 'assetDetail.su_historial_se_conserva' | transloco }}
         }
       </span>
     </p-message>
   }
 
+  <app-asset-early-warnings [assetId]="a.id" />
+
   @if (a.duplicateOf; as original) {
     <p-message severity="warn" icon="bi bi-files" styleClass="mb" data-warning="duplicate">
       <div class="duplicate">
         <span>
-          Este servidor ya está en el inventario como
+          {{ 'assetDetail.este_servidor_ya_esta' | transloco }}
           <a [routerLink]="['/assets', original.id]" data-duplicate-link>{{ original.name }}</a>
-          (mismo machine-id). Mientras sigan los dos, la recolección no guarda nada en este.
+          {{ 'assetDetail.mismo_machine_id_mientras' | transloco }}
         </span>
+        @if (auth.can('assets.write') && a.status !== 'retired') {
+          <span class="duplicate-actions">
+            <app-duplicate-merge [asset]="a" [original]="original" />
+          </span>
+        }
         @if (auth.can('assets.purge')) {
           <span class="duplicate-actions">
-            <p-button label="Purgar este" icon="bi bi-trash" size="small" severity="danger" [text]="true"
+            <p-button [label]="'assetDetail.purgar_este' | transloco" icon="bi bi-trash" size="small" severity="danger" [text]="true"
               (onClick)="purgeAsset(a)" data-action="purge-self" />
-            <p-button label="Purgar {{ original.name }}" icon="bi bi-trash" size="small" severity="danger" [text]="true"
+            <p-button [label]="'assetDetail.purgar' | transloco: { name: original.name }" icon="bi bi-trash" size="small" severity="danger" [text]="true"
               (onClick)="purgeAsset(original)" data-action="purge-original" />
           </span>
         }
@@ -125,14 +129,14 @@
     <p-message severity="warn" icon="bi bi-files" styleClass="mb" data-warning="duplicated-by">
       <div class="duplicate">
         <span>
-          Este servidor también aparece en el inventario como
-          <a [routerLink]="['/assets', copy.id]">{{ copy.name }}</a> (mismo machine-id).
+          {{ 'assetDetail.este_servidor_tambien_aparece' | transloco }}
+          <a [routerLink]="['/assets', copy.id]">{{ copy.name }}</a> {{ 'assetDetail.mismo_machine_id' | transloco }}
         </span>
         @if (auth.can('assets.purge')) {
           <span class="duplicate-actions">
-            <p-button label="Purgar este" icon="bi bi-trash" size="small" severity="danger" [text]="true"
+            <p-button [label]="'assetDetail.purgar_este' | transloco" icon="bi bi-trash" size="small" severity="danger" [text]="true"
               (onClick)="purgeAsset(a)" />
-            <p-button label="Purgar {{ copy.name }}" icon="bi bi-trash" size="small" severity="danger" [text]="true"
+            <p-button [label]="'assetDetail.purgar' | transloco: { name: copy.name }" icon="bi bi-trash" size="small" severity="danger" [text]="true"
               (onClick)="purgeAsset(copy)" data-action="purge-duplicate" />
           </span>
         }
@@ -143,10 +147,9 @@
   @if (node()?.sshCaOutdated) {
     <p-message severity="warn" icon="bi bi-patch-exclamation" styleClass="mb" data-warning="ssh-ca">
       <span>
-        CA SSH desactualizada: el servidor no confía exactamente en las CA vigentes (p. ej. durante una
-        rotación). Vuelve a ejecutar el script de alta para actualizarlas.
+        {{ 'assetDetail.ca_ssh_desactualizada_el' | transloco }}
         @if (auth.can('assets.write') && a.connection) {
-          <a href="" data-action="regenerate" (click)="regenerateCommand($event)">Generar el comando</a>
+          <a href="" data-action="regenerate" (click)="regenerateCommand($event)">{{ 'assetDetail.generar_el_comando' | transloco }}</a>
         }
       </span>
     </p-message>
@@ -156,9 +159,9 @@
     @if (m.sudoersOutdated) {
       <p-message severity="warn" icon="bi bi-shield-exclamation" styleClass="mb" data-warning="sudoers">
         <span>
-          Sudoers desactualizado (v{{ m.sudoersVersion }}): vuelve a ejecutar el script de alta para actualizarlo.
+          {{ 'assetDetail.sudoers_desactualizado_v_vuelve' | transloco: { sudoersVersion: m.sudoersVersion } }}
           @if (auth.can('assets.write') && a.connection) {
-            <a href="" data-action="regenerate" (click)="regenerateCommand($event)">Generar el comando</a>
+            <a href="" data-action="regenerate" (click)="regenerateCommand($event)">{{ 'assetDetail.generar_el_comando' | transloco }}</a>
           }
         </span>
       </p-message>
@@ -167,44 +170,42 @@
       <p-message [severity]="r.rootPassword ? 'error' : 'warn'" icon="bi bi-unlock" styleClass="mb" data-warning="sshd">
         <span>
           @if (r.rootPassword) {
-            <strong>Root puede entrar por SSH con contraseña.</strong>
-            La contraseña de root (la de la caja fuerte) serviría también por SSH, no solo en la consola.
+            <strong>{{ 'assetDetail.root_puede_entrar_por' | transloco }}</strong>
+            {{ 'assetDetail.la_contrasena_de_root' | transloco }}
           } @else if (r.rootLogin) {
-            <strong>sshd deja entrar a root</strong> (<code>PermitRootLogin yes</code>), aunque ahora solo con clave.
+            <strong>{{ 'assetDetail.sshd_deja_entrar_a' | transloco }}</strong> (<code>PermitRootLogin yes</code>{{ 'assetDetail.aunque_ahora_solo_con' | transloco }}
           } @else {
-            <strong>sshd admite contraseñas</strong>: cualquier usuario con contraseña puede entrar por SSH.
+            <strong>{{ 'assetDetail.sshd_admite_contrasenas' | transloco }}</strong>{{ 'assetDetail.cualquier_usuario_con_contrasena' | transloco }}
           }
-          Configuración efectiva (<code>sshd -T</code>):
+          {{ 'assetDetail.configuracion_efectiva' | transloco }}<code>sshd -T</code>):
           <code>PermitRootLogin {{ r.sshd.permitRootLogin }}</code>,
           <code>PasswordAuthentication {{ r.sshd.passwordAuthentication ? 'yes' : 'no' }}</code>@if (r.sshd.kbdInteractiveAuthentication) {,
             <code>KbdInteractiveAuthentication yes</code>
-          }.
-          Recomendado: <code>PermitRootLogin prohibit-password</code> y <code>PasswordAuthentication no</code>
-          en un fichero de <code>/etc/ssh/sshd_config.d/</code> y recargar sshd. InfraWard solo lo lee: no cambia nada.
+          }{{ 'assetDetail.recomendado' | transloco }} <code>PermitRootLogin prohibit-password</code> {{ 'common.and' | transloco }} <code>PasswordAuthentication no</code>
+          {{ 'assetDetail.en_un_fichero_de' | transloco }} <code>/etc/ssh/sshd_config.d/</code> {{ 'assetDetail.y_recargar_sshd_infraward' | transloco }}
         </span>
       </p-message>
     }
     @if (m.machineIdClone; as clone) {
       <p-message severity="warn" icon="bi bi-copy" styleClass="mb" data-warning="clone">
         <span>
-          <strong>machine-id clonado:</strong> este servidor comparte el machine-id
-          <code>{{ clone.machineId }}</code> con
+          <strong>{{ 'assetDetail.machine_id_clonado' | transloco }}</strong> {{ 'assetDetail.este_servidor_comparte_el' | transloco }}
+          <code>{{ clone.machineId }}</code> {{ 'assetDetail.con' | transloco }}
           @for (other of clone.sharedWith; track other.id; let last = $last) {
             <a [routerLink]="['/assets', other.id]">{{ other.name }}</a>{{ last ? '' : ', ' }}
           }
-          (VM, CT o plantilla copiados). Es otra máquina (sus host keys son distintas) y se recoge con
-          normalidad, pero conviene regenerarlo en el servidor:
+          {{ 'assetDetail.vm_ct_o_plantilla' | transloco }}
           <code>rm /etc/machine-id &amp;&amp; systemd-machine-id-setup</code>
-          (y <code>/var/lib/dbus/machine-id</code> si no es un enlace) y volver a recogerlo.
+          ({{ 'common.and' | transloco }} <code>/var/lib/dbus/machine-id</code> {{ 'assetDetail.si_no_es_un' | transloco }}
         </span>
       </p-message>
     }
     @for (note of m.sudoersNotes ?? []; track note) {
       <p-message severity="info" icon="bi bi-info-circle" styleClass="mb" data-note="sudoers">
         <span>
-          {{ note }} (sudoers instalado: v{{ m.sudoersVersion }}).
+          {{ 'assetDetail.sudoers_instalado_v' | transloco: { note: note, sudoersVersion: m.sudoersVersion } }}
           @if (auth.can('assets.write') && a.connection) {
-            <a href="" data-action="regenerate" (click)="regenerateCommand($event)">Generar el comando</a>
+            <a href="" data-action="regenerate" (click)="regenerateCommand($event)">{{ 'assetDetail.generar_el_comando' | transloco }}</a>
           }
         </span>
       </p-message>
@@ -212,7 +213,7 @@
     @if (m.warnings.length) {
       <p-message severity="warn" icon="bi bi-exclamation-triangle" styleClass="mb" data-warning="collection">
         <div>
-          <strong>La última recolección fue parcial:</strong>
+          <strong>{{ 'assetDetail.la_ultima_recoleccion_fue' | transloco }}</strong>
           <ul class="warnings">
             @for (w of m.warnings; track $index) {
               <li>{{ w }}</li>
@@ -225,29 +226,31 @@
 
   <p-tabs [value]="shownTab()" (valueChange)="selectTab($event)" [lazy]="true" [scrollable]="true">
     <p-tablist>
-      <p-tab value="overview"><i class="bi bi-card-text" aria-hidden="true"></i> Resumen</p-tab>
+      <p-tab value="overview"><i class="bi bi-card-text" aria-hidden="true"></i> {{ 'assetDetail.resumen' | transloco }}</p-tab>
       @if (hasFindings()) {
-        <p-tab value="findings"><i class="bi bi-shield-exclamation" aria-hidden="true"></i> Vulnerabilidades</p-tab>
+        <p-tab value="findings"><i class="bi bi-shield-exclamation" aria-hidden="true"></i> {{ 'assetDetail.vulnerabilidades' | transloco }}</p-tab>
       }
       @if (packages().length) {
-        <p-tab value="packages">Paquetes ({{ packages().length }})</p-tab>
+        <p-tab value="packages">{{ 'assetDetail.paquetes' | transloco: { packages: packages().length } }}</p-tab>
       }
       @if (services().length) {
-        <p-tab value="services">Servicios ({{ services().length }})</p-tab>
+        <p-tab value="services">{{ 'assetDetail.servicios' | transloco: { services: services().length } }}</p-tab>
       }
       @if (ports().length) {
-        <p-tab value="ports">Puertos ({{ ports().length }})</p-tab>
+        <p-tab value="ports">{{ 'assetDetail.puertos' | transloco: { ports: ports().length } }}</p-tab>
       }
       <p-tab value="relations">
-        <i class="bi bi-share" aria-hidden="true"></i> Relaciones
-        ({{ (relations()?.incoming?.length ?? 0) + (relations()?.outgoing?.length ?? 0) }})
+        <i class="bi bi-share" aria-hidden="true"></i> {{ 'assetDetail.relaciones' | transloco: { outgoing: ((relations()?.incoming?.length ?? 0) + (relations()?.outgoing?.length ?? 0)) } }}
       </p-tab>
       @if (hasCredentials()) {
-        <p-tab value="credentials" data-tab="credentials"><i class="bi bi-safe2" aria-hidden="true"></i> Credenciales</p-tab>
+        <p-tab value="credentials" data-tab="credentials"><i class="bi bi-safe2" aria-hidden="true"></i> {{ 'assetDetail.credenciales' | transloco }}</p-tab>
       }
-      <p-tab value="runs" data-tab="runs"><i class="bi bi-journal-text" aria-hidden="true"></i> Recolecciones</p-tab>
-      <p-tab value="snapshots"><i class="bi bi-clock-history" aria-hidden="true"></i> Snapshots</p-tab>
-      <p-tab value="raw"><i class="bi bi-braces" aria-hidden="true"></i> Datos en bruto</p-tab>
+      @if (hasAccessLog()) {
+        <p-tab value="access" data-tab="access"><i class="bi bi-person-lock" aria-hidden="true"></i> {{ 'assetDetail.accesos' | transloco }}</p-tab>
+      }
+      <p-tab value="runs" data-tab="runs"><i class="bi bi-journal-text" aria-hidden="true"></i> {{ 'assetDetail.recolecciones' | transloco }}</p-tab>
+      <p-tab value="snapshots"><i class="bi bi-clock-history" aria-hidden="true"></i> {{ 'assetDetail.snapshots' | transloco }}</p-tab>
+      <p-tab value="raw"><i class="bi bi-braces" aria-hidden="true"></i> {{ 'assetDetail.datos_en_bruto' | transloco }}</p-tab>
     </p-tablist>
 
     <p-tabpanels>
@@ -293,18 +296,18 @@
                 <input
                   pInputText
                   type="search"
-                  placeholder="Filtrar paquetes"
-                  aria-label="Filtrar paquetes"
+                  [placeholder]="'assetDetail.filtrar_paquetes' | transloco"
+                  [attr.aria-label]="'assetDetail.filtrar_paquetes' | transloco"
                   (input)="pkg.filterGlobal($any($event.target).value, 'contains')"
                 />
               </p-iconfield>
             </ng-template>
             <ng-template #header>
               <tr>
-                <th scope="col" pSortableColumn="name">Nombre <p-sortIcon field="name" /></th>
-                <th scope="col" pSortableColumn="version">Versión <p-sortIcon field="version" /></th>
-                <th scope="col">Arquitectura</th>
-                <th scope="col" pSortableColumn="manager">Gestor <p-sortIcon field="manager" /></th>
+                <th scope="col" pSortableColumn="name">{{ 'assetDetail.nombre' | transloco }} <p-sortIcon field="name" /></th>
+                <th scope="col" pSortableColumn="version">{{ 'assetDetail.version' | transloco }} <p-sortIcon field="version" /></th>
+                <th scope="col">{{ 'assetDetail.arquitectura' | transloco }}</th>
+                <th scope="col" pSortableColumn="manager">{{ 'assetDetail.gestor' | transloco }} <p-sortIcon field="manager" /></th>
               </tr>
             </ng-template>
             <ng-template #body let-p>
@@ -336,17 +339,17 @@
                 <input
                   pInputText
                   type="search"
-                  placeholder="Filtrar servicios"
-                  aria-label="Filtrar servicios"
+                  [placeholder]="'assetDetail.filtrar_servicios' | transloco"
+                  [attr.aria-label]="'assetDetail.filtrar_servicios' | transloco"
                   (input)="svc.filterGlobal($any($event.target).value, 'contains')"
                 />
               </p-iconfield>
             </ng-template>
             <ng-template #header>
               <tr>
-                <th scope="col" pSortableColumn="name">Servicio <p-sortIcon field="name" /></th>
-                <th scope="col" pSortableColumn="state">Estado <p-sortIcon field="state" /></th>
-                <th scope="col" pSortableColumn="status">Arranque <p-sortIcon field="status" /></th>
+                <th scope="col" pSortableColumn="name">{{ 'assetDetail.servicio' | transloco }} <p-sortIcon field="name" /></th>
+                <th scope="col" pSortableColumn="state">{{ 'assetDetail.estado' | transloco }} <p-sortIcon field="state" /></th>
+                <th scope="col" pSortableColumn="status">{{ 'assetDetail.arranque' | transloco }} <p-sortIcon field="status" /></th>
               </tr>
             </ng-template>
             <ng-template #body let-s>
@@ -367,11 +370,11 @@
           <p-table [value]="ports()" sortField="port" size="small">
             <ng-template #header>
               <tr>
-                <th scope="col" pSortableColumn="port">Puerto <p-sortIcon field="port" /></th>
-                <th scope="col" pSortableColumn="proto">Protocolo <p-sortIcon field="proto" /></th>
-                <th scope="col">Dirección</th>
-                <th scope="col" pSortableColumn="process">Proceso <p-sortIcon field="process" /></th>
-                <th scope="col">PID</th>
+                <th scope="col" pSortableColumn="port">{{ 'assetDetail.puerto' | transloco }} <p-sortIcon field="port" /></th>
+                <th scope="col" pSortableColumn="proto">{{ 'assetDetail.protocolo' | transloco }} <p-sortIcon field="proto" /></th>
+                <th scope="col">{{ 'assetDetail.direccion' | transloco }}</th>
+                <th scope="col" pSortableColumn="process">{{ 'assetDetail.proceso' | transloco }} <p-sortIcon field="process" /></th>
+                <th scope="col">{{ 'assetDetail.pid' | transloco }}</th>
               </tr>
             </ng-template>
             <ng-template #body let-p>
@@ -410,7 +413,7 @@
               (ngModelChange)="selectRelationsView($event)"
               [allowEmpty]="false"
               size="small"
-              aria-label="Vista de las relaciones"
+              [attr.aria-label]="'assetDetail.vista_de_las_relaciones' | transloco"
               data-relations-view
             >
               <ng-template #item let-o>
@@ -424,7 +427,7 @@
                 [queryParams]="{ view: 'topology', root: a.id }"
                 data-topology-link
               >
-                <i class="bi bi-bounding-box-circles" aria-hidden="true"></i> Ver su topología
+                <i class="bi bi-bounding-box-circles" aria-hidden="true"></i> {{ 'assetDetail.ver_su_topologia' | transloco }}
               </a>
             }
           </div>
@@ -440,19 +443,19 @@
               @if (node(); as n) {
                 <app-asset-hierarchy [ancestors]="ancestors()" [node]="n" />
               } @else {
-                <p class="muted">No se pudo cargar la jerarquía.</p>
+                <p class="muted">{{ 'assetDetail.no_se_pudo_cargar' | transloco }}</p>
               }
             }
           }
           @if (relationsView() === 'list' && relations(); as r) {
-            <h3>Salientes</h3>
+            <h3>{{ 'assetDetail.salientes' | transloco }}</h3>
             <p-table [value]="r.outgoing" size="small">
               <ng-template #header>
                 <tr>
-                  <th scope="col" style="width: 12rem">Relación</th>
-                  <th scope="col">Asset</th>
-                  <th scope="col">Tipo</th>
-                  <th scope="col">Estado</th>
+                  <th scope="col" style="width: 12rem">{{ 'assetDetail.relacion' | transloco }}</th>
+                  <th scope="col">{{ 'assetDetail.asset' | transloco }}</th>
+                  <th scope="col">{{ 'assetDetail.tipo' | transloco }}</th>
+                  <th scope="col">{{ 'assetDetail.estado' | transloco }}</th>
                 </tr>
               </ng-template>
               <ng-template #body let-rel>
@@ -469,18 +472,18 @@
                 </tr>
               </ng-template>
               <ng-template #emptymessage>
-                <tr><td colspan="4" class="muted">Sin relaciones salientes.</td></tr>
+                <tr><td colspan="4" class="muted">{{ 'assetDetail.sin_relaciones_salientes' | transloco }}</td></tr>
               </ng-template>
             </p-table>
 
-            <h3>Entrantes</h3>
+            <h3>{{ 'assetDetail.entrantes' | transloco }}</h3>
             <p-table [value]="r.incoming" size="small">
               <ng-template #header>
                 <tr>
-                  <th scope="col" style="width: 12rem">Relación</th>
-                  <th scope="col">Asset</th>
-                  <th scope="col">Tipo</th>
-                  <th scope="col">Estado</th>
+                  <th scope="col" style="width: 12rem">{{ 'assetDetail.relacion' | transloco }}</th>
+                  <th scope="col">{{ 'assetDetail.asset' | transloco }}</th>
+                  <th scope="col">{{ 'assetDetail.tipo' | transloco }}</th>
+                  <th scope="col">{{ 'assetDetail.estado' | transloco }}</th>
                 </tr>
               </ng-template>
               <ng-template #body let-rel>
@@ -497,12 +500,20 @@
                 </tr>
               </ng-template>
               <ng-template #emptymessage>
-                <tr><td colspan="4" class="muted">Sin relaciones entrantes.</td></tr>
+                <tr><td colspan="4" class="muted">{{ 'assetDetail.sin_relaciones_entrantes' | transloco }}</td></tr>
               </ng-template>
             </p-table>
           }
         </ng-template>
       </p-tabpanel>
+
+      @if (hasAccessLog()) {
+        <p-tabpanel value="access">
+          <ng-template #content>
+            <app-asset-access-log [assetId]="a.id" />
+          </ng-template>
+        </p-tabpanel>
+      }
 
       <p-tabpanel value="runs">
         <ng-template #content>
@@ -529,8 +540,8 @@
             >
               <ng-template #header>
                 <tr>
-                  <th scope="col">Fecha</th>
-                  <th scope="col">Cambios</th>
+                  <th scope="col">{{ 'assetDetail.fecha' | transloco }}</th>
+                  <th scope="col">{{ 'assetDetail.cambios' | transloco }}</th>
                 </tr>
               </ng-template>
               <ng-template #body let-s>
@@ -547,7 +558,7 @@
                         }
                       </span>
                     } @else if (!s.previousId) {
-                      <span class="muted small">Primero</span>
+                      <span class="muted small">{{ 'assetDetail.primero' | transloco }}</span>
                     } @else {
                       <span class="muted small">—</span>
                     }
@@ -555,20 +566,20 @@
                 </tr>
               </ng-template>
               <ng-template #emptymessage>
-                <tr><td colspan="2" class="muted">Sin snapshots: aún no se ha recogido ni descubierto.</td></tr>
+                <tr><td colspan="2" class="muted">{{ 'assetDetail.sin_snapshots_aun_no' | transloco }}</td></tr>
               </ng-template>
             </p-table>
 
             <div class="snapshot-facts">
               @if (selectedSummary(); as s) {
-                <h3>{{ snapshotSources[s.source] }} del {{ s.collectedAt | date: 'medium' }}</h3>
+                <h3>{{ 'assetDetail.del' | transloco: { source: snapshotSources[s.source], collectedAt: (s.collectedAt | date: 'medium') } }}</h3>
                 @if (s.jobId) {
-                  <p class="muted">Job <code>{{ s.jobId }}</code></p>
+                  <p class="muted">{{ 'assetDetail.job' | transloco }} <code>{{ s.jobId }}</code></p>
                 }
                 @if (selectedSnapshot(); as snap) {
                   <app-snapshot-diff [diff]="snap.diff" [first]="!snap.previousId" />
                   <p-panel
-                    header="Facts completos"
+                    [header]="'assetDetail.facts_completos' | transloco"
                     [toggleable]="true"
                     [collapsed]="true"
                     styleClass="snapshot-raw"
@@ -581,8 +592,7 @@
                 }
               } @else {
                 <p class="muted">
-                  Hay un snapshot por cada cambio real (no por cada recolección). Selecciona uno para ver
-                  qué cambió respecto al anterior.
+                  {{ 'assetDetail.hay_un_snapshot_por' | transloco }}
                 </p>
               }
             </div>
@@ -595,7 +605,7 @@
           @if (hasFacts()) {
             <app-facts-viewer [value]="a.facts" name="facts" />
           } @else {
-            <p class="muted">Este asset aún no tiene facts (no se ha recogido).</p>
+            <p class="muted">{{ 'assetDetail.este_asset_aun_no' | transloco }}</p>
           }
         </ng-template>
       </p-tabpanel>

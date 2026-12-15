@@ -21,7 +21,7 @@ describe('acceptExpiry', () => {
     expect(() => acceptExpiry(NOW.toISOString(), NOW)).toThrow(BadRequestException);
     expect(() => acceptExpiry('2026-01-01T00:00:00Z', NOW)).toThrow(BadRequestException);
     const tooFar = new Date(NOW.getTime() + (FINDING_ACCEPT_MAX_DAYS + 1) * DAY);
-    expect(() => acceptExpiry(tooFar.toISOString(), NOW)).toThrow(/365 días/);
+    expect(() => acceptExpiry(tooFar.toISOString(), NOW)).toThrow(/365 days/);
   });
 });
 

@@ -1,3 +1,4 @@
+import { trimChar, trimEndChar } from '@infraward/shared-types';
 import { readFileSync } from 'node:fs';
 
 export const OPENBAO_ENV = {
@@ -158,9 +159,7 @@ export function loadOpenBaoConfig(
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(sshRole)) {
     throw new Error(`${names.sshRole}: nombre de rol inválido`);
   }
-  const kvPrefix = (source.kvPrefix ?? 'infraward')
-    .trim()
-    .replace(/^\/+|\/+$/g, '');
+  const kvPrefix = trimChar((source.kvPrefix ?? 'infraward').trim(), '/');
   if (kvPrefix !== '' && !validPath(kvPrefix)) {
     throw new Error(`${names.kvPrefix}: ruta inválida`);
   }
@@ -171,7 +170,7 @@ export function loadOpenBaoConfig(
   }
 
   return {
-    addr: url.toString().replace(/\/+$/, ''),
+    addr: trimEndChar(url.toString(), '/'),
     credentials: new AppRoleCredentials(source.roleId.trim(), secretId),
     kvMount,
     kvPrefix,
@@ -188,7 +187,7 @@ function mountPath(
   fallback: string,
   env: string,
 ): string {
-  const path = (value ?? fallback).trim().replace(/^\/+|\/+$/g, '');
+  const path = trimChar((value ?? fallback).trim(), '/');
   if (!validPath(path)) throw new Error(`${env}: ruta inválida`);
   return path;
 }

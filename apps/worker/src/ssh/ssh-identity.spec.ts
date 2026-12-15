@@ -75,7 +75,7 @@ describe('SshIdentities', () => {
       t.identities.resolve({ auth: 'ca_certificate', keyRef: REF }, TRACE, {
         strict: true,
       }),
-    ).rejects.toThrow(/ningún proveedor de secretos activo tiene CA SSH/);
+    ).rejects.toThrow(/no active secrets provider has an SSH CA/);
   });
 
   it('al firmar solo se loguea el key_id: ni el certificado ni la clave', async () => {

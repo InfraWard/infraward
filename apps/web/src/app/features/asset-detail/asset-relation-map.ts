@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import {
   Component,
   computed,
@@ -38,7 +39,7 @@ type MapState =
  */
 @Component({
   selector: 'app-asset-relation-map',
-  imports: [
+  imports: [TranslocoPipe, 
     FormsModule,
     ButtonModule,
     MessageModule,
@@ -53,7 +54,7 @@ type MapState =
         @if (trail().length) {
           <p-button
             icon="bi bi-arrow-left"
-            [label]="'Volver a ' + trail()[trail().length - 1].name"
+            [label]="('assetDetail.relationMap.volver_a' | transloco) + trail()[trail().length - 1].name"
             severity="secondary"
             [text]="true"
             size="small"
@@ -63,12 +64,12 @@ type MapState =
         }
         @if (centerName(); as name) {
           @if (center() !== assetId()) {
-            <span class="muted" data-centered>Centrado en <strong>{{ name }}</strong></span>
+            <span class="muted" data-centered>{{ 'assetDetail.relationMap.centrado_en' | transloco }} <strong>{{ name }}</strong></span>
           }
         }
       </div>
       <div class="depth" role="group" aria-labelledby="map-depth-label">
-        <span id="map-depth-label">Profundidad</span>
+        <span id="map-depth-label">{{ 'assetDetail.relationMap.profundidad' | transloco }}</span>
         <p-selectbutton
           [options]="depths"
           optionLabel="label"
@@ -77,7 +78,7 @@ type MapState =
           (ngModelChange)="depth.set($event)"
           [allowEmpty]="false"
           size="small"
-          aria-label="Saltos desde el asset"
+          [attr.aria-label]="'assetDetail.relationMap.saltos_desde_el_asset' | transloco"
           data-depth
         />
       </div>
@@ -90,8 +91,7 @@ type MapState =
       @default {
         @if (graph()?.truncated) {
           <p-message severity="warn" size="small" styleClass="truncated" data-truncated>
-            Hay más de {{ maxNodes }} assets a {{ depth() }} saltos: se muestran los más cercanos.
-            Baja la profundidad o céntrate en otro nodo.
+            {{ 'assetDetail.relationMap.hay_mas_de_assets' | transloco: { maxNodes: maxNodes, depth: depth() } }}
           </p-message>
         }
         <div class="stage">
@@ -118,8 +118,7 @@ type MapState =
           <app-graph-legend [graph]="g" />
         }
         <p class="hint muted">
-          Toca un nodo para ver qué es y centrar el mapa en él; doble clic para abrir su ficha.
-          La vista <em>Lista</em> tiene las mismas relaciones en texto.
+          {{ 'assetDetail.relationMap.toca_un_nodo_para' | transloco }} <em>{{ 'assetDetail.relationMap.lista' | transloco }}</em> {{ 'assetDetail.relationMap.tiene_las_mismas_relaciones' | transloco }}
         </p>
       }
     }
@@ -155,7 +154,7 @@ export class AssetRelationMap {
 
   protected readonly maxNodes = GRAPH_MAX_NODES;
   protected readonly depths = Array.from({ length: GRAPH_MAX_DEPTH }, (_, i) => ({
-    label: i === 0 ? '1 salto' : `${i + 1} saltos`,
+    label: i === 0 ? translate('assetDetail.relationMap.1_salto') : translate('assetDetail.relationMap.saltos', { i: i + 1 }),
     value: i + 1,
   }));
 
@@ -178,7 +177,7 @@ export class AssetRelationMap {
           catchError((err: unknown) =>
             of<MapState>({
               state: 'error',
-              message: apiErrorMessage(err, 'No se pudo cargar el mapa.'),
+              message: apiErrorMessage(err, translate('assetDetail.relationMap.no_se_pudo_cargar')),
             }),
           ),
           startWith<MapState>({ state: 'loading' }),
@@ -210,8 +209,8 @@ export class AssetRelationMap {
   });
   protected readonly ariaLabel = computed(() => {
     const g = this.graph();
-    if (!g) return 'Mapa de relaciones';
-    return `Mapa de relaciones de ${this.centerName() ?? 'este asset'}: ${g.nodes.length - 1} assets relacionados a ${this.depth()} ${this.depth() === 1 ? 'salto' : 'saltos'}.`;
+    if (!g) return translate('assetDetail.relationMap.mapa_de_relaciones');
+    return translate('assetDetail.relationMap.mapa_de_relaciones_de', { centerName: this.centerName() ?? translate('assetDetail.relationMap.este_asset'), nodes: g.nodes.length - 1, depth: this.depth(), depth3: this.depth() === 1 ? translate('assetDetail.assetRelationMap.salto') : translate('assetDetail.assetRelationMap.saltos') });
   });
 
   recenter(id: string): void {

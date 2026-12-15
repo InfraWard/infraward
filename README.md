@@ -18,6 +18,7 @@ Inventario inteligente de infraestructura: un CMDB ligero que se rellena solo. D
 - **Organización y operaciones en lote**: proyectos, etiquetas con estilo y políticas de inventario, búsqueda con sintaxis de filtros (`tag:prod ip:10.0.0.0/24 -estado:retirado`), acciones sobre varios assets a la vez y exportación a CSV o JSON.
 - **Paneles personalizables**: widgets en una rejilla editable, por usuario y por proyecto, con gráficos de evolución.
 - **Varias réplicas del worker**: colas por tipo de trabajo, límite de jobs por servidor, locks y líder en Redis.
+- **Inglés y español**: interfaz en los dos idiomas (inglés por defecto), elegido por cada usuario en su perfil o tomado del navegador.
 
 Pendiente: grabación de las sesiones de la terminal, gateway SSH con `ssh` nativo, proveedor Vaultwarden y workers remotos por sitio (ver [docs/DESIGN.md](docs/DESIGN.md)).
 
@@ -29,6 +30,7 @@ Pendiente: grabación de las sesiones de la terminal, gateway SSH con `ssh` nati
 | `api` | NestJS + Fastify + TypeORM | REST con OpenAPI (`/docs`, en producción solo con `DOCS_PUBLIC=true`), autenticación, alta de servidores; aplica las migraciones al arrancar |
 | `worker` | NestJS standalone + Ansible + Trivy | Recolección, descubrimiento, escaneos y reconciliación (consume las colas; escalable a varias réplicas) |
 | `gateway` | La imagen del worker en modo `gateway` | Terminal interactiva (WebSocket → SSH con PTY) con la cuenta de administración de cada servidor; sin colas y sin acceso a los secretos |
+| `mcp` (opcional) | Node + SDK oficial de MCP v2 (`@modelcontextprotocol/server`), stdio | Servidor MCP de solo lectura para consultar el inventario desde un asistente (Claude Desktop, Cursor…) con un token de API; ver [apps/mcp/README.md](apps/mcp/README.md) |
 | PostgreSQL 18 | | Inventario, SBOMs, findings, auditoría |
 | Redis 7 | | Cola de trabajos (BullMQ) |
 | OpenBao | opcional | Proveedor de secretos y CA SSH |
@@ -50,12 +52,12 @@ La web queda en `INFRAWARD_PUBLIC_URL` (por defecto `http://localhost:8080`) y l
 
 - **OpenBao** ([compose.openbao.yml](deploy/example/compose.openbao.yml)) está activado por defecto con `COMPOSE_FILE` en el `.env`. Guarda los secretos (`SECRETS_PROVIDERS=openbao,local`) y hace de CA SSH, así que los servidores se dan de alta con certificados de vida corta en lugar de claves por servidor. `init.sh` deja el material de init (clave de recuperación y token root) en `secrets/openbao/init.json`: guárdalo fuera del servidor y bórralo de ahí. OpenBao se desella solo con `secrets/openbao/unseal.key`; para más garantías, cambia a desellado manual o a auto-unseal externo (ver [openbao/config.hcl](deploy/example/openbao/config.hcl)). Para usar solo el proveedor local, borra `COMPOSE_FILE` y `OPENBAO_ROLE_ID` del `.env` antes de `init.sh`. La **caja fuerte de credenciales** (contraseñas de consola, paneles web, IPMI…) va en OpenBao con su propia AppRole (`infraward-vault`, `VAULT_OPENBAO_ROLE_ID` en el `.env`) y su propio prefijo, montada solo en la API: el worker no puede leerla. `./init.sh --rotate-secret-id` renueva las credenciales de las dos AppRoles. **Al actualizar desde una versión anterior** a la caja fuerte, vuelve a ejecutar `./init.sh` antes del `up`: crea su clave, su política, su AppRole y su secret_id y escribe `VAULT_OPENBAO_ROLE_ID` en el `.env` (sin eso, `compose.openbao.yml` no valida).
 - **HTTPS**: la cookie de sesión es `Secure` (`__Host-`). Los navegadores la aceptan en `http://localhost`, pero en cualquier otro host hace falta un proxy con TLS delante de `web`. `INFRAWARD_PUBLIC_URL` debe ser la URL https final, porque los servidores descargan de ahí el script de alta.
-- **Claves maestras** (`secrets/master.key` y, para la caja fuerte sin OpenBao, `secrets/vault.master.key`, que solo monta la API; las crea `init.sh`): sin ellas los secretos del proveedor local y las credenciales de la caja fuerte son irrecuperables. Haz copia, pero nunca en el mismo backup que la base de datos. Los ficheros de `secrets/` quedan con el propietario de los contenedores (uid 1000 y, para OpenBao, uid 100).
+- **Claves maestras** (`secrets/master.key` y, para la caja fuerte sin OpenBao, `secrets/vault.master.key`, que solo monta la API; las crea `init.sh`): sin ellas los secretos del proveedor local y las credenciales de la caja fuerte son irrecuperables. Haz copia, pero nunca en el mismo backup que la base de datos. Los ficheros de `secrets/` quedan con el propietario de los contenedores: `master.key`, `vault.master.key`, `gateway-api.secret` y los `openbao/*secret-id` de `1000:1000` con `400`; `redis.password` de `1000:1000` con `440` (Redis, `999:1000`, la lee por el grupo), y `openbao/unseal.key` de `100:1000` con `400`. `secrets/` es del usuario que lanza `init.sh`, con `700`. `init.sh` lo comprueba y lo corrige también al relanzarlo (p. ej. tras restaurar o copiar `secrets/`).
 - **Datos persistentes** en `data/` (bind mounts, no volúmenes con nombre), junto al `compose.yml`, así que se respaldan y se mueven como cualquier directorio. `init.sh` crea cada directorio y comprueba (y corrige, también al relanzarlo) su propietario y permisos (`700`):
 
   | Directorio | Servicio | Propietario (uid:gid) |
   |---|---|---|
-  | `data/postgres` | PostgreSQL (`/var/lib/postgresql`) | `70:70` |
+  | `data/postgres` | PostgreSQL (`/var/lib/postgresql`) | `999:999` |
   | `data/redis` | Redis, AOF (`/data`) | `999:1000` |
   | `data/worker` | Worker: caché de Trivy (unos 3 GB) y escaneos (`/var/lib/infraward`) | `1000:1000` |
   | `data/openbao` | OpenBao, almacenamiento `file` (`/openbao/file`) | `100:1000` |
@@ -66,7 +68,7 @@ La web queda en `INFRAWARD_PUBLIC_URL` (por defecto `http://localhost:8080`) y l
   ```bash
   docker compose down
   ./init.sh                                    # crea data/*
-  for v in postgres redis worker openbao; do   # openbao solo si lo usabas
+  for v in redis worker openbao; do            # openbao solo si lo usabas
     docker run --rm -v infraward-stack_$v-data:/from:ro -v "$PWD/data/$v:/to" \
       docker.io/library/alpine sh -c 'cp -a /from/. /to/'
   done
@@ -74,7 +76,24 @@ La web queda en `INFRAWARD_PUBLIC_URL` (por defecto `http://localhost:8080`) y l
   docker compose up -d
   ```
 
-  Comprueba que todo funciona antes de borrar los volúmenes viejos (`docker volume rm infraward-stack_postgres-data …`). La caché de Trivy (`worker`) no hace falta copiarla: se vuelve a descargar.
+  PostgreSQL no se copia: esos volúmenes son de `postgres:18-alpine`, así que se pasa con un volcado como en el punto siguiente (haz el `pg_dump` antes del `down`). Comprueba que todo funciona antes de borrar los volúmenes viejos (`docker volume rm infraward-stack_postgres-data …`). La caché de Trivy (`worker`) no hace falta copiarla: se vuelve a descargar.
+- **Migrar desde postgres:18-alpine** (despliegues anteriores a la imagen Debian `postgres:18`): la imagen Debian corre como `999:999` en lugar de `70:70` y ordena el texto con glibc en lugar de musl. Cambiar solo el propietario no basta: PostgreSQL arranca, pero los índices de texto (p. ej. los nombres únicos) quedan mal ordenados sin ningún aviso y hay búsquedas que no encuentran filas que existen. Por eso `init.sh` se para si encuentra un `data/postgres` creado con Alpine. Pasa los datos con un volcado:
+
+  ```bash
+  # Con la versión anterior aún en marcha (postgres:18-alpine):
+  docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > infraward-alpine.dump
+  docker compose down
+  mv data/postgres data/postgres.alpine          # para volver atrás; bórralo cuando todo funcione
+  # Actualiza compose.yml e init.sh a la versión nueva y:
+  ./init.sh                                      # crea data/postgres vacío con 999:999
+  docker compose up -d postgres
+  docker compose exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --exit-on-error' < infraward-alpine.dump
+  docker compose up -d
+  ```
+
+  Si no puedes hacer el volcado, la alternativa es cambiar el propietario a mano y reconstruir todos los índices antes de arrancar la API: `docker run --rm -v "$PWD/data:/data" docker.io/library/alpine chown -R 999:999 /data/postgres`, `docker compose up -d postgres` y `docker compose exec postgres sh -c 'reindexdb -U "$POSTGRES_USER" --all'`. `ALTER DATABASE … REFRESH COLLATION VERSION` no sirve aquí: con musl no queda versión de collation registrada y falla con `invalid collation version change`. Con el volcado la base de datos queda con la versión de glibc registrada y PostgreSQL avisará si una actualización futura la cambia.
+
+  En desarrollo (`deploy/docker-compose.yml`), la imagen nueva **sí arranca** sobre el volumen `postgres-data` creado con Alpine (su entrypoint corre como root y cambia el propietario), pero con los índices de texto mal ordenados y sin avisar. Vuelca y restaura igual, ejecuta `reindexdb --all` o, si no tiene datos que conservar, recréalo con `docker compose -f deploy/docker-compose.yml down -v`.
 - **Redis con contraseña**: en `secrets/redis.password` (la crea `init.sh`). Redis, la API, el worker y el gateway la montan como secreto (`REDIS_PASSWORD_FILE`), así que no aparece en el entorno de los contenedores ni en `docker inspect`. Al actualizar desde una versión anterior, ejecuta `./init.sh` antes de `docker compose up -d`. PostgreSQL, Redis y OpenBao están en una red interna, sin puerto publicado.
 - **Varias réplicas del worker**: `docker compose up -d --scale worker=3` (o `WORKER_REPLICAS=3` en el `.env`). Se reparten los jobs sin duplicarlos, con como mucho `HOST_MAX_JOBS` (2) jobs a la vez contra un mismo servidor —un CT cuenta contra su nodo— y `HOST_MAX_SCAN_JOBS` (1) escaneos, sumando todas. Comparten `data/worker` (obligatorio: una sola descarga de la BD de Trivy). Al parar, cada réplica espera a sus jobs como mucho `WORKER_SHUTDOWN_GRACE` (90 s) y devuelve a la cola los que no terminen; el job de una réplica caída lo retoma otra. La Actividad dice qué réplica ejecuta cada job. Ver [DESIGN §20](docs/DESIGN.md).
 - **Terminal (gateway)**: el servicio `gateway` usa la imagen del worker con `command: ["node", "dist/main.js", "gateway"]` y publica el WebSocket en `INFRAWARD_GATEWAY_PORT` (3010); fuera de localhost, ponlo detrás de un proxy con TLS y cambia `INFRAWARD_GATEWAY_URL` a `wss://…`. Habla con la API por la red interna con `secrets/gateway-api.secret` (lo crea `init.sh`) y nunca recibe los secretos de la app. Los certificados de la terminal los firma la API con su propia AppRole de OpenBao (`infraward-terminal`, `TERMINAL_OPENBAO_ROLE_ID` en el `.env`): sin OpenBao no hay terminal. **Al actualizar**, vuelve a ejecutar `./init.sh` antes del `up` (crea el secreto, el rol, la AppRole y su secret_id). Solo se abre en servidores con el acceso de administración activado. Ver [DESIGN §7 y §11](docs/DESIGN.md).
@@ -128,6 +147,7 @@ Las reglas del monorepo están en [docs/DESIGN.md](docs/DESIGN.md) (§4).
 apps/web               Angular + OptimusNG
 apps/api               API NestJS (migraciones en src/database/migrations)
 apps/worker            Worker NestJS standalone
+apps/mcp               Servidor MCP de solo lectura sobre la API (ver su README)
 packages/shared-types  DTOs compartidos (lo único que importa la web)
 packages/domain        Entidades TypeORM del inventario
 packages/secrets       SecretsService y proveedores (local, OpenBao)

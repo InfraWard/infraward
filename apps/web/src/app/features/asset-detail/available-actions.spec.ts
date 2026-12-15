@@ -37,11 +37,12 @@ describe('availableActions', () => {
       type: 'container' as const,
       status: 'active' as const,
       effectivePolicy: {
-        values: { reconcileIntervalMinutes: 360, scanEnabled: false, scanPeriodic: true },
+        values: { reconcileIntervalMinutes: 360, scanEnabled: false, scanPeriodic: true, authAlerts: true },
         sources: {
           reconcileIntervalMinutes: { kind: 'global' as const },
           scanEnabled: { kind: 'own' as const },
           scanPeriodic: { kind: 'global' as const },
+          authAlerts: { kind: 'global' as const },
         },
       },
     };

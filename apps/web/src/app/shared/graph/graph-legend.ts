@@ -1,3 +1,4 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { Component, computed, input } from '@angular/core';
 import type {
   AssetGraph,
@@ -14,8 +15,9 @@ import { ASSET_TYPE_COLORS } from './graph-model';
 /** Leyenda de un mapa: los tipos de asset y de relación que aparecen en él. */
 @Component({
   selector: 'app-graph-legend',
+  imports: [TranslocoPipe],
   template: `
-    <ul class="legend" aria-label="Leyenda">
+    <ul class="legend" [attr.aria-label]="'shared.graphLegend.leyenda' | transloco">
       @for (t of types(); track t) {
         <li>
           <span class="swatch" [style.background]="'var(--graph-type-' + t + ')'">
@@ -28,7 +30,7 @@ import { ASSET_TYPE_COLORS } from './graph-model';
         <li class="rel"><span class="line rel-{{ r }}" aria-hidden="true"></span>{{ relationLabels[r] }}</li>
       }
       @if (critical()) {
-        <li><span class="swatch critical" aria-hidden="true"></span>con CVE críticos</li>
+        <li><span class="swatch critical" aria-hidden="true"></span>{{ 'shared.graphLegend.con_cve_criticos' | transloco }}</li>
       }
     </ul>
   `,

@@ -98,7 +98,7 @@ export async function copyPackageDatabases(
   // Solo hay sudo en un CT (`pct-exec` del ayudante del nodo).
   if (isSudoDenial(listed.stderr, listed.code))
     throw new SkipScan(
-      'sudo no permite leer el CT desde el nodo: vuelve a ejecutar el script de alta en el nodo (sudoers v4)',
+      'sudo does not allow reading the CT from the node: run the enrollment script on the node again (sudoers v4)',
     );
   // `ls` sale con 2 si falta alguno: vale lo que lista, y solo lo que está en la lista.
   const present = new Set(
@@ -112,7 +112,7 @@ export async function copyPackageDatabases(
     const remaining = deadline - Date.now();
     if (remaining <= 0)
       throw new SkipScan(
-        `Tiempo agotado copiando las BDs de paquetes (TRIVY_SCAN_TIMEOUT)`,
+        `Timed out copying the package databases (TRIVY_SCAN_TIMEOUT)`,
       );
     const target = join(dest, file);
     await mkdir(dirname(target), { recursive: true, mode: 0o700 });
@@ -126,11 +126,11 @@ export async function copyPackageDatabases(
     );
     if (result.limit === 'size')
       throw new SkipScan(
-        `Las BDs de paquetes superan HOST_SBOM_MAX_SIZE (${Math.round(limits.maxBytes / 1024 ** 2)} MiB)`,
+        `The package databases exceed HOST_SBOM_MAX_SIZE (${Math.round(limits.maxBytes / 1024 ** 2)} MiB)`,
       );
     if (result.limit === 'time')
       throw new SkipScan(
-        `Tiempo agotado copiando las BDs de paquetes (TRIVY_SCAN_TIMEOUT)`,
+        `Timed out copying the package databases (TRIVY_SCAN_TIMEOUT)`,
       );
     copy.bytes += result.bytes;
     if (result.code === 0) copy.files.push(file);
@@ -147,8 +147,8 @@ export async function copyPackageDatabases(
   if (!copy.files.some((f) => DATABASES.has(f)))
     throw new SkipScan(
       copy.unreadable.length
-        ? `No se pudo leer ninguna BD de paquetes (${copy.unreadable.join(', ')})`
-        : 'Ninguna BD de paquetes reconocida (dpkg, apk o rpm)',
+        ? `Could not read any package database (${copy.unreadable.join(', ')})`
+        : 'No recognized package database (dpkg, apk or rpm)',
     );
   return copy;
 }

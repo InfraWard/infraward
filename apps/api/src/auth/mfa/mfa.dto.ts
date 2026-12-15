@@ -12,7 +12,7 @@ import { IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validato
 
 export class MfaCodeDto implements MfaCodeRequest {
   @ApiProperty({
-    description: 'Código TOTP de 6 cifras o de recuperación (xxxx-xxxx-xxxx-xxxx)',
+    description: '6-digit TOTP code or recovery code (xxxx-xxxx-xxxx-xxxx)',
     example: '123456',
   })
   @IsString()
@@ -24,7 +24,7 @@ export class MfaCodeDto implements MfaCodeRequest {
 export class ReauthDto extends MfaCodeDto {
   @ApiPropertyOptional({
     enum: Object.keys(SENSITIVE_ACTIONS),
-    description: 'Acción que la pidió (solo para la auditoría)',
+    description: 'Action that asked for it (only for the audit)',
   })
   @IsOptional()
   @IsIn(Object.keys(SENSITIVE_ACTIONS))
@@ -32,20 +32,20 @@ export class ReauthDto extends MfaCodeDto {
 }
 
 export class MfaSetupResponseDto implements MfaSetupResponse {
-  @ApiProperty({ description: 'URI otpauth:// (lo que lleva el QR); se enseña una vez' })
+  @ApiProperty({ description: 'otpauth:// URI (what the QR carries); shown once' })
   otpauthUri: string;
 
-  @ApiProperty({ description: 'Secreto en base32 para teclearlo a mano; se enseña una vez' })
+  @ApiProperty({ description: 'Base32 secret to type it by hand; shown once' })
   secret: string;
 
-  @ApiProperty({ description: 'QR en PNG como data: URL' })
+  @ApiProperty({ description: 'PNG QR as a data: URL' })
   qrDataUrl: string;
 }
 
 export class RecoveryCodesResponseDto implements RecoveryCodesResponse {
   @ApiProperty({
     type: [String],
-    description: 'Códigos de un solo uso; se enseñan una vez (en la BD, solo su sha256)',
+    description: 'Single-use codes; shown once (only their sha256 in the database)',
   })
   recoveryCodes: string[];
 }
@@ -57,7 +57,7 @@ export class MfaStatusDto implements MfaStatus {
   @ApiProperty()
   recoveryCodesLeft: number;
 
-  @ApiProperty({ description: 'Obligatoria (admin local)' })
+  @ApiProperty({ description: 'Mandatory (local admin)' })
   required: boolean;
 }
 

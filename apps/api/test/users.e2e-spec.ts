@@ -301,7 +301,7 @@ describe('Usuarios, sesiones y auditoría (e2e)', () => {
       // Y no puede volver a entrar (mismo 401 genérico).
       const again = await login(app, 'ana@infraward.test', 'la-contraseña-de-ana');
       expect(again.statusCode).toBe(401);
-      expect(again.json()).toMatchObject({ message: 'Credenciales inválidas' });
+      expect(again.json()).toMatchObject({ message: 'Invalid credentials' });
       expect(
         (await db.query(`SELECT count(*)::int AS n FROM user_sessions WHERE user_id = $1`, [id]))[0]
           .n,

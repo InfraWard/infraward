@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -45,9 +46,15 @@ export const VAULT_KIND_ICONS: Record<VaultEntryKind, string> = {
 };
 
 const ORIGIN_LABELS: Record<VaultVersion['origin'], string> = {
-  created: 'Creada',
-  replaced: 'Sustituida',
-  restored: 'Restaurada',
+  get created() {
+    return translate('vault.entries.creada');
+  },
+  get replaced() {
+    return translate('vault.entries.sustituida');
+  },
+  get restored() {
+    return translate('vault.entries.restaurada');
+  },
 };
 
 /** Tipos de asset a los que se puede asociar una credencial. */
@@ -92,7 +99,7 @@ function daysFrom(iso: string | null, now = Date.now()): number {
  */
 @Component({
   selector: 'app-vault-entries',
-  imports: [
+  imports: [TranslocoPipe, 
     DatePipe,
     FormsModule,
     RouterLink,
@@ -120,8 +127,8 @@ function daysFrom(iso: string | null, now = Date.now()): number {
           <input
             pInputText
             type="search"
-            placeholder="Buscar por nombre, usuario, URL o asset"
-            aria-label="Buscar credenciales"
+            [placeholder]="'vault.entries.buscar_por_nombre_usuario' | transloco"
+            [attr.aria-label]="'vault.entries.buscar_credenciales' | transloco"
             [ngModel]="query()"
             (ngModelChange)="query.set($event)"
             data-field="search"
@@ -129,7 +136,7 @@ function daysFrom(iso: string | null, now = Date.now()): number {
         </span>
       }
       <p-button
-        [label]="trash() ? 'Volver a las vigentes' : 'Papelera'"
+        [label]="trash() ? ('vault.entries.volver_a_las_vigentes' | transloco) : ('vault.entries.papelera' | transloco)"
         [icon]="trash() ? 'bi bi-arrow-left' : 'bi bi-trash3'"
         severity="secondary"
         [text]="true"
@@ -140,7 +147,7 @@ function daysFrom(iso: string | null, now = Date.now()): number {
       <span class="grow"></span>
       @if (!trash()) {
         <p-button
-          label="Nueva credencial"
+          [label]="'vault.entries.nueva_credencial' | transloco"
           icon="bi bi-plus-lg"
           size="small"
           (onClick)="openCreate()"
@@ -154,21 +161,20 @@ function daysFrom(iso: string | null, now = Date.now()): number {
     } @else {
       @if (overdue() > 0 && !trash() && !assetId()) {
         <p-message severity="warn" icon="bi bi-clock-history" styleClass="mb" data-block="overdue">
-          {{ overdue() }} {{ overdue() === 1 ? 'credencial ha superado' : 'credenciales han superado' }}
-          su plazo de rotación.
+          {{ 'vault.entries.su_plazo_de_rotacion' | transloco: { overdue: overdue(), credencial_ha_superado: (overdue() === 1 ? ('vault.entries.credencial_ha_superado' | transloco) : ('vault.entries.credenciales_han_superado' | transloco)) } }}
         </p-message>
       }
       <div class="table-scroll">
         <p-table [value]="entries()" size="small" dataKey="id" [loading]="loading()">
           <ng-template #header>
             <tr>
-              <th>Credencial</th>
+              <th>{{ 'vault.entries.credencial' | transloco }}</th>
               @if (!assetId()) {
-                <th>Asset</th>
+                <th>{{ 'vault.entries.asset' | transloco }}</th>
               }
-              <th>Usuario</th>
+              <th>{{ 'vault.entries.usuario' | transloco }}</th>
               <th class="hide-sm">URL</th>
-              <th>{{ trash() ? 'Se destruye' : 'Rotación' }}</th>
+              <th>{{ trash() ? ('vault.entries.se_destruye' | transloco) : ('vault.entries.rotacion' | transloco) }}</th>
               <th></th>
             </tr>
           </ng-template>
@@ -182,7 +188,7 @@ function daysFrom(iso: string | null, now = Date.now()): number {
                 <small class="text-muted">
                   {{ kindLabels[e.kind] }}
                   @if (!e.hasSecret) {
-                    · sin secreto
+                    {{ 'vault.entries.sin_secreto' | transloco }}
                   } @else {
                     · v{{ e.currentVersion }}
                   }
@@ -193,7 +199,7 @@ function daysFrom(iso: string | null, now = Date.now()): number {
                   @if (e.asset) {
                     <a [routerLink]="['/assets', e.asset.id]" [queryParams]="{ tab: 'credentials' }">{{ e.asset.name }}</a>
                   } @else {
-                    <span class="text-muted">Suelta</span>
+                    <span class="text-muted">{{ 'vault.entries.suelta' | transloco }}</span>
                   }
                 </td>
               }
@@ -211,34 +217,34 @@ function daysFrom(iso: string | null, now = Date.now()): number {
               </td>
               <td class="nowrap">
                 @if (trash()) {
-                  <span [pTooltip]="'Borrada por ' + (e.deletedBy ?? '—')">{{ e.purgeAt | date: 'd MMM y' }}</span>
+                  <span [pTooltip]="('vault.entries.borrada_por' | transloco) + (e.deletedBy ?? '—')">{{ e.purgeAt | date: 'd MMM y' }}</span>
                 } @else {
                   @switch (e.rotationState) {
                     @case ('overdue') {
-                      <p-tag severity="danger" icon="bi bi-exclamation-circle" value="Vencida"
-                        [pTooltip]="'Venció el ' + (e.rotationDueAt | date: 'd MMM y') + ' (plazo de ' + e.effectiveRotationDays + ' días)'" />
+                      <p-tag severity="danger" icon="bi bi-exclamation-circle" [value]="'vault.entries.vencida' | transloco"
+                        [pTooltip]="('vault.entries.vencio_el' | transloco) + (e.rotationDueAt | date: 'd MMM y') + ('vault.entries.plazo_de' | transloco) + e.effectiveRotationDays + ('vault.entries.dias' | transloco)" />
                     }
                     @case ('ok') {
-                      <p-tag severity="success" value="Al día"
-                        [pTooltip]="'Rotada el ' + (e.lastRotatedAt | date: 'd MMM y') + '; vence en ' + days(e.rotationDueAt) + ' días'" />
+                      <p-tag severity="success" [value]="'vault.entries.al_dia' | transloco"
+                        [pTooltip]="('vault.entries.rotada_el' | transloco) + (e.lastRotatedAt | date: 'd MMM y') + ('vault.entries.vence_en' | transloco) + days(e.rotationDueAt) + ('vault.entries.dias_2' | transloco)" />
                     }
                     @default {
-                      <p-tag severity="secondary" value="Sin fecha" pTooltip="No consta cuándo se cambió por última vez" />
+                      <p-tag severity="secondary" [value]="'vault.entries.sin_fecha' | transloco" [pTooltip]="'vault.entries.no_consta_cuando_se' | transloco" />
                     }
                   }
                 }
               </td>
               <td class="row-actions">
                 @if (trash()) {
-                  <p-button label="Recuperar" icon="bi bi-arrow-counterclockwise" size="small" [text]="true"
-                    (onClick)="run(api.restore(e.id), 'Credencial recuperada')" data-action="restore-entry" />
+                  <p-button [label]="'vault.entries.recuperar' | transloco" icon="bi bi-arrow-counterclockwise" size="small" [text]="true"
+                    (onClick)="restore(e.id)" data-action="restore-entry" />
                 } @else {
                   @if (canReveal && e.hasSecret) {
-                    <p-button label="Revelar" icon="bi bi-eye" size="small" severity="warn" [outlined]="true"
+                    <p-button [label]="'vault.entries.revelar' | transloco" icon="bi bi-eye" size="small" severity="warn" [outlined]="true"
                       (onClick)="revealing.set(e)" data-action="reveal" />
                   }
                   <p-button icon="bi bi-three-dots-vertical" size="small" severity="secondary" [text]="true"
-                    ariaLabel="Más acciones" (onClick)="openMenu(menu, $event, e)" data-action="entry-menu" />
+                    [ariaLabel]="'vault.entries.mas_acciones' | transloco" (onClick)="openMenu(menu, $event, e)" data-action="entry-menu" />
                 }
               </td>
             </tr>
@@ -246,7 +252,7 @@ function daysFrom(iso: string | null, now = Date.now()): number {
           <ng-template #emptymessage>
             <tr>
               <td [attr.colspan]="assetId() ? 5 : 6" class="text-muted">
-                {{ trash() ? 'La papelera está vacía.' : 'Aún no hay credenciales guardadas.' }}
+                {{ trash() ? ('vault.entries.la_papelera_esta_vacia' | transloco) : ('vault.entries.aun_no_hay_credenciales' | transloco) }}
               </td>
             </tr>
           </ng-template>
@@ -257,7 +263,7 @@ function daysFrom(iso: string | null, now = Date.now()): number {
 
     <!-- Alta y edición -->
     <p-dialog
-      [header]="editing() ? 'Editar credencial' : 'Nueva credencial'"
+      [header]="editing() ? ('vault.entries.editar_credencial' | transloco) : ('vault.entries.nueva_credencial' | transloco)"
       [visible]="formOpen()"
       (visibleChange)="formOpen.set($event)"
       [modal]="true"
@@ -265,44 +271,44 @@ function daysFrom(iso: string | null, now = Date.now()): number {
       data-dialog="entry"
     >
       <div class="form">
-        <label for="vault-kind">Tipo</label>
+        <label for="vault-kind">{{ 'vault.entries.tipo' | transloco }}</label>
         <p-select inputId="vault-kind" [options]="kindOptions" optionLabel="label" optionValue="value"
           [(ngModel)]="form.kind" appendTo="body" data-field="kind" />
-        <label for="vault-name">Nombre</label>
+        <label for="vault-name">{{ 'vault.entries.nombre' | transloco }}</label>
         <input pInputText id="vault-name" [(ngModel)]="form.name" [maxlength]="limits.name"
-          placeholder="root (consola), Proxmox (web), iDRAC…" autocomplete="off" data-field="name" />
+          [placeholder]="'vault.entries.root_consola_proxmox_web' | transloco" autocomplete="off" data-field="name" />
         @if (!assetId()) {
-          <span class="label">Asset</span>
+          <span class="label">{{ 'vault.entries.asset' | transloco }}</span>
           @if (form.asset; as a) {
             <div class="asset">
               <span>{{ a.name }}</span>
               <p-button icon="bi bi-x-lg" size="small" severity="secondary" [text]="true"
-                ariaLabel="Quitar el asset (credencial suelta)" (onClick)="form.asset = null" />
+                [ariaLabel]="'vault.entries.quitar_el_asset_credencial' | transloco" (onClick)="form.asset = null" />
             </div>
           } @else {
             <app-asset-picker inputId="vault-asset" [types]="assetTypes"
-              placeholder="Opcional: busca el servidor, CT…" (picked)="pickAsset($event)" />
+              [placeholder]="'vault.entries.opcional_busca_el_servidor' | transloco" (picked)="pickAsset($event)" />
           }
         }
-        <label for="vault-user">Usuario</label>
+        <label for="vault-user">{{ 'vault.entries.usuario' | transloco }}</label>
         <input pInputText id="vault-user" [(ngModel)]="form.username" [maxlength]="limits.username"
-          placeholder="root, root@pam, ADMIN…" autocomplete="off" data-field="username" />
+          [placeholder]="'vault.entries.root_root_pam_admin' | transloco" autocomplete="off" data-field="username" />
         <label for="vault-url">URL</label>
         <input pInputText id="vault-url" [(ngModel)]="form.url" [maxlength]="limits.url"
           placeholder="https://pve1:8006" autocomplete="off" data-field="url" />
-        <label for="vault-notes">Notas</label>
+        <label for="vault-notes">{{ 'vault.entries.notas' | transloco }}</label>
         <textarea pTextarea id="vault-notes" [(ngModel)]="form.notes" [maxlength]="limits.notes" rows="3"
-          placeholder="Cómo se llega a la consola, quién la tiene…" data-field="notes"></textarea>
-        <label for="vault-rotation">Plazo de rotación (días)</label>
+          [placeholder]="'vault.entries.como_se_llega_a' | transloco" data-field="notes"></textarea>
+        <label for="vault-rotation">{{ 'vault.entries.plazo_de_rotacion_dias' | transloco }}</label>
         <p-inputnumber inputId="vault-rotation" [(ngModel)]="form.rotationDays" [min]="limits.rotationMin"
-          [max]="limits.rotationMax" [placeholder]="'Por defecto (ajustes)'" data-field="rotation" />
+          [max]="limits.rotationMax" [placeholder]="('vault.entries.por_defecto_ajustes' | transloco)" data-field="rotation" />
         @if (!editing()) {
           <app-vault-secret-field inputId="vault-secret" [(value)]="form.secret" [kind]="form.kind"
             [username]="form.username" [roles]="form.asset?.roles ?? assetRoles()" />
           @if (form.secret) {
             <span class="check">
               <p-checkbox inputId="vault-fresh" [(ngModel)]="form.freshSecret" [binary]="true" />
-              <label for="vault-fresh">Es nueva: ya la he aplicado (cuenta como rotada hoy)</label>
+              <label for="vault-fresh">{{ 'vault.entries.es_nueva_ya_la' | transloco }}</label>
             </span>
           }
         }
@@ -311,56 +317,55 @@ function daysFrom(iso: string | null, now = Date.now()): number {
         <p-message severity="error" icon="bi bi-exclamation-triangle" styleClass="mt">{{ message }}</p-message>
       }
       <ng-template #footer>
-        <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="formOpen.set(false)" />
-        <p-button label="Guardar" icon="bi bi-check-lg" [loading]="busy()" (onClick)="save()" data-action="save-entry" />
+        <p-button [label]="'vault.entries.cancelar' | transloco" severity="secondary" [text]="true" (onClick)="formOpen.set(false)" />
+        <p-button [label]="'vault.entries.guardar' | transloco" icon="bi bi-check-lg" [loading]="busy()" (onClick)="save()" data-action="save-entry" />
       </ng-template>
     </p-dialog>
 
     <!-- Sustituir el secreto -->
-    <p-dialog header="Sustituir el secreto" [visible]="!!replacing()" (visibleChange)="!$event && replacing.set(null)"
+    <p-dialog [header]="'vault.entries.sustituir_el_secreto' | transloco" [visible]="!!replacing()" (visibleChange)="!$event && replacing.set(null)"
       [modal]="true" [style]="{ width: 'min(34rem, 95vw)' }" data-dialog="replace-secret">
       @if (replacing(); as e) {
         <p class="text-muted">
-          <strong>{{ e.name }}</strong>: se guarda como versión nueva; la anterior se conserva (un admin
-          puede restaurarla).
+          <strong>{{ e.name }}</strong>{{ 'vault.entries.se_guarda_como_version' | transloco }}
         </p>
-        <app-vault-secret-field inputId="vault-new-secret" label="Contraseña nueva" [(value)]="newSecret"
+        <app-vault-secret-field inputId="vault-new-secret" [label]="'vault.entries.contrasena_nueva' | transloco" [(value)]="newSecret"
           [kind]="e.kind" [username]="e.username" [roles]="e.asset?.roles ?? assetRoles()" />
         <span class="check">
           <p-checkbox inputId="vault-rotated" [(ngModel)]="rotated" [binary]="true" />
-          <label for="vault-rotated">Ya la he aplicado en el servidor (marcar como rotada)</label>
+          <label for="vault-rotated">{{ 'vault.entries.ya_la_he_aplicado' | transloco }}</label>
         </span>
       }
       @if (formError(); as message) {
         <p-message severity="error" icon="bi bi-exclamation-triangle" styleClass="mt">{{ message }}</p-message>
       }
       <ng-template #footer>
-        <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="replacing.set(null)" />
-        <p-button label="Guardar versión" icon="bi bi-check-lg" [loading]="busy()" (onClick)="replace()"
+        <p-button [label]="'vault.entries.cancelar' | transloco" severity="secondary" [text]="true" (onClick)="replacing.set(null)" />
+        <p-button [label]="'vault.entries.guardar_version' | transloco" icon="bi bi-check-lg" [loading]="busy()" (onClick)="replace()"
           data-action="save-secret" />
       </ng-template>
     </p-dialog>
 
     <!-- Historial de versiones -->
-    <p-dialog header="Historial de versiones" [visible]="!!history()" (visibleChange)="!$event && history.set(null)"
+    <p-dialog [header]="'vault.entries.historial_de_versiones' | transloco" [visible]="!!history()" (visibleChange)="!$event && history.set(null)"
       [modal]="true" [style]="{ width: 'min(40rem, 95vw)' }" data-dialog="versions">
       @if (history(); as h) {
-        <p class="text-muted"><strong>{{ h.entry.name }}</strong>: quién y cuándo, nunca los valores.</p>
+        <p class="text-muted"><strong>{{ h.entry.name }}</strong>{{ 'vault.entries.quien_y_cuando_nunca' | transloco }}</p>
         <div class="table-scroll">
           <p-table [value]="h.versions" size="small">
             <ng-template #header>
-              <tr><th>Versión</th><th>Origen</th><th>Fecha</th><th>Por</th><th></th></tr>
+              <tr><th>{{ 'vault.entries.version' | transloco }}</th><th>{{ 'vault.entries.origen' | transloco }}</th><th>{{ 'vault.entries.fecha' | transloco }}</th><th>{{ 'vault.entries.por' | transloco }}</th><th></th></tr>
             </ng-template>
             <ng-template #body let-v>
               <tr [attr.data-version]="v.version">
-                <td>v{{ v.version }} @if (v.current) { <p-tag value="Actual" severity="success" /> }</td>
+                <td>v{{ v.version }} @if (v.current) { <p-tag [value]="'vault.entries.current' | transloco" severity="success" /> }</td>
                 <td>{{ originLabel(v) }}</td>
                 <td class="nowrap">{{ v.createdAt | date: 'short' }}</td>
                 <td class="user">{{ v.createdBy ?? '—' }}</td>
                 <td class="row-actions">
                   @if (!v.current && canReveal) {
-                    <p-button label="Restaurar" size="small" [text]="true" [disabled]="!v.available"
-                      [pTooltip]="v.available ? 'Copia esta versión como la actual' : 'El almacén ya no la conserva'"
+                    <p-button [label]="'vault.entries.restaurar' | transloco" size="small" [text]="true" [disabled]="!v.available"
+                      [pTooltip]="v.available ? ('vault.entries.copia_esta_version_como' | transloco) : ('vault.entries.el_almacen_ya_no' | transloco)"
                       (onClick)="restoreVersion(h.entry, v.version)" data-action="restore-version" />
                   }
                 </td>
@@ -515,20 +520,20 @@ export class VaultEntries {
     const e = this.menuEntry();
     if (!e) return [];
     return [
-      { label: 'Editar', icon: 'bi bi-pencil', command: () => this.openEdit(e) },
+      { label: translate('vault.entries.editar'), icon: 'bi bi-pencil', command: () => this.openEdit(e) },
       {
-        label: e.hasSecret ? 'Sustituir el secreto' : 'Guardar el secreto',
+        label: e.hasSecret ? translate('vault.entries.sustituir_el_secreto') : translate('vault.entries.guardar_el_secreto'),
         icon: 'bi bi-arrow-repeat',
         command: () => this.openReplace(e),
       },
       {
-        label: 'Marcar como rotada hoy',
+        label: translate('vault.entries.marcar_como_rotada_hoy'),
         icon: 'bi bi-check2-circle',
-        command: () => this.run(this.api.markRotated(e.id), 'Marcada como rotada'),
+        command: () => this.run(this.api.markRotated(e.id), translate('vault.entries.marcada_como_rotada')),
       },
-      { label: 'Historial de versiones', icon: 'bi bi-clock-history', command: () => this.openHistory(e) },
+      { label: translate('vault.entries.historial_de_versiones'), icon: 'bi bi-clock-history', command: () => this.openHistory(e) },
       { separator: true },
-      { label: 'Borrar', icon: 'bi bi-trash3', command: () => this.confirmDelete(e) },
+      { label: translate('vault.entries.borrar'), icon: 'bi bi-trash3', command: () => this.confirmDelete(e) },
     ];
   });
 
@@ -557,7 +562,7 @@ export class VaultEntries {
         },
         error: (err: unknown) => {
           this.loading.set(false);
-          this.error.set(apiErrorMessage(err, 'No se pudo cargar la caja fuerte.'));
+          this.error.set(apiErrorMessage(err, translate('vault.entries.no_se_pudo_cargar')));
         },
       });
   }
@@ -573,7 +578,7 @@ export class VaultEntries {
 
   protected originLabel(v: VaultVersion): string {
     return v.origin === 'restored' && v.restoredFrom
-      ? `${ORIGIN_LABELS.restored} (de la v${v.restoredFrom})`
+      ? translate('vault.entries.de_la_v', { restored: ORIGIN_LABELS.restored, restoredFrom: v.restoredFrom })
       : ORIGIN_LABELS[v.origin];
   }
 
@@ -614,7 +619,7 @@ export class VaultEntries {
   protected save(): void {
     const f = this.form;
     if (!f.name.trim()) {
-      this.formError.set('Ponle un nombre para reconocerla.');
+      this.formError.set(translate('vault.entries.ponle_un_nombre_para'));
       return;
     }
     const fields = {
@@ -640,12 +645,12 @@ export class VaultEntries {
         this.formOpen.set(false);
         // El secreto escrito no se queda en el formulario.
         this.form = emptyForm(null);
-        this.messages.add({ severity: 'success', summary: editing ? 'Credencial guardada' : 'Credencial creada', life: 4000 });
+        this.messages.add({ severity: 'success', summary: editing ? translate('vault.entries.credencial_guardada') : translate('vault.entries.credencial_creada'), life: 4000 });
         this.load();
       },
       error: (err: unknown) => {
         this.busy.set(false);
-        this.formError.set(apiErrorMessage(err, 'No se pudo guardar la credencial.'));
+        this.formError.set(apiErrorMessage(err, translate('vault.entries.no_se_pudo_guardar')));
       },
     });
   }
@@ -661,7 +666,7 @@ export class VaultEntries {
     const e = this.replacing();
     if (!e) return;
     if (!this.newSecret) {
-      this.formError.set('Escribe o genera la contraseña nueva.');
+      this.formError.set(translate('vault.entries.escribe_o_genera_la'));
       return;
     }
     this.busy.set(true);
@@ -670,12 +675,12 @@ export class VaultEntries {
         this.busy.set(false);
         this.newSecret = '';
         this.replacing.set(null);
-        this.messages.add({ severity: 'success', summary: `Guardada como v${updated.currentVersion}`, life: 4000 });
+        this.messages.add({ severity: 'success', summary: translate('vault.entries.guardada_como_v', { currentVersion: updated.currentVersion }), life: 4000 });
         this.load();
       },
       error: (err: unknown) => {
         this.busy.set(false);
-        this.formError.set(apiErrorMessage(err, 'No se pudo guardar el secreto.'));
+        this.formError.set(apiErrorMessage(err, translate('vault.entries.no_se_pudo_guardar_2')));
       },
     });
   }
@@ -684,42 +689,46 @@ export class VaultEntries {
     this.api.versions(e.id).subscribe({
       next: (versions) => this.history.set({ entry: e, versions }),
       error: (err: unknown) =>
-        this.messages.add({ severity: 'error', summary: apiErrorMessage(err, 'No se pudo cargar el historial.'), life: 6000 }),
+        this.messages.add({ severity: 'error', summary: apiErrorMessage(err, translate('vault.entries.no_se_pudo_cargar_2')), life: 6000 }),
     });
   }
 
   protected restoreVersion(e: VaultEntry, version: number): void {
     this.confirm.confirm({
-      header: `¿Restaurar la v${version} de «${e.name}»?`,
-      message: 'Se guarda como una versión nueva (la actual se conserva). Pide confirmar tu identidad.',
+      header: translate('vault.entries.restaurar_la_v_de', { version, name: e.name }),
+      message: translate('vault.entries.se_guarda_como_una'),
       icon: 'bi bi-clock-history',
-      acceptLabel: 'Restaurar',
-      rejectLabel: 'Cancelar',
+      acceptLabel: translate('vault.entries.restaurar'),
+      rejectLabel: translate('vault.entries.cancelar'),
       rejectButtonProps: { severity: 'secondary', text: true },
       accept: () =>
         this.api.restoreVersion(e.id, version).subscribe({
           next: (updated) => {
-            this.messages.add({ severity: 'success', summary: `Restaurada como v${updated.currentVersion}`, life: 4000 });
+            this.messages.add({ severity: 'success', summary: translate('vault.entries.restaurada_como_v', { currentVersion: updated.currentVersion }), life: 4000 });
             this.history.set(null);
             this.load();
           },
           error: (err: unknown) =>
-            this.messages.add({ severity: 'error', summary: apiErrorMessage(err, 'No se pudo restaurar.'), life: 6000 }),
+            this.messages.add({ severity: 'error', summary: apiErrorMessage(err, translate('vault.entries.no_se_pudo_restaurar')), life: 6000 }),
         }),
     });
   }
 
   private confirmDelete(e: VaultEntry): void {
     this.confirm.confirm({
-      header: `¿Borrar «${e.name}»?`,
-      message: 'Va a la papelera: se puede recuperar hasta que pase el plazo de los ajustes; después se destruye.',
+      header: translate('vault.entries.borrar_2', { name: e.name }),
+      message: translate('vault.entries.va_a_la_papelera'),
       icon: 'bi bi-trash3',
-      acceptLabel: 'Borrar',
-      rejectLabel: 'Cancelar',
+      acceptLabel: translate('vault.entries.borrar'),
+      rejectLabel: translate('vault.entries.cancelar'),
       acceptButtonProps: { severity: 'danger' },
       rejectButtonProps: { severity: 'secondary', text: true },
-      accept: () => this.run(this.api.remove(e.id), 'Credencial en la papelera'),
+      accept: () => this.run(this.api.remove(e.id), translate('vault.entries.credencial_en_la_papelera')),
     });
+  }
+
+  protected restore(id: string): void {
+    this.run(this.api.restore(id), translate('vault.entries.credencial_recuperada'));
   }
 
   protected run(request: Observable<unknown>, summary: string): void {
@@ -729,7 +738,7 @@ export class VaultEntries {
         this.load();
       },
       error: (err: unknown) =>
-        this.messages.add({ severity: 'error', summary: apiErrorMessage(err, 'No se pudo completar.'), life: 6000 }),
+        this.messages.add({ severity: 'error', summary: apiErrorMessage(err, translate('vault.entries.no_se_pudo_completar')), life: 6000 }),
     });
   }
 }

@@ -17,6 +17,7 @@ import {
   PODMAN_USERS_SCRIPT,
   PRIVILEGED_QUERIES,
   PROCESS_PACKAGES_SCRIPT,
+  AUTH_LOG_SCRIPT,
   SSHD_AUTH_SCRIPT,
   QUERY_REJECTED_EXIT,
   validateQuery,
@@ -199,6 +200,7 @@ describe('Ayudante de root (infraward-query)', () => {
     expect(heredoc('NGINX')).toBe(NGINX_ROUTES_SCRIPT);
     expect(heredoc('PROCS')).toBe(PROCESS_PACKAGES_SCRIPT);
     expect(heredoc('SSHD')).toBe(SSHD_AUTH_SCRIPT);
+    expect(heredoc('AUTHLOG')).toBe(AUTH_LOG_SCRIPT);
     expect(heredoc('PODUSERS')).toBe(PODMAN_USERS_SCRIPT);
   });
 

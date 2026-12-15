@@ -53,7 +53,7 @@ import {
 import { DomainsService } from './domains.service.js';
 
 const uuid = new ParseUUIDPipe();
-const FORBIDDEN = { description: 'Sin el permiso necesario para su rol' };
+const FORBIDDEN = { description: 'Without the permission its role requires' };
 
 /**
  * Conectores de dominios (DESIGN §13): cada uno es un asset `dns_provider` con su token en el
@@ -80,7 +80,7 @@ export class ConnectorsController {
   @ApiCreatedResponse({ type: ConnectorDto })
   @ApiBadRequestResponse()
   @ApiForbiddenResponse(FORBIDDEN)
-  @ApiConflictResponse({ description: 'Ningún proveedor de secretos admite escritura' })
+  @ApiConflictResponse({ description: 'No secrets provider allows writing' })
   create(
     @Body() body: CreateConnectorDto,
     @AuditCtx() actor: AuditActor,
@@ -167,7 +167,7 @@ export class AssetDomainsController {
   }
 
   @Get(':id/dns-check')
-  @ApiOkResponse({ type: DnsRecordCheckDto, description: 'null si no tiene comprobación' })
+  @ApiOkResponse({ type: DnsRecordCheckDto, description: 'null if it has no check' })
   @ApiNotFoundResponse()
   check(@Param('id', uuid) id: string): Promise<DnsRecordCheck | null> {
     return this.domains.check(id);
@@ -179,7 +179,7 @@ export class AssetDomainsController {
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: DnsRecordCheckDto })
   @ApiNotFoundResponse()
-  @ApiConflictResponse({ description: 'El registro no tiene aviso' })
+  @ApiConflictResponse({ description: 'The record has no warning' })
   @ApiForbiddenResponse(FORBIDDEN)
   accept(
     @Param('id', uuid) id: string,
@@ -213,7 +213,7 @@ export class DnsChecksController {
   @Can('assets.write')
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: AcceptDnsTargetResponseDto })
-  @ApiConflictResponse({ description: 'No hay avisos informativos con ese destino' })
+  @ApiConflictResponse({ description: 'There are no informational warnings with that destination' })
   @ApiForbiddenResponse(FORBIDDEN)
   acceptTarget(
     @Body() body: AcceptDnsTargetDto,

@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -17,9 +18,9 @@ import { ReauthService } from './reauth.service';
  */
 @Component({
   selector: 'app-reauth-dialog',
-  imports: [FormsModule, ButtonModule, DialogModule, InputTextModule, MessageModule],
+  imports: [TranslocoPipe, FormsModule, ButtonModule, DialogModule, InputTextModule, MessageModule],
   template: `
-    <p-dialog header="Confirma que eres tú" [visible]="!!reauth.prompt()" (visibleChange)="!$event && cancel()"
+    <p-dialog [header]="'core.reauthDialog.confirma_que_eres_tu' | transloco" [visible]="!!reauth.prompt()" (visibleChange)="!$event && cancel()"
       [modal]="true" [closable]="true" [draggable]="false" [style]="{ width: 'min(26rem, 95vw)' }"
       data-dialog="reauth">
       @if (reauth.prompt(); as p) {
@@ -28,37 +29,37 @@ import { ReauthService } from './reauth.service';
           @case ('totp') {
             <form (ngSubmit)="submit()" novalidate>
               <label for="reauth-code">
-                {{ recovery() ? 'Código de recuperación' : 'Código de tu app de autenticación' }}
+                {{ recovery() ? ('core.reauthDialog.codigo_de_recuperacion' | transloco) : ('core.reauthDialog.codigo_de_tu_app' | transloco) }}
               </label>
               <input pInputText id="reauth-code" name="code" [(ngModel)]="code" autocomplete="one-time-code"
                 [attr.inputmode]="recovery() ? 'text' : 'numeric'" [maxlength]="recovery() ? 19 : 6"
                 [placeholder]="recovery() ? 'xxxx-xxxx-xxxx-xxxx' : '123456'" class="code" fluid />
-              <small class="text-muted">Durante unos minutos no te lo volveremos a pedir.</small>
+              <small class="text-muted">{{ 'core.reauthDialog.durante_unos_minutos_no' | transloco }}</small>
               @if (error(); as message) {
                 <p-message severity="error" icon="bi bi-exclamation-triangle" role="alert" data-reauth-error>
                   {{ message }}</p-message>
               }
               <div class="actions">
                 <p-button type="button" [text]="true" size="small" (onClick)="toggleRecovery()"
-                  [label]="recovery() ? 'Usar la app' : 'Usar un código de recuperación'" />
-                <p-button type="submit" label="Confirmar" icon="bi bi-check-lg" [loading]="busy()"
+                  [label]="recovery() ? ('core.reauthDialog.usar_la_app' | transloco) : ('core.reauthDialog.usar_un_codigo_de' | transloco)" />
+                <p-button type="submit" [label]="'core.reauthDialog.confirmar' | transloco" icon="bi bi-check-lg" [loading]="busy()"
                   data-action="reauth-submit" />
               </div>
             </form>
           }
           @case ('oidc') {
-            <p>Para continuar, vuelve a entrar en {{ providerName() }}. Después vuelves aquí y repites la acción.</p>
+            <p>{{ 'core.reauthDialog.para_continuar_vuelve_a' | transloco: { providerName: providerName() } }}</p>
             <div class="actions">
-              <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="cancel()" />
-              <p-button [label]="'Continuar con ' + providerName()" icon="bi bi-box-arrow-up-right"
+              <p-button [label]="'core.reauthDialog.cancelar' | transloco" severity="secondary" [text]="true" (onClick)="cancel()" />
+              <p-button [label]="('core.reauthDialog.continuar_con' | transloco) + providerName()" icon="bi bi-box-arrow-up-right"
                 [loading]="busy()" (onClick)="goToProvider()" data-action="reauth-oidc" />
             </div>
           }
           @case ('setup') {
-            <p>Para hacer esto necesitas activar la verificación en dos pasos en tu perfil.</p>
+            <p>{{ 'core.reauthDialog.para_hacer_esto_necesitas' | transloco }}</p>
             <div class="actions">
-              <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="cancel()" />
-              <p-button label="Ir a tu perfil" icon="bi bi-person" (onClick)="goToProfile()"
+              <p-button [label]="'core.reauthDialog.cancelar' | transloco" severity="secondary" [text]="true" (onClick)="cancel()" />
+              <p-button [label]="'core.reauthDialog.ir_a_tu_perfil' | transloco" icon="bi bi-person" (onClick)="goToProfile()"
                 data-action="reauth-setup" />
             </div>
           }
@@ -101,7 +102,7 @@ export class ReauthDialog {
   protected readonly recovery = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly providerName = signal('el proveedor');
+  protected readonly providerName = signal(translate('core.reauthDialog.el_proveedor'));
   protected readonly actionLabel = computed(() => {
     const p = this.reauth.prompt();
     return p ? SENSITIVE_ACTIONS[p.action] : '';
@@ -161,11 +162,11 @@ export class ReauthDialog {
 
 function reauthError(err: unknown): string {
   if (err instanceof HttpErrorResponse) {
-    if (err.status === 400) return 'El código no es correcto.';
-    if (err.status === 429) return 'Demasiados intentos. Espera un minuto y vuelve a probar.';
-    if (err.status === 0) return 'No se puede conectar con la API.';
+    if (err.status === 400) return translate('core.reauthDialog.el_codigo_no_es');
+    if (err.status === 429) return translate('core.reauthDialog.demasiados_intentos_espera_un');
+    if (err.status === 0) return translate('core.reauthDialog.no_se_puede_conectar');
     const message = (err.error as { message?: unknown } | null)?.message;
     if (typeof message === 'string') return message;
   }
-  return 'No se pudo confirmar tu identidad.';
+  return translate('core.reauthDialog.no_se_pudo_confirmar');
 }

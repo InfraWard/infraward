@@ -124,7 +124,7 @@ describe('SshClient', () => {
       .catch((e: unknown) => e);
     expect(error).toBeInstanceOf(SshError);
     expect((error as Error).message).toBe(
-      'Fallo al conectar por SSH con inventory@192.0.2.10:2222: inventory@192.0.2.10: Permission denied (publickey).',
+      'SSH connection failed to inventory@192.0.2.10:2222: inventory@192.0.2.10: Permission denied (publickey).',
     );
     expect((error as Error).message).not.toContain('clave-centinela');
     expect(readdirSync(tmp)).toEqual([]);
@@ -170,7 +170,7 @@ describe('SshClient', () => {
       ).catch((e: unknown) => e);
       expect(error).toBeInstanceOf(SshError);
       expect((error as Error).message).toBe(
-        'Fallo al conectar por SSH con inventory@192.0.2.10:2222: ssh: connect to host 192.0.2.10 port 2222: Connection refused',
+        'SSH connection failed to inventory@192.0.2.10:2222: ssh: connect to host 192.0.2.10 port 2222: Connection refused',
       );
       expect(readdirSync(tmp)).toEqual([]);
     });
@@ -185,7 +185,7 @@ describe('SshClient', () => {
     await expect(
       client(run).exec(TARGET, IDENTITY, HOST_KEY, 'sudo -n true'),
     ).rejects.toThrow(
-      'El comando remoto falló en inventory@192.0.2.10:2222: sudo: a password is required',
+      'The remote command failed on inventory@192.0.2.10:2222: sudo: a password is required',
     );
   });
 
@@ -316,7 +316,7 @@ describe('SshClient', () => {
       return Promise.resolve({ stdout: '', stderr: '', code: 1 });
     };
     await expect(client(run).scanHostKeys('192.0.2.10', 22)).rejects.toThrow(
-      'No se pudo leer la host key de 192.0.2.10:22 (código 1)',
+      'Could not read the host key of 192.0.2.10:22 (code 1)',
     );
   });
 

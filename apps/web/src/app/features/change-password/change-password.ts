@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -17,36 +18,35 @@ import { samePasswords } from '../settings/profile-card';
  */
 @Component({
   selector: 'app-change-password',
-  imports: [ReactiveFormsModule, ButtonModule, MessageModule, PasswordModule, BrandMark],
+  imports: [TranslocoPipe, ReactiveFormsModule, ButtonModule, MessageModule, PasswordModule, BrandMark],
   template: `
     <main class="page">
       <section class="card">
         <header>
           <app-brand-mark [size]="36" />
-          <h1>Elige tu contraseña</h1>
+          <h1>{{ 'changePassword.elige_tu_contrasena' | transloco }}</h1>
           <p>
-            Has entrado con una contraseña temporal, {{ auth.user()?.name }}. Para seguir, elige una
-            nueva (al menos {{ minLength }} caracteres).
+            {{ 'changePassword.has_entrado_con_una' | transloco: { name: (auth.user()?.name), minLength: minLength } }}
           </p>
         </header>
         <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
           <input type="email" name="username" autocomplete="username" [value]="auth.user()?.email ?? ''" hidden />
           <div class="field">
-            <label for="new-password">Nueva contraseña</label>
+            <label for="new-password">{{ 'changePassword.nueva_contrasena' | transloco }}</label>
             <p-password inputId="new-password" formControlName="newPassword" autocomplete="new-password"
               [feedback]="false" [toggleMask]="true" fluid />
           </div>
           <div class="field">
-            <label for="repeat-password">Repítela</label>
+            <label for="repeat-password">{{ 'changePassword.repitela' | transloco }}</label>
             <p-password inputId="repeat-password" formControlName="repeat" autocomplete="new-password"
               [feedback]="false" [toggleMask]="true" fluid />
           </div>
           @if (error(); as message) {
             <p-message severity="error" icon="bi bi-exclamation-triangle" role="alert">{{ message }}</p-message>
           }
-          <p-button type="submit" label="Guardar y entrar" icon="bi bi-check-lg" [loading]="saving()" fluid
+          <p-button type="submit" [label]="'changePassword.guardar_y_entrar' | transloco" icon="bi bi-check-lg" [loading]="saving()" fluid
             data-action="save-password" />
-          <p-button label="Salir" severity="secondary" [text]="true" fluid (onClick)="logout()" />
+          <p-button [label]="'changePassword.salir' | transloco" severity="secondary" [text]="true" fluid (onClick)="logout()" />
         </form>
       </section>
     </main>
@@ -102,8 +102,8 @@ export class ChangePassword {
   async submit(): Promise<void> {
     this.error.set(null);
     if (this.form.controls.newPassword.invalid)
-      return this.error.set(`Al menos ${PASSWORD_MIN_LENGTH} caracteres.`);
-    if (this.form.hasError('mismatch')) return this.error.set('Las contraseñas no coinciden.');
+      return this.error.set(translate('changePassword.al_menos_caracteres', { PASSWORD_MIN_LENGTH }));
+    if (this.form.hasError('mismatch')) return this.error.set(translate('changePassword.las_contrasenas_no_coinciden'));
     this.saving.set(true);
     try {
       await this.auth.changePassword({
@@ -112,7 +112,7 @@ export class ChangePassword {
       });
       await this.router.navigateByUrl(HOME_URL);
     } catch (err) {
-      this.error.set(apiErrorMessage(err, 'No se pudo cambiar la contraseña.'));
+      this.error.set(apiErrorMessage(err, translate('changePassword.no_se_pudo_cambiar')));
     } finally {
       this.saving.set(false);
     }

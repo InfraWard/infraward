@@ -110,12 +110,12 @@ export class SecretsService implements OnModuleDestroy {
   async store(ref: string, data: Record<string, string>): Promise<string> {
     const parsed = parseSecretRef(ref);
     if (parsed.field !== undefined) {
-      throw new TypeError('Para guardar, la referencia no lleva #campo');
+      throw new TypeError('To save, the reference has no #field');
     }
     const provider = this.provider(parsed.provider);
     if (!provider.set) {
       throw new TypeError(
-        `El proveedor de secretos ${provider.id} es de solo lectura`,
+        `Secrets provider ${provider.id} is read-only`,
       );
     }
     try {
@@ -133,12 +133,12 @@ export class SecretsService implements OnModuleDestroy {
   async remove(ref: string): Promise<boolean> {
     const parsed = parseSecretRef(ref);
     if (parsed.field !== undefined) {
-      throw new TypeError('Para borrar, la referencia no lleva #campo');
+      throw new TypeError('To delete, the reference has no #field');
     }
     const provider = this.provider(parsed.provider);
     if (!provider.delete) {
       throw new TypeError(
-        `El proveedor de secretos ${provider.id} no admite borrado`,
+        `Secrets provider ${provider.id} does not support deletion`,
       );
     }
     try {

@@ -259,6 +259,12 @@ export interface FakePveState {
    */
   sshdConfig?: string;
   /**
+   * Journal de autenticación del servidor (sudoers v9, issue #11): la recolección lo pasa por el
+   * filtro de verdad (`infraward_authlog_filter`) con un `journalctl` falso. Con una versión
+   * menor, se deniega.
+   */
+  authJournal?: string;
+  /**
    * Paquetes dpkg del servidor y de cada CT (por vmid) que lee el SBOM con `cat` (por defecto,
    * bash y openssl). Con `null`, el sistema no tiene BD de paquetes.
    */
@@ -299,6 +305,8 @@ export interface FakePve {
   scanDir: string;
   /** Entorno del worker para usar este nodo simulado (ssh, Ansible y Trivy falsos). */
   workerEnv(): Record<string, string>;
+  /** Fechas (segundos) con las que se pidió el log de autenticación en cada recolección. */
+  authLogSinces(): string[];
   /** Ejecuciones de Ansible: inventario y variables extra. */
   ansibleRuns(): {
     host: Record<string, unknown>;
@@ -317,6 +325,7 @@ export function createFakePve(): FakePve {
   const stateFile = join(dir, 'state.json');
   const sshLog = join(dir, 'ssh.log');
   const ansibleLog = join(dir, 'ansible.log');
+  const authLog = join(dir, 'authlog-since.log');
   const keyType = 'ssh-ed25519';
   const blob = Buffer.concat([
     u32(keyType.length),
@@ -591,6 +600,20 @@ if (!vmid && state.sshdConfig !== undefined) {
     sudo.push({ item: { key: 'sshd' }, rc: 64, stdout: '', stderr: 'infraward-query: rechazado: consulta desconocida' });
   }
 }
+// v9: accesos, con el filtro de verdad sobre un \`journalctl\` falso (anota la fecha pedida).
+if (!vmid && state.authJournal !== undefined && vars.infraward_authlog_since) {
+  fs.appendFileSync(${JSON.stringify(authLog)}, vars.infraward_authlog_since + '\\n');
+  if ((state.collectSudoersVersion || 4) >= 9) {
+    const bin = require('node:path').join(${JSON.stringify(dir)}, 'journal-bin');
+    fs.mkdirSync(bin, { recursive: true });
+    fs.writeFileSync(require('node:path').join(${JSON.stringify(dir)}, 'journal.txt'), state.authJournal);
+    fs.writeFileSync(require('node:path').join(bin, 'journalctl'), '#!/bin/sh\\ncase "$*" in *--since*) cat ' + require('node:path').join(${JSON.stringify(dir)}, 'journal.txt') + ' ;; *) echo x ;; esac\\n', { mode: 0o755 });
+    const r = require('node:child_process').spawnSync('sh', ['-c', vars.infraward_authlog_filter, 'sh', vars.infraward_authlog_since], { encoding: 'utf8', env: { PATH: bin + ':/usr/bin:/bin' } });
+    sudo.push({ item: { key: 'authlog' }, rc: r.status, stdout: r.stdout, stderr: r.stderr });
+  } else {
+    sudo.push({ item: { key: 'authlog' }, rc: 64, stdout: '', stderr: 'infraward-query: rechazado: consulta desconocida' });
+  }
+}
 const roles = state.nodeRoles || ['proxmox'];
 if (!vmid && roles.includes('proxmox')) {
   which.push('pveversion=/usr/bin/pveversion');
@@ -616,7 +639,9 @@ if (guest && guest.docker) {
 const raw = {
   facts: { machine_id: vmid ? state.ctMachineId : state.machineId, hostname: vmid ? guest.name : state.node,
     os_family: 'Debian', distribution: 'Debian', distribution_version: '13.5', kernel: '7.0.2-6-pve', architecture: 'x86_64',
-    ...(!vmid && state.ip ? { default_ipv4: { address: state.ip } } : {}) },
+    ...(!vmid && state.ip ? { default_ipv4: { address: state.ip } } : {}),
+    // Desde dónde ve el servidor al worker: sus accesos por clave desde ahí no avisan.
+    ...(!vmid ? { env: { SSH_CONNECTION: '192.0.2.99 50000 127.0.0.1 22' } } : {}) },
   packages: null,
   nativePackages: ['dpkg', 'bash\\t5.2.37-2\\tamd64\\tii '],
   services: { 'ssh.service': { name: 'ssh.service', state: 'running', status: 'enabled' } },
@@ -714,6 +739,7 @@ out({ SchemaVersion: 2, Trivy: { Version: '0.75.0' }, Metadata: image ? { ImageI
     fingerprint,
     setState: (state) => writeFileSync(stateFile, JSON.stringify(state)),
     sshCommands: () => lines(sshLog),
+    authLogSinces: () => lines(authLog),
     ansibleRuns: () =>
       lines(ansibleLog).map(
         (l) =>

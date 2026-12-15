@@ -86,6 +86,7 @@ describe('toUserSummary', () => {
       lastLoginAt: null,
       vulnerabilitiesSeenAt: null,
       notificationsSeenAt: null,
+      locale: null,
       totpSecretRef: null,
       totpPendingRef: null,
       totpEnabledAt: null,

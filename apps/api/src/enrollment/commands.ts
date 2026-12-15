@@ -5,6 +5,7 @@ import {
 import {
   ADMIN_ACCESS_USER,
   ENROLL_SSH_USER,
+  trimEndChar,
   type SshAuthMode,
 } from '@infraward/shared-types';
 import { dirname } from 'node:path';
@@ -19,7 +20,7 @@ export function keyComment(assetId: string): string {
 }
 
 export function enrollUrl(publicUrl: string, token: string): string {
-  return `${publicUrl.replace(/\/+$/, '')}/enroll/${token}`;
+  return `${trimEndChar(publicUrl, '/')}/enroll/${token}`;
 }
 
 /**

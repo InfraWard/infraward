@@ -27,22 +27,25 @@ describe('SUDOERS_CAPABILITIES', () => {
       sshd: expect.objectContaining({ version: 7, roles: ['*'], onMissing: 'note' }),
       // v8 (Podman): sin ella no se inventaría nada de Podman: desactualizado.
       podman: expect.objectContaining({ version: 8, roles: ['podman-host'], onMissing: 'outdated' }),
+      // v9 (issue #11): accesos y authorized_keys; sin ella, otra nota (sin avisos de accesos).
+      authlog: expect.objectContaining({ version: 9, roles: ['*'], onMissing: 'note' }),
     });
-    expect(SUDOERS_VERSION).toBe(8);
+    expect(SUDOERS_VERSION).toBe(9);
     // Ninguna capacidad pide una versión que el script todavía no instala.
     for (const c of Object.values(SUDOERS_CAPABILITIES))
       expect(c.version).toBeLessThanOrEqual(SUDOERS_VERSION);
   });
 
   it('capacidades por roles: el ayudante, en cualquier servidor', () => {
-    expect(sudoersCapabilitiesFor([])).toEqual(['helper', 'proxies', 'processes', 'sshd']);
-    expect(sudoersCapabilitiesFor(['proxmox-node'])).toEqual(['helper', 'proxies', 'processes', 'sshd']);
+    expect(sudoersCapabilitiesFor([])).toEqual(['helper', 'proxies', 'processes', 'sshd', 'authlog']);
+    expect(sudoersCapabilitiesFor(['proxmox-node'])).toEqual(['helper', 'proxies', 'processes', 'sshd', 'authlog']);
     expect(sudoersCapabilitiesFor(['docker-host'])).toEqual([
       'helper',
       'docker.save',
       'proxies',
       'processes',
       'sshd',
+      'authlog',
     ]);
     expect(sudoersCapabilitiesFor(['podman-host'])).toEqual([
       'helper',
@@ -50,6 +53,7 @@ describe('SUDOERS_CAPABILITIES', () => {
       'proxies',
       'processes',
       'sshd',
+      'authlog',
     ]);
     expect(sudoersCapabilitiesFor(['plesk', 'web'])).toEqual([
       'helper',
@@ -57,6 +61,7 @@ describe('SUDOERS_CAPABILITIES', () => {
       'proxies',
       'processes',
       'sshd',
+      'authlog',
     ]);
   });
 
@@ -69,7 +74,11 @@ describe('SUDOERS_CAPABILITIES', () => {
 
   it('Podman (v8): desactualizado con la v7; con la v8, nada pendiente', () => {
     expect(sudoersGaps(['podman-host'], 7).outdated).toEqual(['podman']);
-    expect(sudoersGaps(['podman-host', 'docker-host'], 8)).toEqual({ outdated: [], notes: [] });
+    expect(sudoersGaps(['podman-host', 'docker-host'], 8)).toEqual({
+      outdated: [],
+      notes: [expect.stringContaining('requires sudoers v9')],
+    });
+    expect(sudoersGaps(['podman-host', 'docker-host'], 9)).toEqual({ outdated: [], notes: [] });
     expect(sudoersAllows('podman', 7)).toBe(false);
     expect(sudoersAllows('podman', 8)).toBe(true);
     expect(sudoersAllows('podman', 7, 'pct')).toBe(true);
@@ -94,24 +103,30 @@ describe('SUDOERS_CAPABILITIES', () => {
     const gaps = sudoersGaps(roles, version);
     expect(gaps.outdated).toEqual(outdated);
     expect(gaps.notes).toEqual([
-      'Rutas de nginx, Nginx Proxy Manager, Traefik y Caddy (qué servicio sirve cada dominio): requiere sudoers v5. Vuelve a ejecutar el script de alta para actualizarlo',
-      'Qué paquetes usan los procesos en marcha y en escucha (prioridad de las vulnerabilidades): requiere sudoers v6. Vuelve a ejecutar el script de alta para actualizarlo',
-      'Si sshd admite el login de root o por contraseña (configuración efectiva de sshd): requiere sudoers v7. Vuelve a ejecutar el script de alta para actualizarlo',
+      'Nginx, Nginx Proxy Manager, Traefik and Caddy routes (which service serves each domain): requires sudoers v5. Re-run the enrollment script to update it',
+      'Which packages the running and listening processes use (vulnerability priority): requires sudoers v6. Re-run the enrollment script to update it',
+      'Whether sshd allows root or password login (effective sshd configuration): requires sudoers v7. Re-run the enrollment script to update it',
+      'SSH, sudo and su access, and changes in authorized_keys (access alerts): requires sudoers v9. Re-run the enrollment script to update it',
     ]);
   });
 
-  it('con la v5, las notas de la v6 y la v7; con la v6, la de la v7; con la v7, nada', () => {
+  it('con la v5, las notas de la v6, la v7 y la v9; con la v7, la de la v9; con la v9, nada', () => {
     expect(sudoersGaps(['docker-host', 'plesk'], 5)).toEqual({
       outdated: [],
       notes: [
-        expect.stringContaining('requiere sudoers v6'),
-        expect.stringContaining('requiere sudoers v7'),
+        expect.stringContaining('requires sudoers v6'),
+        expect.stringContaining('requires sudoers v7'),
+        expect.stringContaining('requires sudoers v9'),
       ],
     });
     expect(sudoersGaps(['docker-host', 'plesk'], 6)).toEqual({
       outdated: [],
-      notes: [expect.stringContaining('requiere sudoers v7')],
+      notes: [expect.stringContaining('requires sudoers v7'), expect.stringContaining('requires sudoers v9')],
     });
-    expect(sudoersGaps(['docker-host', 'plesk'], 7)).toEqual({ outdated: [], notes: [] });
+    expect(sudoersGaps(['docker-host', 'plesk'], 7)).toEqual({
+      outdated: [],
+      notes: [expect.stringContaining('requires sudoers v9')],
+    });
+    expect(sudoersGaps(['docker-host', 'plesk'], 9)).toEqual({ outdated: [], notes: [] });
   });
 });

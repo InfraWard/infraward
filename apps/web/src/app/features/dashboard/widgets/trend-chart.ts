@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import {
   Component,
@@ -18,11 +19,21 @@ import { TooltipModule } from '@openng/optimus-ui/tooltip';
 import { ASSET_STATUS_LABELS } from '../../../shared/labels';
 
 const SEVERITY_LABELS: Record<string, string> = {
-  CRITICAL: 'Críticas',
-  HIGH: 'Altas',
-  MEDIUM: 'Medias',
-  LOW: 'Bajas',
-  UNKNOWN: 'Sin clasificar',
+  get CRITICAL() {
+    return translate('dashboard.trendChart.criticas');
+  },
+  get HIGH() {
+    return translate('dashboard.trendChart.altas');
+  },
+  get MEDIUM() {
+    return translate('dashboard.trendChart.medias');
+  },
+  get LOW() {
+    return translate('dashboard.trendChart.bajas');
+  },
+  get UNKNOWN() {
+    return translate('dashboard.trendChart.sin_clasificar');
+  },
 };
 
 const PAD = { top: 8, right: 8, bottom: 20, left: 40 };
@@ -57,7 +68,7 @@ export function niceTicks(max: number): number[] {
  */
 @Component({
   selector: 'app-trend-chart',
-  imports: [DatePipe, DecimalPipe, TooltipModule],
+  imports: [TranslocoPipe, DatePipe, DecimalPipe, TooltipModule],
   template: `
     @let g = geometry();
     <div
@@ -135,7 +146,7 @@ export function niceTicks(max: number): number[] {
             p.day
               | date
                 : (data().bucket === 'week'
-                    ? "'Semana hasta el' d MMM"
+                    ? "('dashboard.trendChart.semana_hasta_el' | transloco) d MMM"
                     : 'EEE d MMM')
           }}</strong>
           @for (s of series(); track s.key) {
@@ -163,7 +174,7 @@ export function niceTicks(max: number): number[] {
           }}
         </caption>
         <tr>
-          <th scope="col">Día</th>
+          <th scope="col">{{ 'dashboard.trendChart.dia' | transloco }}</th>
           @for (s of series(); track s.key) {
             <th scope="col">{{ s.label }}</th>
           }
@@ -402,9 +413,9 @@ export class TrendChart {
 
   protected readonly summary = computed(() => {
     const last = this.last();
-    if (!last) return 'Sin datos';
+    if (!last) return translate('dashboard.trendChart.sin_datos');
     return (
-      `${this.data().points.length} puntos hasta el ${last.day}. Último: ` +
+      translate('dashboard.trendChart.puntos_hasta_el_ultimo', { data: this.data().points.length, day: last.day }) +
       this.series()
         .map((s) => `${s.label} ${last.values[s.key] ?? 0}`)
         .join(', ')

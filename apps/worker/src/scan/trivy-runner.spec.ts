@@ -273,7 +273,7 @@ describe('TrivyRunner', () => {
     const locks = fakeLocks();
     await expect(runner(run, locks).ensureDb()).rejects.toThrow(
       new TrivyError(
-        'No se pudo descargar la base de datos de Trivy (código 1): FATAL\tdb download error: TOOMANYREQUESTS',
+        'Could not download the Trivy database (code 1): FATAL\tdb download error: TOOMANYREQUESTS',
       ),
     );
     expect(readlinkSync(join(cache, 'current'))).toBe('gen-a');
@@ -371,10 +371,10 @@ describe('TrivyRunner', () => {
       Promise.resolve({ code: 1, stdout: '', stderr: 'unable to open x.tar' }),
     );
     await expect(failing.evaluate('x.json', work, 10)).rejects.toThrow(
-      'Trivy falló (código 1): unable to open x.tar',
+      'Trivy failed (code 1): unable to open x.tar',
     );
     await expect(failing.sbom({ image: 'x.tar' }, work, 10)).rejects.toThrow(
-      'Trivy falló al generar el SBOM (código 1): unable to open x.tar',
+      'Trivy failed to generate the SBOM (code 1): unable to open x.tar',
     );
   });
 });

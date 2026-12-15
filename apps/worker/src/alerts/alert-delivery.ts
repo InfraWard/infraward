@@ -1,24 +1,34 @@
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { AlertChannel, Notification } from '@infraward/domain';
+import { AlertChannel, loadAlertAssetContexts, Notification } from '@infraward/domain';
 import { SecretsService } from '@infraward/secrets';
 import {
   ALERTS_STATUS_KEY,
+  alertHasAssetScope,
+  alertScopeOrphaned,
+  alertScopeSelect,
   JOB_NAMES,
+  notificationAssetIds,
+  parseAlertAssetQuery,
+  type AlertAssetContext,
   type AlertDeliverJobData,
   type AlertDeliverJobResult,
   type AlertsStatus,
   type AlertTestJobData,
   type AlertTestResult,
+  type InventoryQueryContext,
+  type NotificationItem,
+  type ParsedSearchQuery,
 } from '@infraward/shared-types';
-import { DataSource } from 'typeorm';
+import { DataSource, type EntityManager } from 'typeorm';
 import type { EnvironmentVariables } from '../config/env.validation.js';
 import { JobQueues } from '../jobs/job-queues.js';
 import { WorkerRedis } from '../redis/redis.js';
 import {
   channelAccepts,
   emailContent,
+  scopedSource,
   webhookPayload,
   type AlertSource,
 } from './alert-message.js';
@@ -68,26 +78,63 @@ export class AlertDelivery {
    * envíos ya encolados no se repiten (mismo `jobId`). Así ninguna alerta se pierde sin avisar.
    */
   async dispatch(): Promise<number> {
-    const channels = await this.db
-      .getRepository(AlertChannel)
-      .find({ where: { enabled: true } });
+    const channels = (
+      await this.db.getRepository(AlertChannel).find({ where: { enabled: true } })
+    ).map(toDispatchChannel);
+    const scoped = channels.some((c) => c.scoped);
+    // Para `proyecto:<nombre>` en el filtro de algún canal.
+    const ctx: InventoryQueryContext = channels.some((c) => c.parsed)
+      ? { projects: await this.db.query('SELECT id, name FROM projects') }
+      : {};
     let queued = 0;
+    // Canales cuyos assets elegidos ya no existen: no reciben nada; se avisa una vez por pasada.
+    let orphans: Set<string> | null = null;
     for (;;) {
       const claimed = await this.db.transaction(async (m) => {
         const rows: NotificationRow[] = await m.query(
-          `SELECT id, kind, audience_roles FROM notifications WHERE dispatched_at IS NULL
+          `SELECT id, kind, audience_roles, asset_id, items FROM notifications
+            WHERE dispatched_at IS NULL
             ORDER BY created_at LIMIT ${DISPATCH_BATCH} FOR UPDATE SKIP LOCKED`,
         );
-        for (const n of rows)
+        // Los assets de la tanda, solo si algún canal filtra por asset.
+        const contexts = scoped
+          ? await loadAlertAssetContexts(
+              m,
+              rows.flatMap((n) => notificationAssetIds({ assetId: n.asset_id, items: n.items })),
+            )
+          : new Map<string, AlertAssetContext>();
+        if (rows.length && !orphans) orphans = await this.orphanChannels(m, channels);
+        for (const n of rows) {
           for (const channel of channels) {
-            if (!channelAccepts(channel, { kind: n.kind, audienceRoles: n.audience_roles }))
+            if (!channelAccepts(channel.row, { kind: n.kind, audienceRoles: n.audience_roles }))
               continue;
+            const selection = channel.scoped
+              ? alertScopeSelect(
+                  channel.row,
+                  { assetId: n.asset_id, items: n.items },
+                  contexts,
+                  ctx,
+                  channel.parsed,
+                )
+              : null;
+            if (channel.scoped && !selection) {
+              if (orphans?.delete(channel.row.id))
+                this.logger.warn(
+                  `Channel "${channel.row.name}": none of its picked assets exists any more, so it receives nothing until it is edited (Settings › Alerts)`,
+                );
+              continue;
+            }
             await this.queues.add(
               JOB_NAMES.alertDeliver,
-              { notificationId: n.id, channelId: channel.id } satisfies AlertDeliverJobData,
+              {
+                notificationId: n.id,
+                channelId: channel.row.id,
+                // Solo los ítems de los assets que le interesan al canal.
+                ...(selection?.trimmed ? { itemIds: selection.items.map((i) => i.id) } : {}),
+              } satisfies AlertDeliverJobData,
               {
                 // Sin UUID: no sale en la Actividad. Con el mismo id, BullMQ no lo duplica.
-                jobId: `alert-${n.id}-${channel.id}`,
+                jobId: `alert-${n.id}-${channel.row.id}`,
                 attempts: DELIVER_ATTEMPTS,
                 backoff: { type: 'exponential', delay: DELIVER_BACKOFF_MS },
                 removeOnComplete: { age: 86_400, count: 1000 },
@@ -96,6 +143,7 @@ export class AlertDelivery {
             );
             queued++;
           }
+        }
         if (rows.length)
           await m.query(
             `UPDATE notifications SET dispatched_at = now() WHERE id = ANY($1::uuid[])`,
@@ -108,6 +156,23 @@ export class AlertDelivery {
     return queued;
   }
 
+  /** Los canales con assets elegidos de los que ya no existe ninguno (huérfanos). */
+  private async orphanChannels(
+    m: EntityManager,
+    channels: readonly DispatchChannel[],
+  ): Promise<Set<string>> {
+    const ids = [...new Set(channels.flatMap((c) => c.row.assetIds ?? []))];
+    if (!ids.length) return new Set();
+    const existing = new Set(
+      ((await m.query(`SELECT id FROM assets WHERE id = ANY($1::uuid[])`, [ids])) as {
+        id: string;
+      }[]).map((r) => r.id),
+    );
+    return new Set(
+      channels.filter((c) => alertScopeOrphaned(c.row, existing)).map((c) => c.row.id),
+    );
+  }
+
   /** `alert.deliver`: un fallo lanza (BullMQ reintenta) y queda en el canal. */
   async deliver(data: AlertDeliverJobData): Promise<AlertDeliverJobResult> {
     const channel = await this.db
@@ -118,7 +183,11 @@ export class AlertDelivery {
       .findOneBy({ id: data.notificationId });
     // Borrado o desactivado entretanto (o la notificación se podó): nada que enviar.
     if (!channel?.enabled || !notification) return { ok: false, skipped: true };
-    await this.send(channel, notification, 'notification');
+    await this.send(
+      channel,
+      data.itemIds ? scopedSource(notification, data.itemIds) : notification,
+      'notification',
+    );
     return { ok: true };
   }
 
@@ -127,7 +196,7 @@ export class AlertDelivery {
     const channel = await this.db
       .getRepository(AlertChannel)
       .findOneBy({ id: data.channelId });
-    if (!channel) return { ok: false, error: 'El canal no existe' };
+    if (!channel) return { ok: false, error: 'The channel does not exist' };
     try {
       await this.send(
         channel,
@@ -136,7 +205,7 @@ export class AlertDelivery {
           kind: 'asset_created',
           assetId: null,
           assetName: null,
-          message: `Prueba del canal «${channel.name}» de InfraWard`,
+          message: `InfraWard test message for channel "${channel.name}"`,
           items: [],
           total: 0,
           createdAt: new Date(),
@@ -157,12 +226,12 @@ export class AlertDelivery {
     const publicUrl = this.config.get('ALERTS_PUBLIC_URL', { infer: true });
     try {
       if (channel.type === 'webhook') {
-        if (!('urlRef' in channel.config)) throw new AlertSendError('Canal sin URL');
+        if (!('urlRef' in channel.config)) throw new AlertSendError('Channel without a URL');
         let url: string;
         try {
           url = await this.secrets.resolve(channel.config.urlRef, { fresh: true });
         } catch (error) {
-          throw new AlertSendError(`No se pudo leer la URL (${(error as Error).name})`);
+          throw new AlertSendError(`Could not read the URL (${(error as Error).name})`);
         }
         let secret: string | null = null;
         if (channel.secretRef)
@@ -170,7 +239,7 @@ export class AlertDelivery {
             secret = await this.secrets.resolve(channel.secretRef, { fresh: true });
           } catch (error) {
             throw new AlertSendError(
-              `No se pudo leer el secreto de firma (${(error as Error).name})`,
+              `Could not read the signing secret (${(error as Error).name})`,
             );
           }
         await sendWebhook(url, webhookPayload(n, publicUrl, event), {
@@ -180,7 +249,7 @@ export class AlertDelivery {
           secret,
         });
       } else {
-        if (!('recipients' in channel.config)) throw new AlertSendError('Canal sin destinatarios');
+        if (!('recipients' in channel.config)) throw new AlertSendError('Channel without recipients');
         await this.email.send({
           to: channel.config.recipients,
           ...emailContent(n, publicUrl),
@@ -194,7 +263,7 @@ export class AlertDelivery {
         `UPDATE alert_channels SET last_error_at = now(), last_error = $2 WHERE id = $1`,
         [channel.id, message.slice(0, 255)],
       );
-      this.logger.warn(`Alerta por «${channel.name}» (${channel.type}): ${message}`);
+      this.logger.warn(`Alert through "${channel.name}" (${channel.type}): ${message}`);
       throw new AlertSendError(message);
     }
     await this.db.query(`UPDATE alert_channels SET last_success_at = now() WHERE id = $1`, [
@@ -207,4 +276,21 @@ interface NotificationRow {
   id: string;
   kind: Notification['kind'];
   audience_roles: string[] | null;
+  asset_id: string | null;
+  items: NotificationItem[] | null;
+}
+
+/** Un canal listo para repartir: su filtro de assets se analiza una vez por pasada. */
+interface DispatchChannel {
+  row: AlertChannel;
+  scoped: boolean;
+  parsed: ParsedSearchQuery | null;
+}
+
+function toDispatchChannel(row: AlertChannel): DispatchChannel {
+  return {
+    row,
+    scoped: alertHasAssetScope(row),
+    parsed: parseAlertAssetQuery(row),
+  };
 }

@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { Component, inject, input, output, signal, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { MfaSetupResponse } from '@infraward/shared-types';
@@ -16,33 +17,33 @@ import { RecoveryCodes } from './recovery-codes';
  */
 @Component({
   selector: 'app-mfa-setup-flow',
-  imports: [FormsModule, ButtonModule, InputTextModule, MessageModule, RecoveryCodes],
+  imports: [TranslocoPipe, FormsModule, ButtonModule, InputTextModule, MessageModule, RecoveryCodes],
   template: `
     @if (recoveryCodes(); as codes) {
-      <h3>Verificación en dos pasos activada</h3>
+      <h3>{{ 'mfa.setupFlow.verificacion_en_dos_pasos' | transloco }}</h3>
       <app-recovery-codes [codes]="codes" [account]="account()" />
       <div class="done">
-        <p-button label="Ya los he guardado" icon="bi bi-check-lg" (onClick)="done.emit()"
+        <p-button [label]="'mfa.setupFlow.ya_los_he_guardado' | transloco" icon="bi bi-check-lg" (onClick)="done.emit()"
           data-action="mfa-done" />
       </div>
     } @else if (setup(); as s) {
       <ol class="steps">
         <li>
-          <p>Escanea este código con tu app de autenticación (Google Authenticator, Aegis, 1Password…).</p>
-          <img [src]="s.qrDataUrl" alt="Código QR para la app de autenticación" class="qr" width="200" height="200"
+          <p>{{ 'mfa.setupFlow.escanea_este_codigo_con' | transloco }}</p>
+          <img [src]="s.qrDataUrl" [alt]="'mfa.setupFlow.codigo_qr_para_la' | transloco" class="qr" width="200" height="200"
             data-qr />
           <details>
-            <summary>¿No puedes escanearlo? Escribe la clave</summary>
+            <summary>{{ 'mfa.setupFlow.no_puedes_escanearlo_escribe' | transloco }}</summary>
             <code class="secret" data-secret>{{ grouped(s.secret) }}</code>
           </details>
         </li>
         <li>
           <form (ngSubmit)="enable()" novalidate>
-            <label for="mfa-setup-code">Escribe el código de 6 cifras que muestra la app</label>
+            <label for="mfa-setup-code">{{ 'mfa.setupFlow.escribe_el_codigo_de' | transloco }}</label>
             <div class="row">
               <input pInputText id="mfa-setup-code" name="code" [(ngModel)]="code" inputmode="numeric"
                 autocomplete="one-time-code" maxlength="6" placeholder="123456" class="code" />
-              <p-button type="submit" label="Activar" icon="bi bi-shield-check" [loading]="busy()"
+              <p-button type="submit" [label]="'mfa.setupFlow.activar' | transloco" icon="bi bi-shield-check" [loading]="busy()"
                 data-action="mfa-enable" />
             </div>
           </form>
@@ -53,10 +54,10 @@ import { RecoveryCodes } from './recovery-codes';
       }
     } @else if (error(); as message) {
       <p-message severity="error" icon="bi bi-exclamation-triangle" role="alert">{{ message }}</p-message>
-      <p-button label="Reintentar" icon="bi bi-arrow-clockwise" severity="secondary" size="small"
+      <p-button [label]="'mfa.setupFlow.reintentar' | transloco" icon="bi bi-arrow-clockwise" severity="secondary" size="small"
         (onClick)="start()" />
     } @else {
-      <p class="text-muted"><i class="bi bi-hourglass-split" aria-hidden="true"></i> Preparando…</p>
+      <p class="text-muted"><i class="bi bi-hourglass-split" aria-hidden="true"></i> {{ 'mfa.setupFlow.preparando' | transloco }}</p>
     }
   `,
   styles: `
@@ -138,13 +139,13 @@ export class MfaSetupFlow implements OnInit {
     try {
       this.setup.set(await firstValueFrom(this.api.setup()));
     } catch (err) {
-      this.error.set(apiErrorMessage(err, 'No se pudo empezar la configuración.'));
+      this.error.set(apiErrorMessage(err, translate('mfa.setupFlow.no_se_pudo_empezar')));
     }
   }
 
   protected async enable(): Promise<void> {
     const code = this.code.trim();
-    if (!/^\d{6}$/.test(code)) return this.error.set('Escribe las 6 cifras del código.');
+    if (!/^\d{6}$/.test(code)) return this.error.set(translate('mfa.setupFlow.escribe_las_6_cifras'));
     this.busy.set(true);
     this.error.set(null);
     try {
@@ -155,7 +156,7 @@ export class MfaSetupFlow implements OnInit {
       this.enabled.emit();
     } catch (err) {
       this.code = '';
-      this.error.set(apiErrorMessage(err, 'El código no es correcto.'));
+      this.error.set(apiErrorMessage(err, translate('mfa.setupFlow.el_codigo_no_es')));
     } finally {
       this.busy.set(false);
     }

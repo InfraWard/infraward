@@ -28,7 +28,7 @@ export class WidgetFiltersDto implements WidgetFilters {
   types?: AssetType[];
 
   @ApiPropertyOptional({
-    description: 'Se guarda, pero aún no tiene efecto (no hay sitios)',
+    description: 'Saved, but it has no effect yet (there are no sites)',
   })
   site?: string;
 }
@@ -61,7 +61,7 @@ export class DashboardWidgetDto implements DashboardWidget {
   @ApiProperty({
     type: 'object',
     additionalProperties: true,
-    description: 'Opciones del tipo (catálogo DASHBOARD_WIDGETS)',
+    description: 'Options of the type (DASHBOARD_WIDGETS catalog)',
   })
   options: Record<string, unknown>;
 }
@@ -79,11 +79,11 @@ export class DashboardDocumentDto implements DashboardDocument {
   layout: DashboardLayoutDto;
 
   @ApiProperty({
-    description: 'No hay panel guardado: es el por defecto o la plantilla',
+    description: 'No saved dashboard: it is the default one or the template',
   })
   isDefault: boolean;
 
-  @ApiProperty({ description: 'Versión para guardar (0 si es el por defecto)' })
+  @ApiProperty({ description: 'Version to save (0 if it is the default one)' })
   version: number;
 
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
@@ -92,7 +92,7 @@ export class DashboardDocumentDto implements DashboardDocument {
   @ApiProperty({
     type: String,
     nullable: true,
-    description: 'Quién lo guardó por última vez',
+    description: 'Who saved it last',
   })
   updatedBy: string | null;
 }
@@ -105,7 +105,7 @@ export class SaveDashboardDto implements SaveDashboardRequest {
   @ApiProperty({
     minimum: 0,
     description:
-      'La versión que se editó (0 si era el por defecto); 409 si alguien guardó antes',
+      'The version that was edited (0 if it was the default one); 409 if someone saved first',
   })
   @IsInt()
   @Min(0)

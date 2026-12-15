@@ -1,3 +1,4 @@
+import { translate } from '@jsverse/transloco';
 import type { Permission } from '@infraward/shared-types';
 
 /** Secciones del menú lateral (y del drawer en móvil). */
@@ -11,11 +12,25 @@ export interface NavItem {
 }
 
 export const NAV_ITEMS: readonly NavItem[] = [
-  { path: '/dashboard', label: 'Panel', icon: 'bi-speedometer2' },
-  { path: '/inventory', label: 'Inventario', icon: 'bi-diagram-3' },
-  { path: '/projects', label: 'Proyectos', icon: 'bi-collection' },
-  { path: '/vulnerabilities', label: 'Vulnerabilidades', icon: 'bi-shield-exclamation' },
-  { path: '/activity', label: 'Actividad', icon: 'bi-activity' },
-  { path: '/vault', label: 'Caja fuerte', icon: 'bi-safe2', permission: 'vault.manage' },
-  { path: '/settings', label: 'Ajustes', icon: 'bi-gear' },
+  { path: '/dashboard', get label() {
+    return translate('shared.navItems.panel');
+  }, icon: 'bi-speedometer2' },
+  { path: '/inventory', get label() {
+    return translate('shared.navItems.inventario');
+  }, icon: 'bi-diagram-3' },
+  { path: '/projects', get label() {
+    return translate('shared.navItems.proyectos');
+  }, icon: 'bi-collection' },
+  { path: '/vulnerabilities', get label() {
+    return translate('shared.navItems.vulnerabilidades');
+  }, icon: 'bi-shield-exclamation' },
+  { path: '/activity', get label() {
+    return translate('shared.navItems.actividad');
+  }, icon: 'bi-activity' },
+  { path: '/vault', get label() {
+    return translate('shared.navItems.caja_fuerte');
+  }, icon: 'bi-safe2', permission: 'vault.manage' },
+  { path: '/settings', get label() {
+    return translate('shared.navItems.ajustes');
+  }, icon: 'bi-gear' },
 ];

@@ -1,8 +1,9 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { DatePipe } from '@angular/common';
 import { Component, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
-import type { Notification } from '@infraward/shared-types';
+import { renderUiMessage, type Notification } from '@infraward/shared-types';
 import { BadgeModule } from '@openng/optimus-ui/badge';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { Popover, PopoverModule } from '@openng/optimus-ui/popover';
@@ -22,14 +23,14 @@ export const BELL_LIMIT = 15;
  */
 @Component({
   selector: 'app-notifications-bell',
-  imports: [DatePipe, RouterLink, BadgeModule, ButtonModule, PopoverModule],
+  imports: [TranslocoPipe, DatePipe, RouterLink, BadgeModule, ButtonModule, PopoverModule],
   template: `
     <span class="bell">
       <p-button
         icon="bi bi-bell"
         severity="secondary"
         [text]="true"
-        [ariaLabel]="unread() ? unread() + ' notificaciones sin leer' : 'Notificaciones'"
+        [ariaLabel]="unread() ? unread() + ('layout.notificationsBell.notificaciones_sin_leer' | transloco) : ('layout.notificationsBell.notificaciones' | transloco)"
         data-action="notifications"
         (onClick)="toggle($event)"
       />
@@ -46,9 +47,9 @@ export const BELL_LIMIT = 15;
     <p-popover #panel appendTo="body" styleClass="notifications-panel">
       <div class="panel" data-notifications>
         <div class="panel-head">
-          <strong>Notificaciones</strong>
+          <strong>{{ 'layout.notificationsBell.notificaciones' | transloco }}</strong>
           <p-button
-            label="Marcar como leídas"
+            [label]="'layout.notificationsBell.marcar_como_leidas' | transloco"
             size="small"
             [text]="true"
             [disabled]="!unread()"
@@ -59,14 +60,14 @@ export const BELL_LIMIT = 15;
         @if (error(); as message) {
           <p class="muted">{{ message }}</p>
         } @else if (items() === null) {
-          <p class="muted">Cargando…</p>
+          <p class="muted">{{ 'layout.notificationsBell.cargando' | transloco }}</p>
         } @else {
           <ul>
             @for (n of items(); track n.id) {
               <li [class.unread]="n.unread" [attr.data-kind]="n.kind">
                 <i class="bi {{ icons[n.kind] }} kind-{{ n.kind }}" aria-hidden="true"></i>
                 <div class="body">
-                  <p class="message">{{ n.message }}</p>
+                  <p class="message">{{ textOf(n) }}</p>
                   @if (n.items.length) {
                     <p class="links">
                       @for (item of n.items.slice(0, 6); track item.id) {
@@ -86,7 +87,7 @@ export const BELL_LIMIT = 15;
                 </div>
               </li>
             } @empty {
-              <li class="muted empty">Sin notificaciones. Aquí aparecerán las altas, desapariciones, fallos de la reconciliación y los CVE críticos explotados (KEV) que estén expuestos.</li>
+              <li class="muted empty">{{ 'layout.notificationsBell.sin_notificaciones_aqui_apareceran' | transloco }}</li>
             }
           </ul>
         }
@@ -188,6 +189,11 @@ export class NotificationsBell {
   protected readonly items = signal<Notification[] | null>(null);
   protected readonly error = signal<string | null>(null);
 
+  /** En el idioma activo; las anteriores al issue #6 solo tienen `message`. */
+  protected textOf(n: Notification): string {
+    return n.text ? renderUiMessage(n.text) : n.message;
+  }
+
   constructor() {
     // Al entrar y en cada navegación: una petición, sin sondeo.
     inject(Router)
@@ -217,7 +223,7 @@ export class NotificationsBell {
         this.unread.set(page.unread);
       },
       error: (err: unknown) =>
-        this.error.set(apiErrorMessage(err, 'No se pudieron cargar las notificaciones.')),
+        this.error.set(apiErrorMessage(err, translate('layout.notificationsBell.no_se_pudieron_cargar'))),
     });
   }
 

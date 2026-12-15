@@ -1,5 +1,6 @@
 // Utilidades de test para OpenBao (subpath `@infraward/secrets/testing/openbao`; no van en index).
 // El token root solo se usa aquí, para preparar el escenario; el proveedor entra por AppRole.
+import { trimEndChar } from '@infraward/shared-types';
 import { randomBytes } from 'node:crypto';
 
 export const OPENBAO_TEST_IMAGE = 'quay.io/openbao/openbao:2.6.4';
@@ -32,7 +33,7 @@ export async function startOpenBaoTestServer(): Promise<OpenBaoTestServer> {
   const addr = process.env.OPENBAO_TEST_ADDR;
   const rootToken = process.env.OPENBAO_TEST_ROOT_TOKEN;
   if (addr && rootToken) {
-    return { addr: addr.replace(/\/+$/, ''), rootToken, stop: async () => {} };
+    return { addr: trimEndChar(addr, '/'), rootToken, stop: async () => {} };
   }
   // Ryuk no funciona con Podman rootless; el contenedor se para en stop().
   process.env.TESTCONTAINERS_RYUK_DISABLED ??= 'true';

@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import {
   Component,
   computed,
@@ -54,7 +55,7 @@ const DEFAULT_STATUSES: GraphStatusFilter[] = GRAPH_STATUS_FILTERS.filter(
  */
 @Component({
   selector: 'app-inventory-topology',
-  imports: [
+  imports: [TranslocoPipe, 
     FormsModule,
     ButtonModule,
     ChipModule,
@@ -75,10 +76,10 @@ const DEFAULT_STATUSES: GraphStatusFilter[] = GRAPH_STATUS_FILTERS.filter(
         optionValue="value"
         [ngModel]="shownTypes()"
         (ngModelChange)="setShownTypes($event)"
-        placeholder="Ningún tipo"
-        selectedItemsLabel="{0} tipos"
+        [placeholder]="'inventory.topology.ningun_tipo' | transloco"
+        [selectedItemsLabel]="'inventory.topology.n_tipos' | transloco"
         [maxSelectedLabels]="2"
-        ariaLabel="Tipos que se muestran"
+        [ariaLabel]="'inventory.topology.tipos_que_se_muestran' | transloco"
         appendTo="body"
         data-filter="types"
       />
@@ -88,20 +89,20 @@ const DEFAULT_STATUSES: GraphStatusFilter[] = GRAPH_STATUS_FILTERS.filter(
         optionValue="value"
         [ngModel]="statuses()"
         (ngModelChange)="statuses.set($event)"
-        placeholder="Ningún estado"
-        selectedItemsLabel="{0} estados"
+        [placeholder]="'inventory.topology.ningun_estado' | transloco"
+        [selectedItemsLabel]="'inventory.topology.n_estados' | transloco"
         [maxSelectedLabels]="1"
-        ariaLabel="Estados que se muestran"
+        [ariaLabel]="'inventory.topology.estados_que_se_muestran' | transloco"
         appendTo="body"
         data-filter="statuses"
       />
       <span class="switch">
         <p-toggleswitch inputId="critical" [ngModel]="highlightCritical()" (ngModelChange)="highlightCritical.set($event)" />
-        <label for="critical">Resaltar CVE críticos</label>
+        <label for="critical">{{ 'inventory.topology.resaltar_cve_criticos' | transloco }}</label>
       </span>
       <span class="spacer"></span>
       <p-button
-        label="Expandir un nivel"
+        [label]="'inventory.topology.expandir_un_nivel' | transloco"
         icon="bi bi-arrows-angle-expand"
         severity="secondary"
         size="small"
@@ -110,7 +111,7 @@ const DEFAULT_STATUSES: GraphStatusFilter[] = GRAPH_STATUS_FILTERS.filter(
         data-expand-all
       />
       <p-button
-        label="Contraer"
+        [label]="'inventory.topology.contraer' | transloco"
         icon="bi bi-arrows-angle-contract"
         severity="secondary"
         size="small"
@@ -121,7 +122,7 @@ const DEFAULT_STATUSES: GraphStatusFilter[] = GRAPH_STATUS_FILTERS.filter(
     </div>
 
     @if (rootName(); as name) {
-      <p-chip [label]="'Solo: ' + name" icon="bi bi-funnel" [removable]="true" (onRemove)="rootChange.emit(null)" styleClass="root-chip" data-root-chip />
+      <p-chip [label]="('inventory.topology.solo' | transloco) + name" icon="bi bi-funnel" [removable]="true" (onRemove)="rootChange.emit(null)" styleClass="root-chip" data-root-chip />
     }
 
     @switch (loaded().state) {
@@ -132,11 +133,11 @@ const DEFAULT_STATUSES: GraphStatusFilter[] = GRAPH_STATUS_FILTERS.filter(
         @if (graph(); as g) {
           @if (g.truncated) {
             <p-message severity="warn" size="small" styleClass="truncated" data-truncated>
-              Se muestran {{ maxNodes }} assets como mucho: contrae algún host o filtra por proyecto.
+              {{ 'inventory.topology.se_muestran_assets_como' | transloco: { maxNodes: maxNodes } }}
             </p-message>
           }
           @if (!g.nodes.length) {
-            <p class="muted">No hay assets que mostrar.</p>
+            <p class="muted">{{ 'inventory.topology.no_hay_assets_que' | transloco }}</p>
           }
         }
         <div class="stage">
@@ -164,8 +165,7 @@ const DEFAULT_STATUSES: GraphStatusFilter[] = GRAPH_STATUS_FILTERS.filter(
         @if (graph(); as g) {
           <app-graph-legend [graph]="g" />
           <p class="hint muted">
-            {{ visibleCount() }} de {{ g.nodes.length }} assets. Toca un host para ver lo que tiene dentro y expandirlo;
-            doble clic expande (o abre la ficha si no hay nada más que cargar).
+            {{ 'inventory.topology.de_assets_toca_un' | transloco: { visibleCount: visibleCount(), nodes: g.nodes.length } }}
           </p>
         }
       }
@@ -236,7 +236,7 @@ export class InventoryTopology {
           catchError((err: unknown) =>
             of<TopologyState>({
               state: 'error',
-              message: apiErrorMessage(err, 'No se pudo cargar la topología.'),
+              message: apiErrorMessage(err, translate('inventory.topology.no_se_pudo_cargar')),
             }),
           ),
           startWith<TopologyState>({ state: 'loading' }),
@@ -305,8 +305,8 @@ export class InventoryTopology {
   protected readonly ariaLabel = computed(() => {
     const g = this.graph();
     return g
-      ? `Topología del inventario: ${this.visibleCount()} assets agrupados por host.`
-      : 'Topología del inventario';
+      ? translate('inventory.topology.topologia_del_inventario_assets', { visibleCount: this.visibleCount() })
+      : translate('inventory.topology.topologia_del_inventario');
   });
 
   setShownTypes(shown: AssetType[]): void {

@@ -1,3 +1,4 @@
+import { translate } from '@jsverse/transloco';
 import type {
   AssetRelationType,
   AssetRuntimeState,
@@ -23,19 +24,43 @@ export type TagSeverity =
   | 'contrast';
 
 export const ASSET_TYPE_LABELS: Record<AssetType, string> = {
-  server: 'Servidor',
+  get server() {
+    return translate('shared.labels.servidor');
+  },
   vm: 'VM',
-  lxc: 'CT (LXC)',
-  container: 'Contenedor',
-  domain: 'Dominio',
-  dns_record: 'Registro DNS',
-  database: 'Base de datos',
-  image: 'Imagen',
-  volume: 'Volumen',
-  network: 'Red',
-  subscription: 'Suscripción',
-  certificate: 'Certificado',
-  dns_provider: 'Conector de dominios',
+  get lxc() {
+    return translate('shared.labels.ct_lxc');
+  },
+  get container() {
+    return translate('shared.labels.contenedor');
+  },
+  get domain() {
+    return translate('shared.labels.dominio');
+  },
+  get dns_record() {
+    return translate('shared.labels.registro_dns');
+  },
+  get database() {
+    return translate('shared.labels.base_de_datos');
+  },
+  get image() {
+    return translate('shared.labels.imagen');
+  },
+  get volume() {
+    return translate('shared.labels.volumen');
+  },
+  get network() {
+    return translate('shared.labels.red');
+  },
+  get subscription() {
+    return translate('shared.labels.suscripcion');
+  },
+  get certificate() {
+    return translate('shared.labels.certificado');
+  },
+  get dns_provider() {
+    return translate('shared.labels.conector_de_dominios');
+  },
 };
 
 /** Iconos de Bootstrap Icons (`bi bi-…`). */
@@ -56,10 +81,18 @@ export const ASSET_TYPE_ICONS: Record<AssetType, string> = {
 };
 
 export const ASSET_STATUS_LABELS: Record<AssetStatus, string> = {
-  pending_enrollment: 'Pendiente de alta',
-  active: 'Activo',
-  missing: 'Desaparecido',
-  retired: 'Retirado',
+  get pending_enrollment() {
+    return translate('shared.labels.pendiente_de_alta');
+  },
+  get active() {
+    return translate('shared.labels.activo');
+  },
+  get missing() {
+    return translate('shared.labels.desaparecido');
+  },
+  get retired() {
+    return translate('shared.labels.retirado');
+  },
 };
 
 export const ASSET_STATUS_SEVERITY: Record<AssetStatus, TagSeverity> = {
@@ -71,10 +104,18 @@ export const ASSET_STATUS_SEVERITY: Record<AssetStatus, TagSeverity> = {
 
 /** Estado de ejecución (Docker o Proxmox), distinto del estado de inventario. */
 export const RUNTIME_LABELS: Record<AssetRuntimeState, string> = {
-  running: 'En marcha',
-  stopped: 'Parado',
-  paused: 'Pausado',
-  other: 'Otro',
+  get running() {
+    return translate('shared.labels.en_marcha');
+  },
+  get stopped() {
+    return translate('shared.labels.parado');
+  },
+  get paused() {
+    return translate('shared.labels.pausado');
+  },
+  get other() {
+    return translate('shared.labels.otro');
+  },
 };
 
 export const RUNTIME_SEVERITY: Record<AssetRuntimeState, TagSeverity> = {
@@ -92,30 +133,70 @@ export const RUNTIME_ICONS: Record<AssetRuntimeState, string> = {
 };
 
 export const RELATION_LABELS: Record<AssetRelationType, string> = {
-  contains: 'contiene',
-  resolves_to: 'resuelve a',
-  depends_on: 'depende de',
-  instance_of: 'instancia de',
-  mounts: 'monta',
-  attached_to: 'conectado a',
-  stores: 'tiene la imagen',
-  secured_by: 'usa el certificado',
-  served_by: 'servido por',
-  routes_to: 'envía a',
+  get contains() {
+    return translate('shared.labels.contiene');
+  },
+  get resolves_to() {
+    return translate('shared.labels.resuelve_a');
+  },
+  get depends_on() {
+    return translate('shared.labels.depende_de');
+  },
+  get instance_of() {
+    return translate('shared.labels.instancia_de');
+  },
+  get mounts() {
+    return translate('shared.labels.monta');
+  },
+  get attached_to() {
+    return translate('shared.labels.conectado_a');
+  },
+  get stores() {
+    return translate('shared.labels.tiene_la_imagen');
+  },
+  get secured_by() {
+    return translate('shared.labels.usa_el_certificado');
+  },
+  get served_by() {
+    return translate('shared.labels.servido_por');
+  },
+  get routes_to() {
+    return translate('shared.labels.envia_a');
+  },
 };
 
 /** Relación leída desde el destino (`incoming`). */
 export const RELATION_INCOMING_LABELS: Record<AssetRelationType, string> = {
-  contains: 'contenido en',
-  resolves_to: 'apuntado por',
-  depends_on: 'requerido por',
-  instance_of: 'imagen de',
-  mounts: 'montado por',
-  attached_to: 'red de',
-  stores: 'está en',
-  secured_by: 'certificado de',
-  served_by: 'sirve',
-  routes_to: 'recibe de',
+  get contains() {
+    return translate('shared.labels.contenido_en');
+  },
+  get resolves_to() {
+    return translate('shared.labels.apuntado_por');
+  },
+  get depends_on() {
+    return translate('shared.labels.requerido_por');
+  },
+  get instance_of() {
+    return translate('shared.labels.imagen_de');
+  },
+  get mounts() {
+    return translate('shared.labels.montado_por');
+  },
+  get attached_to() {
+    return translate('shared.labels.red_de');
+  },
+  get stores() {
+    return translate('shared.labels.esta_en');
+  },
+  get secured_by() {
+    return translate('shared.labels.certificado_de');
+  },
+  get served_by() {
+    return translate('shared.labels.sirve');
+  },
+  get routes_to() {
+    return translate('shared.labels.recibe_de');
+  },
 };
 
 export const SEVERITY_ORDER: readonly Severity[] = [
@@ -135,29 +216,72 @@ export const SEVERITY_TAG: Record<Severity, TagSeverity> = {
 };
 
 export const JOB_LABELS: Record<JobName, string> = {
-  ping: 'Prueba (ping)',
-  'enrollment.verify': 'Verificación de alta',
-  'asset.collect': 'Recolección',
-  'asset.discover': 'Descubrimiento',
-  'image.scan': 'Escaneo de vulnerabilidades',
-  'host.scan': 'SBOM del sistema',
-  'sbom.reevaluate': 'Re-evaluación de SBOMs',
-  'vulnerability.lookup': 'Consulta de un CVE',
-  'inventory.reconcile': 'Reconciliación',
-  'domains.test': 'Prueba de conector',
-  'domains.sync': 'Sincronización de dominios',
-  'services.link': 'Caminos de los dominios',
-  'assets.bulk': 'Operación en lote',
-  'vulnerability.intel': 'Descarga de KEV y EPSS',
-  'findings.prioritize': 'Prioridad de las vulnerabilidades',
-  'metrics.sample': 'Muestra diaria de métricas',
-  'alert.deliver': 'Envío de una alerta',
-  'alert.test': 'Prueba de un canal de alertas',
+  get ping() {
+    return translate('shared.labels.prueba_ping');
+  },
+  get 'enrollment.verify'() {
+    return translate('shared.labels.verificacion_de_alta');
+  },
+  get 'connection.verify'() {
+    return translate('shared.labels.comprobacion_de_direccion');
+  },
+  get 'asset.collect'() {
+    return translate('shared.labels.recoleccion');
+  },
+  get 'asset.discover'() {
+    return translate('shared.labels.descubrimiento');
+  },
+  get 'image.scan'() {
+    return translate('shared.labels.escaneo_de_vulnerabilidades');
+  },
+  get 'host.scan'() {
+    return translate('shared.labels.sbom_del_sistema');
+  },
+  get 'sbom.reevaluate'() {
+    return translate('shared.labels.re_evaluacion_de_sboms');
+  },
+  get 'vulnerability.lookup'() {
+    return translate('shared.labels.consulta_de_un_cve');
+  },
+  get 'inventory.reconcile'() {
+    return translate('shared.labels.reconciliacion');
+  },
+  get 'domains.test'() {
+    return translate('shared.labels.prueba_de_conector');
+  },
+  get 'domains.sync'() {
+    return translate('shared.labels.sincronizacion_de_dominios');
+  },
+  get 'services.link'() {
+    return translate('shared.labels.caminos_de_los_dominios');
+  },
+  get 'assets.bulk'() {
+    return translate('shared.labels.operacion_en_lote');
+  },
+  get 'vulnerability.intel'() {
+    return translate('shared.labels.descarga_de_kev_y');
+  },
+  get 'findings.prioritize'() {
+    return translate('shared.labels.prioridad_de_las_vulnerabilidades');
+  },
+  get 'metrics.sample'() {
+    return translate('shared.labels.muestra_diaria_de_metricas');
+  },
+  get 'alert.deliver'() {
+    return translate('shared.labels.envio_de_una_alerta');
+  },
+  get 'alert.test'() {
+    return translate('shared.labels.prueba_de_un_canal');
+  },
+  get 'cve.watch'() {
+    return translate('shared.labels.vigilancia_de_cves_nuevos');
+  },
 };
 
 export const JOB_ICONS: Record<JobName, string> = {
   ping: 'bi-broadcast',
   'enrollment.verify': 'bi-key',
+  'connection.verify': 'bi-signpost-split',
   'asset.collect': 'bi-cloud-download',
   'asset.discover': 'bi-diagram-3',
   'image.scan': 'bi-shield-check',
@@ -174,13 +298,22 @@ export const JOB_ICONS: Record<JobName, string> = {
   'metrics.sample': 'bi-graph-up',
   'alert.deliver': 'bi-send',
   'alert.test': 'bi-send-check',
+  'cve.watch': 'bi-binoculars',
 };
 
 export const JOB_STATE_LABELS: Record<JobRunState, string> = {
-  queued: 'En cola',
-  active: 'En curso',
-  completed: 'Terminado',
-  failed: 'Fallido',
+  get queued() {
+    return translate('shared.labels.en_cola');
+  },
+  get active() {
+    return translate('shared.labels.en_curso');
+  },
+  get completed() {
+    return translate('shared.labels.terminado');
+  },
+  get failed() {
+    return translate('shared.labels.fallido');
+  },
 };
 
 export const JOB_STATE_SEVERITY: Record<JobRunState, TagSeverity> = {
@@ -192,11 +325,21 @@ export const JOB_STATE_SEVERITY: Record<JobRunState, TagSeverity> = {
 
 /** De dónde viene una ejecución (Actividad). */
 export const JOB_ORIGIN_LABELS: Record<JobRunOrigin, string> = {
-  bulk: 'En lote',
-  chain: 'Encadenada',
-  manual: 'Manual',
-  schedule: 'Programada',
-  enrollment: 'Alta',
+  get bulk() {
+    return translate('shared.labels.en_lote');
+  },
+  get chain() {
+    return translate('shared.labels.encadenada');
+  },
+  get manual() {
+    return translate('shared.labels.manual');
+  },
+  get schedule() {
+    return translate('shared.labels.programada');
+  },
+  get enrollment() {
+    return translate('shared.labels.alta');
+  },
 };
 
 export const JOB_ORIGIN_ICONS: Record<JobRunOrigin, string> = {
@@ -208,11 +351,21 @@ export const JOB_ORIGIN_ICONS: Record<JobRunOrigin, string> = {
 };
 
 export const JOB_ORIGIN_HINTS: Record<JobRunOrigin, string> = {
-  bulk: 'La lanzó una operación en lote',
-  chain: 'La encoló otra tarea (recolección → descubrimiento → escaneos, reconciliación → recolecciones)',
-  manual: 'Pedida desde la web o la API',
-  schedule: 'La lanzó la comprobación periódica del inventario',
-  enrollment: 'La lanzó el alta del servidor',
+  get bulk() {
+    return translate('shared.labels.la_lanzo_una_operacion');
+  },
+  get chain() {
+    return translate('shared.labels.la_encolo_otra_tarea');
+  },
+  get manual() {
+    return translate('shared.labels.pedida_desde_la_web');
+  },
+  get schedule() {
+    return translate('shared.labels.la_lanzo_la_comprobacion');
+  },
+  get enrollment() {
+    return translate('shared.labels.la_lanzo_el_alta');
+  },
 };
 
 /** «Recolectar · 12 assets» del resumen de un lote (sin omitidos, tareas ni quién lo lanzó). */
@@ -226,19 +379,19 @@ export function parentLabel(parent: JobRunParent): string {
   if (parent.name === 'assets.bulk')
     return bulkSummary(parent.message) ?? JOB_LABELS['assets.bulk'];
   const label = JOB_LABELS[parent.name] ?? parent.name;
-  return parent.assetName ? `${label} de ${parent.assetName}` : label;
+  return parent.assetName ? translate('shared.labels.de', { label, assetName: parent.assetName }) : label;
 }
 
 /** «850 ms», «12 s», «3 min 05 s», «1 h 02 min»; «—» sin duración. */
 export function formatDuration(ms: number | null | undefined): string {
   if (ms === null || ms === undefined || !Number.isFinite(ms) || ms < 0)
     return '—';
-  if (ms < 1000) return `${Math.round(ms)} ms`;
+  if (ms < 1000) return translate('shared.labels.ms', { round: Math.round(ms) });
   const s = Math.round(ms / 1000);
   if (s < 60) return `${s} s`;
   const m = Math.floor(s / 60);
-  if (m < 60) return `${m} min ${String(s % 60).padStart(2, '0')} s`;
-  return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`;
+  if (m < 60) return translate('shared.labels.min_s', { m, String: String(s % 60).padStart(2, '0') });
+  return translate('shared.labels.h_min', { floor: Math.floor(m / 60), String: String(m % 60).padStart(2, '0') });
 }
 
 /** Una ejecución sigue pendiente (en cola o en curso). */
@@ -249,15 +402,27 @@ export function isRunning(run: { state: JobRunState }): boolean {
 /** Qué ha dado cada salto del camino de un dominio (QoL-5b). */
 export const SERVICE_RESOLVER_LABELS: Record<ServiceResolverKind, string> = {
   dns: 'DNS',
-  tunnel: 'Túnel de Cloudflare',
-  nat: 'Reenvío NAT',
-  'docker-proxy': 'Puerto publicado (Docker)',
+  get tunnel() {
+    return translate('shared.labels.tunel_de_cloudflare');
+  },
+  get nat() {
+    return translate('shared.labels.reenvio_nat');
+  },
+  get 'docker-proxy'() {
+    return translate('shared.labels.puerto_publicado_docker');
+  },
   traefik: 'Traefik',
   caddy: 'Caddy',
   nginx: 'nginx',
-  npm: 'Nginx Proxy Manager',
-  listener: 'Proceso en escucha',
-  manual: 'Fijado a mano',
+  get npm() {
+    return translate('shared.labels.nginx_proxy_manager');
+  },
+  get listener() {
+    return translate('shared.labels.proceso_en_escucha');
+  },
+  get manual() {
+    return translate('shared.labels.fijado_a_mano');
+  },
 };
 
 export const SERVICE_RESOLVER_ICONS: Record<ServiceResolverKind, string> = {
@@ -275,27 +440,54 @@ export const SERVICE_RESOLVER_ICONS: Record<ServiceResolverKind, string> = {
 
 /** Por qué se corta el camino de un dominio. */
 export const SERVICE_CUT_TEXT: Record<ServiceCutReason, string> = {
-  no_target:
-    'El registro no apunta a nada del inventario y no hay ningún reenvío NAT declarado para su IP (Ajustes › Inventario).',
-  no_listener: 'No se ve nada escuchando en ese puerto (¿falta recoger el servidor o el puerto está cerrado?).',
-  no_route_for_host: 'El proxy no tiene ninguna ruta para este nombre.',
-  unknown_upstream: 'El proxy envía a un destino que no está en el inventario.',
-  proxy_unreadable:
-    'No se pudo leer la configuración del proxy. Con un sudoers anterior a la v5, vuelve a ejecutar el script de alta.',
-  tunnel_unknown:
-    'Apunta a un túnel de Cloudflare que no se ve: falta el permiso opcional «Account · Cloudflare Tunnel · Read» del conector o el túnel es de otra cuenta.',
-  tunnel_no_config:
-    'El túnel se gestiona localmente (config.yml): su configuración no está en la API de Cloudflare.',
-  no_cloudflared: 'No hay ningún cloudflared en el inventario que ejecute el túnel.',
-  max_hops: 'El camino tiene demasiados saltos.',
-  cycle: 'El camino vuelve sobre sí mismo (un proxy se envía a sí mismo).',
+  get no_target() {
+    return translate('shared.labels.el_registro_no_apunta');
+  },
+  get no_listener() {
+    return translate('shared.labels.no_se_ve_nada');
+  },
+  get no_route_for_host() {
+    return translate('shared.labels.el_proxy_no_tiene');
+  },
+  get unknown_upstream() {
+    return translate('shared.labels.el_proxy_envia_a');
+  },
+  get proxy_unreadable() {
+    return translate('shared.labels.no_se_pudo_leer');
+  },
+  get proxy_no_routes() {
+    return translate('shared.labels.llega_a_un_proxy');
+  },
+  get tunnel_unknown() {
+    return translate('shared.labels.apunta_a_un_tunel');
+  },
+  get tunnel_no_config() {
+    return translate('shared.labels.el_tunel_se_gestiona');
+  },
+  get no_cloudflared() {
+    return translate('shared.labels.no_hay_ningun_cloudflared');
+  },
+  get max_hops() {
+    return translate('shared.labels.el_camino_tiene_demasiados');
+  },
+  get cycle() {
+    return translate('shared.labels.el_camino_vuelve_sobre');
+  },
 };
 
 export const SERVICE_STATUS_LABELS: Record<ServicePathStatus, string> = {
-  complete: 'Completo',
-  partial: 'Cortado',
-  manual: 'Fijado a mano',
-  none: 'Sin destino',
+  get complete() {
+    return translate('shared.labels.completo');
+  },
+  get partial() {
+    return translate('shared.labels.cortado');
+  },
+  get manual() {
+    return translate('shared.labels.fijado_a_mano');
+  },
+  get none() {
+    return translate('shared.labels.sin_destino');
+  },
 };
 
 export const SERVICE_STATUS_SEVERITY: Record<ServicePathStatus, TagSeverity> = {

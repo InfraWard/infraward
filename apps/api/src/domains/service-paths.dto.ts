@@ -88,7 +88,7 @@ export class ServedDomainsDto implements ServedDomains {
 }
 
 export class ServicePinRequestDto implements ServicePinRequest {
-  @ApiProperty({ format: 'uuid', description: 'Servidor, VM, CT, contenedor o base de datos' })
+  @ApiProperty({ format: 'uuid', description: 'Server, VM, CT, container or database' })
   @IsUUID()
   targetAssetId: string;
 }
@@ -106,7 +106,7 @@ export class NatForwardDto implements NatForward {
 }
 
 export class NatForwardInputDto implements NatForwardInput {
-  @ApiProperty({ example: '203.0.113.7', description: 'IP pública (v4 o v6)' })
+  @ApiProperty({ example: '203.0.113.7', description: 'Public IP (v4 or v6)' })
   @Transform(trim)
   @IsIP()
   publicIp: string;
@@ -122,7 +122,7 @@ export class NatForwardInputDto implements NatForwardInput {
   @IsIn(['tcp', 'udp'])
   proto?: 'tcp' | 'udp';
 
-  @ApiProperty({ format: 'uuid', description: 'Servidor, VM, CT o contenedor que lo recibe' })
+  @ApiProperty({ format: 'uuid', description: 'Server, VM, CT or container receiving it' })
   @IsUUID()
   targetAssetId: string;
 

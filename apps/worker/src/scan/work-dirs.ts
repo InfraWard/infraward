@@ -97,6 +97,6 @@ export class WorkDirCleaner {
       if (name.startsWith(SSH_PREFIX) && (await stale(join(this.sshBase, name))))
         await remove(join(this.sshBase, name));
     if (removed)
-      this.logger.log(`${removed} directorios temporales huérfanos borrados`);
+      this.logger.log(`${removed} orphan temporary directories deleted`);
   }
 }

@@ -1,3 +1,4 @@
+import { apiError } from '../common/api-error.js';
 import {
   ConflictException,
   Injectable,
@@ -44,7 +45,7 @@ export class CollectionService {
     const asset = await this.find(assetId);
     if (!COLLECTABLE.has(asset.status))
       throw new ConflictException(
-        `El asset está en estado ${asset.status}: solo se recogen assets dados de alta o descubiertos`,
+        apiError('collect.not_collectable', 'The asset is in status {{status}}: only enrolled or discovered assets are collected', { status: asset.status }),
       );
     if (!hasSshAccess(asset)) await this.assertCollectableViaParent(asset);
     return this.jobs.enqueue(
@@ -59,15 +60,15 @@ export class CollectionService {
     const asset = await this.find(assetId);
     if (!asset.roles.some((role) => DISCOVERABLE.has(role)))
       throw new ConflictException(
-        `El asset no tiene ningún rol con descubridor (${DISCOVERABLE_ROLES.join(', ')})`,
+        apiError('discover.no_discoverer', 'The asset has no role with a discoverer ({{DISCOVERABLE_ROLESJoin}})', { DISCOVERABLE_ROLESJoin: DISCOVERABLE_ROLES.join(', ') }),
       );
     if (asset.status !== 'active')
-      throw new ConflictException('Solo se descubre desde un asset activo');
+      throw new ConflictException(apiError('discover.not_active', 'Discovery only runs from an active asset'));
     // Un servidor con su conexión y huella fijada, o un CT a través de su nodo.
     if (hasSshAccess(asset)) {
       if (!asset.hostKeyFingerprint)
         throw new ConflictException(
-          'Solo se descubre desde un servidor con conexión, clave y host key fijada (recógelo antes)',
+          apiError('discover.needs_connection', 'Discovery only runs from a server with a connection, key and pinned host key (collect it first)'),
         );
     } else {
       await this.assertCollectableViaParent(asset);
@@ -81,7 +82,7 @@ export class CollectionService {
 
   private async find(id: string): Promise<Asset> {
     const asset = await this.db.getRepository(Asset).findOneBy({ id });
-    if (!asset) throw new NotFoundException('Asset no encontrado');
+    if (!asset) throw new NotFoundException(apiError('asset.not_found', 'Asset not found'));
     return asset;
   }
 
@@ -104,7 +105,7 @@ export class CollectionService {
       );
     if (!parent || !discoverer)
       throw new ConflictException(
-        'El asset no tiene conexión SSH propia ni un padre desde el que recogerlo',
+        apiError('collect.no_route', 'The asset has no SSH connection of its own or a parent to collect it from'),
       );
     const route = discoverer.collectTarget(asset);
     if (!route.target) throw new ConflictException(route.reason);
@@ -114,7 +115,7 @@ export class CollectionService {
       !parent.hostKeyFingerprint
     )
       throw new ConflictException(
-        `El nodo ${parent.name} no está activo o no tiene conexión, clave y host key fijada`,
+        apiError('collect.parent_not_ready', 'The node {{parentName}} is not active or has no connection, key and pinned host key', { parentName: parent.name }),
       );
   }
 }

@@ -1,3 +1,5 @@
+import type { UiMessage } from './ui-message.js';
+import { uiText } from './i18n.js';
 // Mantenimiento del inventario (DESIGN §10): política de inventario, reconciliación periódica,
 // diffs entre snapshots y notificaciones.
 
@@ -14,6 +16,8 @@ export interface InventoryPolicyValues {
   scanEnabled: boolean;
   /** Escaneos automáticos (tras recoger y descubrir). Desactivado: solo bajo demanda. */
   scanPeriodic: boolean;
+  /** Avisos de accesos (issue #11): leer el log de autenticación y avisar. */
+  authAlerts: boolean;
 }
 
 export type InventoryPolicyField = keyof InventoryPolicyValues;
@@ -22,6 +26,7 @@ export const INVENTORY_POLICY_FIELDS = [
   'reconcileIntervalMinutes',
   'scanEnabled',
   'scanPeriodic',
+  'authAlerts',
 ] as const satisfies readonly InventoryPolicyField[];
 
 /** Valores de partida de la política global (la migración los siembra). */
@@ -29,6 +34,7 @@ export const DEFAULT_INVENTORY_POLICY: InventoryPolicyValues = {
   reconcileIntervalMinutes: 360,
   scanEnabled: true,
   scanPeriodic: true,
+  authAlerts: true,
 };
 
 /** Límites del intervalo (minutos): 0 = nunca; si no, entre 5 min y 30 días. */
@@ -201,7 +207,9 @@ export function scanExclusionMatch(
 
 /** Nombre en plural de un tipo excluible, para los motivos. */
 export const SCAN_EXCLUDABLE_TYPE_LABELS: Record<ScanExcludableType, string> = {
-  image: 'imágenes de contenedor',
+  get image() {
+    return uiText('inventory.imagenes_de_contenedor');
+  },
   server: 'servidores',
   lxc: 'CT',
 };
@@ -230,6 +238,8 @@ export interface InventoryPolicyRule {
   reconcileIntervalMinutes: number | null;
   scanEnabled: boolean | null;
   scanPeriodic: boolean | null;
+  /** null = no lo fija; en la global, null = activado (columna añadida después). */
+  authAlerts: boolean | null;
   /** Lo que excluye del escaneo (null = nada). */
   scanExclusions: ScanExclusions | null;
   createdAt: string;
@@ -241,6 +251,7 @@ export interface InventoryPolicyFields {
   reconcileIntervalMinutes?: number | null;
   scanEnabled?: boolean | null;
   scanPeriodic?: boolean | null;
+  authAlerts?: boolean | null;
   /** null o vacío = no excluye nada. */
   scanExclusions?: ScanExclusions | null;
 }
@@ -264,27 +275,42 @@ export const INVENTORY_POLICY_PRESETS: readonly {
 }[] = [
   {
     id: 'standard',
-    label: 'Estándar',
-    description: 'Hereda la política global, de sus etiquetas y de sus proyectos',
+    get label() {
+    return uiText('inventory.estandar');
+  },
+    get description() {
+    return uiText('inventory.hereda_la_politica_global');
+  },
     fields: {},
   },
   {
     id: 'inventory-only',
-    label: 'Solo inventario',
-    description: 'Se inventaría, pero nada se escanea',
+    get label() {
+    return uiText('inventory.solo_inventario');
+  },
+    get description() {
+    return uiText('inventory.se_inventaria_pero_nada');
+  },
     fields: { scanEnabled: false },
   },
   {
     id: 'no-images',
-    label: 'Sin imágenes',
-    description:
-      'Escanea el sistema, pero no las imágenes de sus contenedores',
+    get label() {
+    return uiText('inventory.sin_imagenes');
+  },
+    get description() {
+    return uiText('inventory.escanea_el_sistema_pero');
+  },
     fields: { scanExclusions: { types: ['image'] } },
   },
   {
     id: 'on-demand',
-    label: 'Escaneo bajo demanda',
-    description: 'Solo se escanea cuando se pide',
+    get label() {
+    return uiText('inventory.escaneo_bajo_demanda');
+  },
+    get description() {
+    return uiText('inventory.solo_se_escanea_cuando');
+  },
     fields: { scanPeriodic: false },
   },
 ];
@@ -394,6 +420,12 @@ export const NOTIFICATION_KINDS = [
   'vault_revealed',
   /** Caducó la aceptación del riesgo de findings de un asset: vuelven a abiertos. */
   'finding_acceptance_expired',
+  /** Un servidor que no responde tiene, según Proxmox o el DNS, otra IP (issue #9): solo se sugiere. */
+  'connection_suggested',
+  /** Un aviso de la distro (OSV) afecta a assets y Trivy aún no conoce el CVE (issue #5). */
+  'vulnerability_early_warning',
+  /** Accesos sospechosos en un servidor (ráfagas, root, red nueva, sudo, claves; issue #11). */
+  'auth_alert',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -411,7 +443,10 @@ export interface Notification {
   /** Asset principal (el padre de lo descubierto o la raíz que falló); null si se purgó. */
   assetId: string | null;
   assetName: string | null;
+  /** En inglés: el de los canales de alertas y el de respaldo. */
   message: string;
+  /** El mismo texto para escribirlo en el idioma de quien lo lee (null en las anteriores, issue #6). */
+  text: UiMessage | null;
   /** Hasta `NOTIFICATION_MAX_ITEMS` assets afectados. */
   items: NotificationItem[];
   /** Cuántos assets afectó en total (puede ser más que `items`). */
@@ -433,18 +468,17 @@ export interface NotificationUnreadCount {
   unread: number;
 }
 
-/** Motivo de no escanear un asset con `scanEnabled = false` (worker y API). */
-export const SCAN_DISABLED_REASON =
-  'Escaneo desactivado por la política de inventario';
-
-/** El motivo concreto: el genérico o, con una exclusión, cuál y de qué regla (QoL-6b). */
+/**
+ * Motivo de no escanear un asset con `scanEnabled = false` (worker, API y web): el genérico o, con
+ * una exclusión, cuál y de qué regla (QoL-6b).
+ */
 export function scanDisabledReason(
   policy: Partial<EffectiveInventoryPolicy> | null | undefined,
 ): string {
   const source = policy?.sources?.scanEnabled;
   return source?.kind === 'excluded'
-    ? `Excluido del escaneo por ${scanExclusionText(source)}`
-    : SCAN_DISABLED_REASON;
+    ? uiText('inventory.excluido_del_escaneo_por', { scanExclusionText: scanExclusionText(source) })
+    : uiText('inventory.escaneo_desactivado_por_la');
 }
 
 /** «la regla del proyecto Clientes (tipo: imágenes de contenedor)». */
@@ -452,26 +486,26 @@ export function scanExclusionText(source: ExcludedPolicySource): string {
   const { by, match } = source;
   const rule =
     by.kind === 'global'
-      ? 'la política global'
+      ? uiText('inventory.la_politica_global')
       : by.kind === 'tag'
-        ? `la regla de la etiqueta ${by.tag}`
+        ? uiText('inventory.la_regla_de_la', { tag: by.tag })
         : by.kind === 'project'
-          ? `la regla del proyecto ${by.projectName ?? by.projectId}`
+          ? uiText('inventory.la_regla_del_proyecto', { projectId: by.projectName ?? by.projectId })
           : by.kind === 'inherited'
-            ? `la regla de ${by.assetName ?? 'un antepasado'}`
+            ? uiText('inventory.la_regla_de', { antepasado: by.assetName ?? 'un antepasado' })
             : source.holderId
-              ? `la regla de ${source.holderName ?? 'quien la usa'}`
-              : 'su regla propia';
+              ? uiText('inventory.la_regla_de_2', { usa: source.holderName ?? 'quien la usa' })
+              : uiText('inventory.su_regla_propia');
   const via =
     source.holderId && by.kind !== 'own'
-      ? `, que alcanza a ${source.holderName ?? 'quien la usa'}`
+      ? uiText('inventory.que_alcanza_a', { usa: source.holderName ?? 'quien la usa' })
       : '';
   const what =
     match.kind === 'type'
       ? `tipo: ${SCAN_EXCLUDABLE_TYPE_LABELS[match.type]}`
       : match.kind === 'pattern'
         ? `nombre: ${match.pattern}`
-        : 'excluido por asset';
+        : uiText('inventory.excluido_por_asset');
   return `${rule}${via} (${what})`;
 }
 

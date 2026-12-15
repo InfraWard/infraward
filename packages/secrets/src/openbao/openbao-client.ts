@@ -68,10 +68,10 @@ export class OpenBaoHttp {
         PROVIDER,
         options.context,
         name === 'TimeoutError' || name === 'AbortError'
-          ? `sin respuesta en ${this.config.timeoutMs} ms`
+          ? `no response in ${this.config.timeoutMs} ms`
           : isRedirect(e)
-            ? 'respondió con una redirección (no se sigue)'
-            : 'no se pudo conectar',
+            ? 'responded with a redirect (not followed)'
+            : 'could not connect',
       );
     }
     let body: Record<string, unknown> | null = null;
@@ -124,7 +124,7 @@ export class OpenBaoTokenManager {
 
   async token(): Promise<string> {
     if (this.closed) {
-      throw new SecretProviderError(PROVIDER, undefined, 'proveedor cerrado');
+      throw new SecretProviderError(PROVIDER, undefined, 'provider closed');
     }
     if (this.#token !== undefined) return this.#token;
     return this.login();
@@ -181,7 +181,7 @@ export class OpenBaoTokenManager {
       throw new SecretProviderError(
         PROVIDER,
         undefined,
-        'respuesta de login AppRole inesperada',
+        'unexpected AppRole login response',
       );
     }
     if (this.closed) {
@@ -189,7 +189,7 @@ export class OpenBaoTokenManager {
       void this.http
         .request('POST', 'auth/token/revoke-self', { token: auth.token })
         .catch(() => undefined);
-      throw new SecretProviderError(PROVIDER, undefined, 'proveedor cerrado');
+      throw new SecretProviderError(PROVIDER, undefined, 'provider closed');
     }
     this.drop();
     this.#token = auth.token;
@@ -216,7 +216,7 @@ export class OpenBaoTokenManager {
       if (renewable) {
         const res = await this.http.request('POST', 'auth/token/renew-self', {
           token,
-          context: 'renovación del token',
+          context: 'token renewal',
         });
         const auth = res.status === 200 ? parseAuth(res.body) : undefined;
         if (this.#token !== token) return; // otro login lo sustituyó entretanto
@@ -233,7 +233,7 @@ export class OpenBaoTokenManager {
       // Sin token: el siguiente uso volverá a intentar el login.
       if (this.#token === token) this.drop();
       this.logger.warn(
-        `No se pudo renovar el token de OpenBao: ${(e as Error).message}`,
+        `Could not renew the OpenBao token: ${(e as Error).message}`,
       );
     }
   }

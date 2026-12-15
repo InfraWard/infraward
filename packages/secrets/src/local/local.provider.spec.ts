@@ -66,7 +66,7 @@ describe('LocalSecretProvider', () => {
     await provider.set('a', { v: 'x' });
     await expect(provider.get('a', 'otro')).rejects.toMatchObject({
       code: 'field_not_found',
-      message: 'El secreto local/a no tiene el campo otro',
+      message: 'Secret local/a has no field otro',
     });
     await expect(provider.get('a', 'constructor')).rejects.toMatchObject({
       code: 'field_not_found',
@@ -83,7 +83,7 @@ describe('LocalSecretProvider', () => {
       new LocalSecretProvider(store, other).get('a', 'v'),
     ).rejects.toMatchObject({
       code: 'key_mismatch',
-      message: `El secreto local/a se cifró con la clave ${key.id} y está cargada la ${other.id}`,
+      message: `Secret local/a was encrypted with key ${key.id} and key ${other.id} is loaded`,
     });
   });
 

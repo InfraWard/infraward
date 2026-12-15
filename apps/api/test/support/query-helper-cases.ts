@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import {
+  AUTH_LOG_SCRIPT,
   PODMAN_AS_USER_SCRIPT,
   PODMAN_USERS_SCRIPT,
   SSHD_AUTH_SCRIPT,
@@ -23,6 +24,7 @@ export const HELPER_BINARIES = [
   'plesk',
   'nginx',
   'sshd',
+  'journalctl',
 ];
 
 /** Los del unitario: sin root, `runuser` no puede cambiar de usuario y se finge. */
@@ -46,6 +48,22 @@ export function expectedCalls(
       : argv.slice(7);
   // podman-users (v8) solo lee /etc/infraward/podman-users y /proc: ningún binario falso.
   if (argv[0] === 'sh' && argv[2] === PODMAN_USERS_SCRIPT) return null;
+  // auth-log (v9): lo último que llama es `journalctl` desde la fecha (antes comprueba que hay
+  // journal con `journalctl -q -n 1`); sin ssh-keygen no lee claves.
+  if (argv[0] === 'sh' && argv[2] === AUTH_LOG_SCRIPT)
+    return [
+      'journalctl',
+      '-q',
+      '--no-pager',
+      '-o',
+      'short-iso',
+      '--since',
+      `@${argv[4]}`,
+      '_COMM=sshd',
+      '_COMM=sshd-session',
+      '_COMM=sudo',
+      '_COMM=su',
+    ];
   // sshd-auth (v7) llama a `sshd -T` para el usuario root.
   if (argv[0] === 'sh' && argv[2] === SSHD_AUTH_SCRIPT)
     return ['sshd', '-T', '-C', 'user=root,host=localhost,addr=127.0.0.1'];
@@ -162,6 +180,7 @@ export const SAMPLES: Record<PrivilegedQueryName, string[][]> = {
   'docker-nginx-routes': [[ID]],
   'process-packages': [[]],
   'sshd-auth': [[]],
+  'auth-log': [['1793700000'], ['0']],
   'podman-version': [[]],
   'podman-users': [[]],
   'podman-ps': [['root'], [PODMAN_UID]],
@@ -200,6 +219,11 @@ export const SAMPLES: Record<PrivilegedQueryName, string[][]> = {
 /** Intentos que el ayudante tiene que rechazar con 64 sin ejecutar ningún binario. */
 export const ATTACKS: [string, string[]][] = [
   ['sin consulta', []],
+  // auth-log (v9): solo un número de segundos.
+  ['auth-log sin fecha', ['auth-log']],
+  ['auth-log con texto', ['auth-log', 'yesterday']],
+  ['auth-log con opción', ['auth-log', '--since=@0']],
+  ['auth-log con dos fechas', ['auth-log', '1', '2']],
   ['consulta desconocida', ['bash']],
   ['consulta con ruta', ['/bin/sh']],
   ['consulta con espacios', ['docker-ps ; id']],

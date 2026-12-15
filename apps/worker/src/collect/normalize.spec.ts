@@ -181,8 +181,8 @@ describe('normalizeCollection', () => {
     ]);
     // dave no tiene contenedores en marcha: solo sale en la tarjeta, no como aviso.
     expect(warnings).toHaveLength(2);
-    expect(warnings.join('\n')).toMatch(/Podman rootless de bob: sin socket activo/);
-    expect(warnings.join('\n')).toMatch(/3 contenedores de Podman rootless de carol sin inventariar/);
+    expect(warnings.join('\n')).toMatch(/Rootless Podman of bob: no active socket/);
+    expect(warnings.join('\n')).toMatch(/3 rootless Podman containers of carol not in the inventory/);
     expect(warnings.join('\n')).not.toMatch(/alice/);
   });
 
@@ -209,11 +209,11 @@ describe('normalizeCollection', () => {
     expect(facts.ports).toEqual([]);
     expect(facts.infraward.sudoersVersion).toBeNull();
     expect(facts.infraward.warnings).toEqual([
-      "sudo denegado para 'pveversion': alta manual o sudoers desactualizado",
-      "sudo denegado para 'docker': alta manual o sudoers desactualizado",
-      "sudo denegado para 'ss': alta manual o sudoers desactualizado",
-      'docker está instalado pero el demonio no responde',
-      'sin sudoers de InfraWard (alta manual): la recolección es parcial',
+      "sudo denied for 'pveversion': manual enrollment or outdated sudoers",
+      "sudo denied for 'docker': manual enrollment or outdated sudoers",
+      "sudo denied for 'ss': manual enrollment or outdated sudoers",
+      'docker is installed but the daemon does not respond',
+      'no InfraWard sudoers (manual enrollment): the collection is partial',
     ]);
     expect(detectRoles(facts)).toEqual(['proxmox-node']);
   });
@@ -227,9 +227,10 @@ describe('normalizeCollection', () => {
     expect(facts.infraward).toMatchObject({
       sudoersOutdated: false,
       sudoersNotes: [
-        expect.stringContaining('requiere sudoers v5'),
-        expect.stringContaining('requiere sudoers v6'),
-        expect.stringContaining('requiere sudoers v7'),
+        expect.stringContaining('requires sudoers v5'),
+        expect.stringContaining('requires sudoers v6'),
+        expect.stringContaining('requires sudoers v7'),
+        expect.stringContaining('requires sudoers v9'),
       ],
       warnings: [],
     });
@@ -249,7 +250,7 @@ describe('normalizeCollection', () => {
     ];
     const facts = normalizeCollection({ ...raw, sudoersVersion: '7\n' }, NOW);
     checkSudoers(facts, []);
-    expect(facts.infraward.sudoersNotes).toEqual([]);
+    expect(facts.infraward.sudoersNotes).toEqual([expect.stringContaining('requires sudoers v9')]);
     expect(facts.infraward.warnings).toEqual([]);
     expect(facts.proxy).toEqual({
       source: 'nginx',
@@ -304,8 +305,9 @@ describe('normalizeCollection', () => {
     expect(facts.processes).toBeNull();
     expect(facts.infraward.warnings).toEqual([]);
     expect(facts.infraward.sudoersNotes).toEqual([
-      expect.stringContaining('requiere sudoers v6'),
-      expect.stringContaining('requiere sudoers v7'),
+      expect.stringContaining('requires sudoers v6'),
+      expect.stringContaining('requires sudoers v7'),
+      expect.stringContaining('requires sudoers v9'),
     ]);
   });
 
@@ -329,7 +331,7 @@ describe('normalizeCollection', () => {
       kbdInteractiveAuthentication: false,
     });
     expect(facts.infraward.warnings).toEqual([]);
-    expect(facts.infraward.sudoersNotes).toEqual([]);
+    expect(facts.infraward.sudoersNotes).toEqual([expect.stringContaining('requires sudoers v9')]);
   });
 
   it('sshd denegado (sudoers v6) o sin sshd: null, sin recolección parcial y con la nota', () => {
@@ -343,7 +345,8 @@ describe('normalizeCollection', () => {
     expect(facts.sshd).toBeNull();
     expect(facts.infraward.warnings).toEqual([]);
     expect(facts.infraward.sudoersNotes).toEqual([
-      expect.stringContaining('requiere sudoers v7'),
+      expect.stringContaining('requires sudoers v7'),
+      expect.stringContaining('requires sudoers v9'),
     ]);
     raw.sudo[raw.sudo.length - 1] = { item: { key: 'sshd' }, rc: 3, stdout: '', stderr: '' };
     expect(normalizeCollection({ ...raw, sudoersVersion: '7\n' }, NOW).sshd).toBeNull();
@@ -371,7 +374,7 @@ describe('normalizeCollection', () => {
       checkSudoers(facts, []);
       expect(facts.infraward.sudoersOutdated).toBe(true);
       expect(facts.infraward.warnings).toEqual([
-        `sudoers desactualizado (v${v}, hace falta v4): genera un comando de actualización`,
+        `outdated sudoers (v${v}, v4 is required): generate an update command`,
       ]);
     }
   });
@@ -413,9 +416,9 @@ describe('normalizeCollection', () => {
     expect(facts.services).toEqual([]);
     expect(facts.infraward.warnings).toEqual([
       expect.stringMatching(
-        /^no se pudo obtener la lista de paquetes: Could not detect/,
+        /^could not get the package list: Could not detect/,
       ),
-      'no se pudo obtener la lista de servicios (¿sin systemd?)',
+      'could not get the service list (no systemd?)',
     ]);
   });
 
@@ -676,7 +679,7 @@ describe('puertos sin ss', () => {
     );
     expect(facts.ports).toHaveLength(4);
     expect(facts.infraward.warnings).toContain(
-      "sin 'ss': puertos leídos con netstat",
+      "no 'ss': ports read with netstat",
     );
   });
 
@@ -692,7 +695,7 @@ describe('puertos sin ss', () => {
       25, 68, 8080, 9997, 9998, 9999,
     ]);
     expect(facts.infraward.warnings).toContain(
-      "sin 'ss' ni 'netstat': puertos leídos de /proc/net, sin proceso",
+      "neither 'ss' nor 'netstat': ports read from /proc/net, without process",
     );
   });
 
@@ -700,7 +703,7 @@ describe('puertos sin ss', () => {
     const facts = normalizeCollection(withoutSs({}), NOW);
     expect(facts.ports).toEqual([]);
     expect(facts.infraward.warnings).toContain(
-      "sin 'ss' ni 'netstat': no se pueden listar los puertos en escucha",
+      "neither 'ss' nor 'netstat': listening ports cannot be listed",
     );
   });
 });
@@ -712,6 +715,28 @@ describe('parseDmidecodeSystem', () => {
         'Base Board Information\n\tManufacturer: X\nSystem Information\n\tManufacturer: Y\n\tSerial Number: Not Specified\n',
       ),
     ).toEqual({ Manufacturer: 'Y' });
+  });
+
+  it('el valor empieza en el primer carácter que no es espacio; una línea con `\\r` final no cuenta', () => {
+    expect(
+      parseDmidecodeSystem(
+        [
+          'System Information',
+          '\tProduct Name:   Foo Bar  ',
+          '\tUUID:\t1234',
+          '\tVersion:',
+          '\tSKU Number:    ',
+          '\tFamily: X\r',
+          'sin tabulador: Z',
+        ].join('\n'),
+      ),
+    ).toEqual({ 'Product Name': 'Foo Bar', UUID: '1234' });
+  });
+
+  it('lineal con muchos espacios tras los dos puntos', () => {
+    const start = performance.now();
+    parseDmidecodeSystem(`System Information\n\tA:${' '.repeat(50_000)}x\ry`);
+    expect(performance.now() - start).toBeLessThan(200);
   });
 });
 

@@ -1,4 +1,11 @@
-import { dnsWarningSql, scanEnabledSql } from '@infraward/domain';
+import {
+  assetSearchIps,
+  dnsWarningSql,
+  interfaceIpv4s,
+  runtimeState,
+  scanEnabledSql,
+  staticIpv4,
+} from '@infraward/domain';
 import {
   sshCaOutdated,
   sshdRiskLevel,
@@ -144,24 +151,8 @@ export function sshCaTrust(value: unknown): SshCaTrust | null {
   };
 }
 
-/** Estado de Docker (`running`, `exited`, `created`…) o de Proxmox (`running`, `stopped`…). */
-export function runtimeState(state: string): AssetRuntimeState {
-  switch (state.toLowerCase()) {
-    case 'running':
-      return 'running';
-    case 'paused':
-    case 'suspended':
-      return 'paused';
-    // `created`: el contenedor existe pero nunca arrancó (o se recreó sin arrancar).
-    case 'stopped':
-    case 'exited':
-    case 'created':
-    case 'dead':
-      return 'stopped';
-    default:
-      return 'other';
-  }
-}
+/** Estado de Docker o de Proxmox (vive en `@infraward/domain`: también lo usa el worker). */
+export { runtimeState };
 
 /**
  * Cómo se llega al asset: puertos publicados de un contenedor, host de conexión de un servidor
@@ -191,19 +182,7 @@ export function treeAddress(row: TreeExtrasRow): string | null {
  * las de las interfaces reales de Proxmox y la fija de `net0`.
  */
 export function treeIps(row: TreeExtrasRow): string[] {
-  if (row.type === 'image') return [];
-  const host = str(row.connection_host);
-  const ips = [
-    host && isIp(host) ? host : null,
-    str(row.default_ipv4),
-    ...interfaceIpv4s(row.proxmox_interfaces),
-    staticIpv4(row.proxmox_net0),
-  ];
-  return [...new Set(ips.filter((ip): ip is string => !!ip))];
-}
-
-function isIp(host: string): boolean {
-  return /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || /^[0-9a-f:]+$/i.test(host);
+  return assetSearchIps(row);
 }
 
 /** `8080→80/tcp, 53/udp`: IPv4 e IPv6 del mismo puerto salen una vez; los solo expuestos, sin host. */
@@ -227,36 +206,9 @@ function dockerPorts(value: unknown): string | null {
   return list.length ? list.join(', ') : null;
 }
 
-const VIRTUAL_IFACE =
-  /^(lo|docker\d*|br-|veth|virbr|cni|flannel|cali|tailscale|wg)/;
-
 /** Primera IPv4 de una interfaz real del CT (sin loopback, puentes de Docker ni veth). */
 function interfaceIpv4(value: unknown): string | null {
   return interfaceIpv4s(value)[0] ?? null;
-}
-
-/** Las IPv4 de las interfaces reales del CT, en orden. */
-function interfaceIpv4s(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  const found: string[] = [];
-  for (const iface of value) {
-    if (!isObject(iface) || VIRTUAL_IFACE.test(str(iface['name']) ?? ''))
-      continue;
-    const ips = Array.isArray(iface['ipv4']) ? iface['ipv4'] : [];
-    for (const ip of ips) {
-      const addr = str(ip)?.split('/')[0];
-      if (addr && !addr.startsWith('127.')) found.push(addr);
-    }
-  }
-  return found;
-}
-
-/** IP fija de `net0` (`…,ip=192.168.1.5/24,…`); `dhcp` no dice nada. */
-function staticIpv4(value: unknown): string | null {
-  const match = /(?:^|,)ip=(\d{1,3}(?:\.\d{1,3}){3})(?:\/\d+)?(?:,|$)/.exec(
-    str(value) ?? '',
-  );
-  return match?.[1] ?? null;
 }
 
 function isoDate(value: unknown): string | null {

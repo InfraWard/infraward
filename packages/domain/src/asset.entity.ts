@@ -9,6 +9,7 @@ import {
   type AssetFacts,
   type AssetStatus,
   type AssetType,
+  type ConnectionSuggestion,
   type EffectiveInventoryPolicy,
   type SshAuthMode,
 } from '@infraward/shared-types';
@@ -102,6 +103,24 @@ export class Asset {
   /** Cómo se conecta el worker (host, puerto, usuario). No contiene secretos. */
   @Column({ type: 'jsonb', nullable: true })
   connection: AssetConnection | null;
+
+  /** Dirección anterior, si se cambió a mano (issue #9); la historia completa está en la auditoría. */
+  @Column({ name: 'previous_connection', type: 'jsonb', nullable: true })
+  previousConnection: AssetConnection | null;
+
+  /**
+   * Dirección nueva sugerida cuando el servidor deja de responder (CT/VM de Proxmox o registro
+   * DNS con su nombre que apuntan a otra IP). Solo se enseña: nunca se aplica sola.
+   */
+  @Column({ name: 'connection_suggestion', type: 'jsonb', nullable: true })
+  connectionSuggestion: ConnectionSuggestion | null;
+
+  /**
+   * Hasta dónde se leyó su log de autenticación (issue #11): la siguiente recolección pide lo
+   * posterior. null = nunca (la primera lectura solo aprende, no avisa).
+   */
+  @Column({ name: 'auth_log_cursor', type: 'timestamptz', nullable: true })
+  authLogCursor: Date | null;
 
   /** Solo referencias `secret://…` (DESIGN §6), nunca valores. */
   @Column({ type: 'jsonb', default: () => "'{}'" })

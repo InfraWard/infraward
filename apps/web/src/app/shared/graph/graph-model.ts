@@ -1,3 +1,5 @@
+import { plural } from '../../core/i18n/i18n';
+import { translate } from '@jsverse/transloco';
 import type {
   AssetGraph,
   AssetType,
@@ -35,11 +37,21 @@ export const GRAPH_STATUS_FILTERS = [
 export type GraphStatusFilter = (typeof GRAPH_STATUS_FILTERS)[number];
 
 export const GRAPH_STATUS_LABELS: Record<GraphStatusFilter, string> = {
-  active: 'En marcha / activo',
-  stopped: 'Parado',
-  missing: 'Desaparecido',
-  pending_enrollment: 'Pendiente de alta',
-  retired: 'Retirado',
+  get active() {
+    return translate('shared.graphModel.en_marcha_activo');
+  },
+  get stopped() {
+    return translate('shared.graphModel.parado');
+  },
+  get missing() {
+    return translate('shared.graphModel.desaparecido');
+  },
+  get pending_enrollment() {
+    return translate('shared.graphModel.pendiente_de_alta');
+  },
+  get retired() {
+    return translate('shared.graphModel.retirado');
+  },
 };
 
 export function statusFilterOf(node: GraphNode): GraphStatusFilter {
@@ -62,34 +74,33 @@ export function hiddenTotal(node: GraphNode): number {
   return Object.values(node.hidden).reduce((a, b) => a + (b ?? 0), 0);
 }
 
-const PLURALS: Partial<Record<AssetType, [string, string]>> = {
-  container: ['contenedor', 'contenedores'],
-  volume: ['volumen', 'volúmenes'],
-  network: ['red', 'redes'],
-  image: ['imagen', 'imágenes'],
-  lxc: ['CT', 'CT'],
-  vm: ['VM', 'VM'],
-  domain: ['dominio', 'dominios'],
-  dns_record: ['registro DNS', 'registros DNS'],
-  database: ['base de datos', 'bases de datos'],
-  certificate: ['certificado', 'certificados'],
-  subscription: ['suscripción', 'suscripciones'],
-};
+/** Tipos con su plural en `shared.graphModel.types.<tipo>.one|other`. */
+const PLURALS = new Set<AssetType>([
+  'container',
+  'volume',
+  'network',
+  'image',
+  'lxc',
+  'vm',
+  'domain',
+  'dns_record',
+  'database',
+  'certificate',
+  'subscription',
+]);
 
 /** «3 contenedores · 1 volumen · 1 red» (lo que hay sin cargar), con los críticos. */
 export function hiddenSummary(node: GraphNode): string {
   const parts = Object.entries(node.hidden)
     .filter(([, n]) => n)
     .map(([type, n]) => {
-      const [one, many] = PLURALS[type as AssetType] ?? [
-        ASSET_TYPE_LABELS[type as AssetType].toLowerCase(),
-        ASSET_TYPE_LABELS[type as AssetType].toLowerCase(),
-      ];
-      return `${n} ${n === 1 ? one : many}`;
+      if (PLURALS.has(type as AssetType))
+        return plural(`shared.graphModel.types.${type}`, n ?? 0);
+      return `${n} ${ASSET_TYPE_LABELS[type as AssetType].toLowerCase()}`;
     });
   if (node.hiddenCritical)
     parts.push(
-      `${node.hiddenCritical} ${node.hiddenCritical === 1 ? 'crítica' : 'críticas'}`,
+      plural('shared.graphModel.critical', node.hiddenCritical),
     );
   return parts.join(' · ');
 }
@@ -157,7 +168,7 @@ export function toElements(
         ? `${n.name}\n${summary}`
         : n.name
       : total
-        ? `${n.name}\n+${total} más`
+        ? translate('shared.graphModel.mas', { name: n.name, total })
         : n.name;
     return {
       group: 'nodes',

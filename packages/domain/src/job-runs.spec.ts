@@ -1,6 +1,6 @@
 import type { EntityManager } from 'typeorm';
 import { describe, expect, it, vi } from 'vitest';
-import { clip, jobAssetId } from './job-runs.js';
+import { clip, isNewJob, jobAssetId, recordQueuedJob } from './job-runs.js';
 
 function manager(rows: Record<string, unknown>[] = []) {
   const query = vi.fn(async () => rows);
@@ -42,5 +42,36 @@ describe('clip', () => {
     expect(clip('abc', 4)).toBe('abc');
     expect(clip('', 4)).toBeNull();
     expect(clip(undefined, 4)).toBeNull();
+  });
+});
+
+describe('recordQueuedJob', () => {
+  const job = (opts?: { jobId?: string }) => ({
+    id: 'j1',
+    name: 'asset.discover',
+    queueName: 'discovery',
+    data: { assetId: 'a1' },
+    timestamp: 1_700_000_000_000,
+    opts,
+  });
+
+  it('isNewJob: el id pedido es el devuelto (o no se pidió ninguno)', () => {
+    expect(isNewJob(job({ jobId: 'j1' }))).toBe(true);
+    expect(isNewJob(job())).toBe(true);
+    // Deduplicado: BullMQ devuelve el id del que ya estaba en cola.
+    expect(isNewJob(job({ jobId: 'otro' }))).toBe(false);
+  });
+
+  it('si el worker ya creó la fila, completa el job que lo encoló (solo si es nuevo)', async () => {
+    const { m, query } = manager();
+    await recordQueuedJob(m, job({ jobId: 'j1' }), 'padre');
+    const [sql, params] = query.mock.calls[0] as unknown as [string, unknown[]];
+    expect(sql).toContain('ON CONFLICT (id) DO UPDATE SET parent_job_id');
+    expect(sql).toContain('r.parent_job_id IS NULL');
+    expect(params).toEqual(['j1', 'asset.discover', 'discovery', 'a1', 'padre', 1_700_000_000_000, null, true]);
+
+    const dedup = manager();
+    await recordQueuedJob(dedup.m, job({ jobId: 'otro' }), 'padre');
+    expect((dedup.query.mock.calls[0] as unknown as [string, unknown[]])[1].at(-1)).toBe(false);
   });
 });

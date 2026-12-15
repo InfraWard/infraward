@@ -63,7 +63,7 @@ export class AssetRoutes {
     const discoverer = parent && this.discovererFor(parent, asset.type);
     if (!parent || !discoverer)
       throw new CollectionError(
-        'El asset no tiene conexión SSH propia ni un padre desde el que recogerlo',
+        'The asset has no SSH connection of its own nor a parent to collect it from',
       );
     const route = discoverer.collectTarget(asset);
     if (!route.target) throw new CollectionError(route.reason);
@@ -76,7 +76,7 @@ export class AssetRoutes {
       !parent.hostKeyFingerprint
     )
       throw new CollectionError(
-        `El nodo ${parent.name} no está activo o no tiene conexión, clave y host key fijada`,
+        `Node ${parent.name} is not active or lacks a connection, key and pinned host key`,
       );
     return {
       connection: parent.connection,

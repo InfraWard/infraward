@@ -110,7 +110,7 @@ describe('OpenBaoVaultStore contra OpenBao', () => {
     const error = await provider.get(PATH, 'password').catch((e: unknown) => e);
     expect(error).toBeInstanceOf(SecretError);
     expect(error).toMatchObject({ code: 'provider_error' });
-    expect((error as Error).message).toMatch(/permiso denegado/);
+    expect((error as Error).message).toMatch(/permission denied/);
     expect((error as Error).message).not.toContain(SECRET);
 
     const token = await appToken();

@@ -1,3 +1,5 @@
+import { plural } from '../../core/i18n/i18n';
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { DatePipe } from '@angular/common';
 import { Component, inject, signal, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -33,7 +35,7 @@ import { apiErrorMessage } from '../../shared/api-errors';
  */
 @Component({
   selector: 'app-connectors-settings',
-  imports: [
+  imports: [TranslocoPipe, 
     DatePipe,
     FormsModule,
     RouterLink,
@@ -49,19 +51,18 @@ import { apiErrorMessage } from '../../shared/api-errors';
     <p-card styleClass="block" data-block="connectors">
       <ng-template #title>
         <div class="title">
-          <span>Conectores de dominios</span>
-          <p-button label="Nuevo conector" icon="bi bi-plus-lg" size="small"
+          <span>{{ 'settings.connectorsSettings.conectores_de_dominios' | transloco }}</span>
+          <p-button [label]="'settings.connectorsSettings.nuevo_conector' | transloco" icon="bi bi-plus-lg" size="small"
             (onClick)="openCreate()" data-action="new-connector" />
         </div>
       </ng-template>
       <p class="text-muted intro">
-        Inventaría tus dominios y registros DNS (solo lectura) y los enlaza con los servidores a los
-        que apuntan. Se sincronizan con la reconciliación periódica (política de inventario).
+        {{ 'settings.connectorsSettings.inventaria_tus_dominios_y' | transloco }}
       </p>
       @if (error(); as message) {
         <p-message severity="error" icon="bi bi-exclamation-triangle">{{ message }}</p-message>
       } @else if (loading()) {
-        <p class="text-muted">Cargando…</p>
+        <p class="text-muted">{{ 'settings.connectorsSettings.cargando' | transloco }}</p>
       } @else {
         <ul class="connectors">
           @for (c of connectors(); track c.id) {
@@ -73,29 +74,29 @@ import { apiErrorMessage } from '../../shared/api-errors';
                 <p-tag [value]="info(c.kind).label" severity="secondary" data-provider-kind />
                 @if (c.verify; as v) {
                   @if (v.ok) {
-                    <p-tag value="Token válido" severity="success" icon="bi bi-check-circle" data-verify="ok" />
+                    <p-tag [value]="'settings.connectorsSettings.token_valido' | transloco" severity="success" icon="bi bi-check-circle" data-verify="ok" />
                   } @else {
-                    <p-tag value="Token no válido" severity="danger" icon="bi bi-x-circle" data-verify="error" />
+                    <p-tag [value]="'settings.connectorsSettings.token_no_valido' | transloco" severity="danger" icon="bi bi-x-circle" data-verify="error" />
                   }
                 } @else {
-                  <p-tag value="Sin probar" severity="warn" icon="bi bi-hourglass-split" />
+                  <p-tag [value]="'settings.connectorsSettings.sin_probar' | transloco" severity="warn" icon="bi bi-hourglass-split" />
                 }
               </div>
               <dl class="facts">
-                <div><dt>Dominios</dt><dd>{{ c.domains }}</dd></div>
-                <div><dt>Registros</dt><dd>{{ c.records }}</dd></div>
-                <div><dt>Token</dt><dd>
+                <div><dt>{{ 'settings.connectorsSettings.dominios' | transloco }}</dt><dd>{{ c.domains }}</dd></div>
+                <div><dt>{{ 'settings.connectorsSettings.registros' | transloco }}</dt><dd>{{ c.records }}</dd></div>
+                <div><dt>{{ 'settings.connectorsSettings.token' | transloco }}</dt><dd>
                   @if (c.hasToken) {
-                    guardado en <code>{{ c.secretProvider }}</code>
+                    {{ 'settings.connectorsSettings.guardado_en' | transloco }} <code>{{ c.secretProvider }}</code>
                   } @else {
                     —
                   }
                 </dd></div>
-                <div><dt>Última sincronización</dt><dd>
+                <div><dt>{{ 'settings.connectorsSettings.ultima_sincronizacion' | transloco }}</dt><dd>
                   @if (c.lastSync; as s) {
-                    {{ s.at | date: 'short' }}@if (!s.complete) { <span class="warn"> (parcial)</span> }
+                    {{ s.at | date: 'short' }}@if (!s.complete) { <span class="warn"> {{ 'settings.connectorsSettings.parcial' | transloco }}</span> }
                   } @else {
-                    nunca
+                    {{ 'settings.connectorsSettings.nunca' | transloco }}
                   }
                 </dd></div>
               </dl>
@@ -110,32 +111,32 @@ import { apiErrorMessage } from '../../shared/api-errors';
                 }
               }
               <div class="actions">
-                <p-button label="Probar" icon="bi bi-plug" size="small" severity="secondary"
+                <p-button [label]="'settings.connectorsSettings.probar' | transloco" icon="bi bi-plug" size="small" severity="secondary"
                   [loading]="busy() === c.id + ':test'" (onClick)="test(c)" data-action="test" />
                 @if (auth.can('assets.operate')) {
-                  <p-button label="Sincronizar" icon="bi bi-arrow-repeat" size="small" severity="secondary"
+                  <p-button [label]="'settings.connectorsSettings.sincronizar' | transloco" icon="bi bi-arrow-repeat" size="small" severity="secondary"
                     [disabled]="!c.verify?.ok" [loading]="busy() === c.id + ':sync'" (onClick)="sync(c)"
                     data-action="sync" />
                 }
-                <p-button label="Reemplazar token" icon="bi bi-key" size="small" severity="secondary" [text]="true"
+                <p-button [label]="'settings.connectorsSettings.reemplazar_token' | transloco" icon="bi bi-key" size="small" severity="secondary" [text]="true"
                   (onClick)="openReplace(c)" data-action="replace-token" />
-                <p-button label="Dar de baja" icon="bi bi-trash" size="small" severity="danger" [text]="true"
+                <p-button [label]="'settings.connectorsSettings.dar_de_baja' | transloco" icon="bi bi-trash" size="small" severity="danger" [text]="true"
                   (onClick)="remove(c)" data-action="delete-connector" />
               </div>
             </li>
           } @empty {
-            <li class="text-muted empty">Aún no hay conectores.</li>
+            <li class="text-muted empty">{{ 'settings.connectorsSettings.aun_no_hay_conectores' | transloco }}</li>
           }
         </ul>
       }
     </p-card>
 
-    <p-dialog [header]="replacing() ? 'Reemplazar el token de ' + replacing()!.name : 'Nuevo conector de dominios'"
+    <p-dialog [header]="replacing() ? ('settings.connectorsSettings.reemplazar_el_token_de' | transloco) + replacing()!.name : ('settings.connectorsSettings.nuevo_conector_de_dominios' | transloco)"
       [visible]="formOpen()" (visibleChange)="formOpen.set($event)" [modal]="true"
       [style]="{ width: 'min(34rem, 95vw)' }" data-dialog="connector">
       <form class="form" (ngSubmit)="save()">
         @if (!replacing()) {
-          <span class="label" id="connector-kind">Proveedor</span>
+          <span class="label" id="connector-kind">{{ 'settings.connectorsSettings.proveedor' | transloco }}</span>
           <div class="kinds" role="radiogroup" aria-labelledby="connector-kind">
             @for (p of providers; track p.kind) {
               <button type="button" class="kind" role="radio" [attr.aria-checked]="draft.kind === p.kind"
@@ -145,21 +146,19 @@ import { apiErrorMessage } from '../../shared/api-errors';
               </button>
             }
           </div>
-          <label for="connector-name">Nombre</label>
+          <label for="connector-name">{{ 'settings.connectorsSettings.nombre' | transloco }}</label>
           <input pInputText id="connector-name" name="name" autocomplete="off" maxlength="100"
-            [(ngModel)]="draft.name" [placeholder]="selected().label + ' · producción'" />
+            [(ngModel)]="draft.name" [placeholder]="selected().label + ('settings.connectorsSettings.produccion' | transloco)" />
         }
         <label for="connector-token">{{ selected().credentialLabel }}</label>
         <input pInputText id="connector-token" name="token" type="password" autocomplete="off"
           spellcheck="false" [maxlength]="maxToken" [(ngModel)]="draft.token" data-field="token" />
         <small class="text-muted" data-token-help>
-          Créalo en {{ selected().label }} ({{ selected().credentialWhere }}) de <strong>solo lectura</strong>, con
+          {{ 'settings.connectorsSettings.crealo_en_de' | transloco: { label: selected().label, credentialWhere: selected().credentialWhere } }} <strong>{{ 'settings.connectorsSettings.solo_lectura' | transloco }}</strong>{{ 'settings.connectorsSettings.con' | transloco }}
           @for (perm of selected().permissions; track perm; let last = $last) {
             <code>{{ perm }}</code>{{ last ? '' : ' y ' }}
           }
-          sobre lo que quieras inventariar
-          (<a [href]="selected().docsUrl" target="_blank" rel="noopener noreferrer">cómo</a>).
-          Se guarda en el proveedor de secretos y no se vuelve a mostrar. Para otra cuenta, añade otro conector.
+          {{ 'settings.connectorsSettings.sobre_lo_que_quieras' | transloco }}<a [href]="selected().docsUrl" target="_blank" rel="noopener noreferrer">{{ 'settings.connectorsSettings.como' | transloco }}</a>{{ 'settings.connectorsSettings.se_guarda_en_el' | transloco }}
         </small>
         @if (formError(); as message) {
           <p-message severity="error" icon="bi bi-exclamation-triangle">{{ message }}</p-message>
@@ -167,8 +166,8 @@ import { apiErrorMessage } from '../../shared/api-errors';
         <button type="submit" hidden></button>
       </form>
       <ng-template #footer>
-        <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="formOpen.set(false)" />
-        <p-button [label]="replacing() ? 'Guardar y probar' : 'Crear y probar'" icon="bi bi-check-lg"
+        <p-button [label]="'settings.connectorsSettings.cancelar' | transloco" severity="secondary" [text]="true" (onClick)="formOpen.set(false)" />
+        <p-button [label]="replacing() ? ('settings.connectorsSettings.guardar_y_probar' | transloco) : ('settings.connectorsSettings.crear_y_probar' | transloco)" icon="bi bi-check-lg"
           [loading]="busy() === 'form'" (onClick)="save()" data-action="save-connector" />
       </ng-template>
     </p-dialog>
@@ -314,7 +313,7 @@ export class ConnectorsSettings implements OnInit {
       },
       error: (err: unknown) => {
         this.loading.set(false);
-        this.error.set(apiErrorMessage(err, 'No se pudieron cargar los conectores.'));
+        this.error.set(apiErrorMessage(err, translate('settings.connectorsSettings.no_se_pudieron_cargar')));
       },
     });
   }
@@ -338,9 +337,9 @@ export class ConnectorsSettings implements OnInit {
     const name = this.draft.name.trim();
     const token = this.draft.token.trim();
     const replacing = this.replacing();
-    if (!replacing && !name) return this.formError.set('Escribe un nombre.');
+    if (!replacing && !name) return this.formError.set(translate('settings.connectorsSettings.escribe_un_nombre'));
     if (token.length < CONNECTOR_TOKEN_MIN_LENGTH)
-      return this.formError.set('Pega el token completo.');
+      return this.formError.set(translate('settings.connectorsSettings.pega_el_token_completo'));
     // El token sale del formulario en cuanto se envía.
     this.draft.token = '';
     const request = replacing
@@ -362,8 +361,8 @@ export class ConnectorsSettings implements OnInit {
     this.run(`${c.id}:sync`, this.api.syncConnector(c.id), () =>
       this.messages.add({
         severity: 'info',
-        summary: 'Sincronización en cola',
-        detail: `${c.name}: sigue su progreso en la Actividad.`,
+        summary: translate('settings.connectorsSettings.sincronizacion_en_cola'),
+        detail: translate('settings.connectorsSettings.sigue_su_progreso_en', { name: c.name }),
         life: 4000,
       }),
     );
@@ -371,17 +370,17 @@ export class ConnectorsSettings implements OnInit {
 
   protected remove(c: Connector): void {
     this.confirm.confirm({
-      header: 'Dar de baja el conector',
-      message: `${c.name}, sus ${c.domains} dominios y sus ${c.records} registros pasarán a retirados (se conserva el historial) y el token se borrará del proveedor de secretos. ¿Seguir?`,
-      acceptLabel: 'Dar de baja',
-      rejectLabel: 'Cancelar',
+      header: translate('settings.connectorsSettings.dar_de_baja_el'),
+      message: translate('settings.connectorsSettings.sus_dominios_y_sus', { name: c.name, domains: c.domains, records: c.records }),
+      acceptLabel: translate('settings.connectorsSettings.dar_de_baja'),
+      rejectLabel: translate('settings.connectorsSettings.cancelar'),
       acceptButtonProps: { severity: 'danger' },
       rejectButtonProps: { severity: 'secondary', text: true },
       accept: () =>
         this.run(`${c.id}:delete`, this.api.deleteConnector(c.id), () =>
           this.messages.add({
             severity: 'success',
-            summary: 'Conector dado de baja',
+            summary: translate('settings.connectorsSettings.conector_dado_de_baja'),
             detail: `${c.name}: token borrado`,
             life: 4000,
           }),
@@ -397,21 +396,21 @@ export class ConnectorsSettings implements OnInit {
     if (!verify)
       this.messages.add({
         severity: 'warn',
-        summary: 'Sin respuesta del worker',
-        detail: `${name}: no se pudo probar el token ahora; vuelve a intentarlo.`,
+        summary: translate('settings.connectorsSettings.sin_respuesta_del_worker'),
+        detail: translate('settings.connectorsSettings.testLater', { name }),
         life: 6000,
       });
     else if (verify.ok)
       this.messages.add({
         severity: 'success',
-        summary: 'Token válido',
-        detail: `${name}: ${verify.zones} ${verify.zones === 1 ? 'zona' : 'zonas'}${created ? '; primera sincronización en cola' : ''}.`,
+        summary: translate('settings.connectorsSettings.token_valido'),
+        detail: translate(created ? 'settings.connectorsSettings.zonesQueued' : 'settings.connectorsSettings.zones', { name, zones: plural('settings.connectorsSettings.zoneCount', verify.zones) }),
         life: 5000,
       });
     else
       this.messages.add({
         severity: 'error',
-        summary: 'Token no válido',
+        summary: translate('settings.connectorsSettings.token_no_valido'),
         detail: `${name}: ${verify.error}`,
         life: 8000,
       });
@@ -432,9 +431,9 @@ export class ConnectorsSettings implements OnInit {
       },
       error: (err: unknown) => {
         this.busy.set(null);
-        const message = apiErrorMessage(err, 'No se pudo completar la acción.');
+        const message = apiErrorMessage(err, translate('settings.connectorsSettings.no_se_pudo_completar'));
         if (onError) onError(message);
-        else this.messages.add({ severity: 'error', summary: 'Error', detail: message, life: 6000 });
+        else this.messages.add({ severity: 'error', summary: translate('settings.connectorsSettings.error'), detail: message, life: 6000 });
       },
     });
   }

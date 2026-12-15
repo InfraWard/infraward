@@ -1,3 +1,5 @@
+import { activeLocale } from '../../core/i18n/i18n';
+import { translate } from '@jsverse/transloco';
 import {
   DEFAULT_EXPIRY_WARNING_DAYS,
   expiryLevel,
@@ -78,6 +80,7 @@ export function toRow(
   const gone = node.status === 'missing' || node.status === 'retired';
   const present = SEVERITY_ORDER.filter((s) => node.openFindings[s] > 0);
   const total = present.reduce((n, s) => n + node.openFindings[s], 0);
+  const bySeverity = present.map((s) => `${node.openFindings[s]} ${s}`).join(' · ');
   return {
     id: node.id,
     name: node.name,
@@ -96,9 +99,7 @@ export function toRow(
     worst: present[0] ?? null,
     fixableCritical: node.fixableFindings.CRITICAL,
     fixableHigh: node.fixableFindings.HIGH,
-    findingsSummary: total
-      ? `${total} abiertas: ${present.map((s) => `${node.openFindings[s]} ${s}`).join(' · ')}`
-      : '',
+    findingsSummary: total ? translate('inventory.treeNodes.abiertas_por_severidad', { total, bySeverity }) : '',
     kernelNotRunning: node.kernelNotRunningFindings ?? 0,
     scanDisabled: node.scanDisabled ?? false,
   };
@@ -118,7 +119,7 @@ export function fixableLabel(row: InventoryRow): string | null {
  * Trivy cuelga de los antiguos los CVE ya corregidos en el que corre.
  */
 export function kernelNotRunningLabel(n: number): string {
-  return `Sin contar ${n.toLocaleString('es-ES')} ${n === 1 ? 'hallazgo' : 'hallazgos'} de kernels instalados que no están en ejecución (ni sus cabeceras o herramientas).`;
+  return translate('inventory.treeNodes.sin_contar_de_kernels', { toLocaleString: n.toLocaleString(activeLocale()), hallazgos: n === 1 ? translate('inventory.treeNodes.hallazgo') : translate('inventory.treeNodes.hallazgos') });
 }
 
 /** Claves de todos los nodos con hijos (para «Expandir todo»). */
@@ -140,24 +141,44 @@ export {
 } from '@infraward/shared-types';
 
 const ATTENTION_LABELS: Record<Attention, string> = {
-  sudoers: 'Sudoers desactualizado',
-  partial: 'Recolección parcial',
-  duplicate: 'Duplicados',
-  clone: 'machine-id clonado',
-  'cert-expiring': 'Certificados que caducan',
-  'domain-expiring': 'Dominios que caducan',
-  'dns-dangling': 'Registros DNS colgantes',
-  'dns-unknown': 'Registros DNS a IPs desconocidas',
-  'ssh-ca': 'CA SSH desactualizada',
-  'ssh-password': 'SSH con root o contraseña',
+  get sudoers() {
+    return translate('inventory.treeNodes.sudoers_desactualizado');
+  },
+  get partial() {
+    return translate('inventory.treeNodes.recoleccion_parcial');
+  },
+  get duplicate() {
+    return translate('inventory.treeNodes.duplicados');
+  },
+  get clone() {
+    return translate('inventory.treeNodes.machine_id_clonado');
+  },
+  get 'cert-expiring'() {
+    return translate('inventory.treeNodes.certificados_que_caducan');
+  },
+  get 'domain-expiring'() {
+    return translate('inventory.treeNodes.dominios_que_caducan');
+  },
+  get 'dns-dangling'() {
+    return translate('inventory.treeNodes.registros_dns_colgantes');
+  },
+  get 'dns-unknown'() {
+    return translate('inventory.treeNodes.registros_dns_a_ips');
+  },
+  get 'ssh-ca'() {
+    return translate('inventory.treeNodes.ca_ssh_desactualizada');
+  },
+  get 'ssh-password'() {
+    return translate('inventory.treeNodes.ssh_con_root_o');
+  },
 };
 
 /** «Proyecto: Homelab · Tipo: Servidor · Pendiente de alta» para el chip del filtro. */
 export function quickFilterLabel(f: QuickFilter, projectName?: string): string {
   return [
-    f.project ? `Proyecto: ${projectName ?? '…'}` : '',
-    f.type ? `Tipo: ${ASSET_TYPE_LABELS[f.type]}` : '',
-    f.status ? `Estado: ${ASSET_STATUS_LABELS[f.status]}` : '',
+    f.project ? translate('inventory.treeNodes.proyecto', { projectName: projectName ?? '…' }) : '',
+    f.type ? translate('inventory.treeNodes.tipo', { type: ASSET_TYPE_LABELS[f.type] }) : '',
+    f.status ? translate('inventory.treeNodes.estado', { status: ASSET_STATUS_LABELS[f.status] }) : '',
     f.attention ? ATTENTION_LABELS[f.attention] : '',
   ]
     .filter(Boolean)
@@ -191,13 +212,13 @@ export function certificateExpiryLabel(
   const days = Math.floor(Math.abs(diff) / 86_400_000);
   if (diff >= 0)
     return days === 0
-      ? 'caduca hoy'
+      ? translate('inventory.treeNodes.caduca_hoy')
       : days === 1
-        ? 'caduca mañana'
-        : `caduca en ${days} días`;
+        ? translate('inventory.treeNodes.caduca_manana')
+        : translate('inventory.treeNodes.caduca_en_dias', { days });
   return days === 0
-    ? 'caducó hoy'
+    ? translate('inventory.treeNodes.caduco_hoy')
     : days === 1
-      ? 'caducó ayer'
-      : `caducó hace ${days} días`;
+      ? translate('inventory.treeNodes.caduco_ayer')
+      : translate('inventory.treeNodes.caduco_hace_dias', { days });
 }

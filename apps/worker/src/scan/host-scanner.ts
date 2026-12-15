@@ -70,19 +70,19 @@ export class HostScanner {
   ): Promise<HostScanJobResult> {
     const { assetId, force = false } = job.data;
     const asset = await this.db.getRepository(Asset).findOneBy({ id: assetId });
-    if (!asset) throw new ScanError('El asset no existe');
+    if (!asset) throw new ScanError('The asset does not exist');
     if (
       !HOST_TYPES.has(asset.type) ||
       (asset.type === 'server' && !asset.connection)
     )
       throw new ScanError(
-        'Solo se genera el SBOM de servidores con conexión y de CT',
+        'SBOMs are only generated for servers with a connection and for CTs',
       );
 
     let dir: string | undefined;
     try {
       if (asset.status !== 'active')
-        throw new SkipScan(`El asset está en estado ${asset.status}`);
+        throw new SkipScan(`The asset is in state ${asset.status}`);
       if (!policyValues(asset.effectivePolicy).scanEnabled)
         throw new SkipScan(scanDisabledReason(asset.effectivePolicy));
       let route: AssetRoute;
@@ -94,9 +94,9 @@ export class HostScanner {
       }
       const pinned = route.pinned;
       if (!pinned)
-        throw new SkipScan('Sin host key fijada: recógelo antes de escanearlo');
+        throw new SkipScan('No pinned host key: collect it before scanning it');
 
-      await reportProgress(job, 5, 'Preparando la base de datos de Trivy');
+      await reportProgress(job, 5, 'Preparing the Trivy database');
       const dbUpdatedAt = await this.trivy.ensureDb();
       // Prioridad baja frente al límite por host (un CT cuenta contra su nodo).
       await this.slots?.acquire(route.host.id, route.host.name, 'scan');
@@ -109,8 +109,8 @@ export class HostScanner {
         job,
         15,
         route.via
-          ? `Copiando las BDs de paquetes del CT ${route.via.vmid} desde el nodo`
-          : 'Copiando las BDs de paquetes',
+          ? `Copying the package databases of CT ${route.via.vmid} from the node`
+          : 'Copying the package databases',
       );
       const { connection: target, via } = route;
       const scanned = await this.ssh.scanHostKeys(target.host, target.port);
@@ -135,13 +135,13 @@ export class HostScanner {
         this.timeoutMs / 1000,
       );
 
-      await reportProgress(job, 45, 'Generando el SBOM con Trivy (rootfs)');
+      await reportProgress(job, 45, 'Generating the SBOM with Trivy (rootfs)');
       const raw = await this.trivy.sbom({ rootfs }, dir, this.left(deadline));
       if (raw === 'timeout') throw this.timeout();
       const parsed = parseCycloneDx(raw);
       if (!parsed.os && parsed.packages.length === 0)
         throw new SkipScan(
-          `Trivy no reconoció el sistema ni ningún paquete (${copy.files.join(', ')})`,
+          `Trivy recognized neither the system nor any package (${copy.files.join(', ')})`,
         );
 
       const existing = await findSbom(this.db, assetId);
@@ -156,7 +156,7 @@ export class HostScanner {
         await reportProgress(
           job,
           100,
-          'Sin cambios: mismos paquetes y misma base de datos de Trivy',
+          'No changes: same packages and same Trivy database',
         );
         return this.result(assetId, 'scanned', null, {
           unchanged,
@@ -174,7 +174,7 @@ export class HostScanner {
       const sbomFile = join(dir, 'sbom.json');
       await writeFile(sbomFile, json, { mode: 0o600 });
 
-      await reportProgress(job, 70, 'Evaluando el SBOM');
+      await reportProgress(job, 70, 'Evaluating the SBOM');
       const scan = await this.trivy.evaluate(
         sbomFile,
         dir,
@@ -182,7 +182,7 @@ export class HostScanner {
       );
       if (scan === 'timeout') throw this.timeout();
 
-      await reportProgress(job, 90, 'Guardando el SBOM y los findings');
+      await reportProgress(job, 90, 'Saving the SBOM and the findings');
       const synced = await this.db.transaction(async (m) => {
         await assertFence(m);
         const stored =
@@ -197,15 +197,15 @@ export class HostScanner {
         );
       });
       const note = copy.unreadable.length
-        ? ` (sin permiso de lectura: ${copy.unreadable.join(', ')})`
+        ? ` (no read permission: ${copy.unreadable.join(', ')})`
         : '';
       this.logger.log(
-        `SBOM de ${assetId}: ${parsed.packages.length} paquetes, ${scan.vulnerabilities.length} vulnerabilidades, ${synced.created} findings nuevos, ${synced.fixed} corregidos${note}`,
+        `SBOM of ${assetId}: ${parsed.packages.length} packages, ${scan.vulnerabilities.length} vulnerabilities, ${synced.created} new findings, ${synced.fixed} fixed${note}`,
       );
       await reportProgress(
         job,
         100,
-        `SBOM con ${parsed.packages.length} paquetes y ${scan.vulnerabilities.length} vulnerabilidades${note}`,
+        `SBOM with ${parsed.packages.length} packages and ${scan.vulnerabilities.length} vulnerabilities${note}`,
       );
       return this.result(assetId, 'scanned', null, {
         unchanged,
@@ -216,8 +216,8 @@ export class HostScanner {
       });
     } catch (error) {
       if (!(error instanceof SkipScan) || isInterruption(error)) throw error;
-      this.logger.warn(`SBOM de ${assetId} no generado: ${error.message}`);
-      await reportProgress(job, 100, `No escaneado: ${error.message}`);
+      this.logger.warn(`SBOM of ${assetId} not generated: ${error.message}`);
+      await reportProgress(job, 100, `Not scanned: ${error.message}`);
       return this.result(assetId, 'skipped', error.message, {
         unchanged: false,
         cached: false,
@@ -238,7 +238,7 @@ export class HostScanner {
 
   private timeout(): SkipScan {
     return new SkipScan(
-      `Tiempo agotado tras ${this.timeoutMs / 1000} s (TRIVY_SCAN_TIMEOUT)`,
+      `Timed out after ${this.timeoutMs / 1000} s (TRIVY_SCAN_TIMEOUT)`,
     );
   }
 

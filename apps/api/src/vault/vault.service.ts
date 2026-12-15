@@ -1,3 +1,4 @@
+import { apiError } from '../common/api-error.js';
 import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
@@ -20,7 +21,9 @@ import {
 } from '@infraward/secrets';
 import {
   NOTIFICATION_MAX_ITEMS,
-  VAULT_ENTRY_KIND_LABELS,
+  renderUiMessage,
+  uiMessage,
+  VAULT_ENTRY_KIND_KEYS,
   VAULT_NOT_CONFIGURED,
   VAULT_REVEAL_SECONDS,
   vaultRotationState,
@@ -126,7 +129,8 @@ export class VaultService {
     }
     const q = query.q?.trim();
     if (q) {
-      params.push(`%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`);
+      const escaped = q.replace(/[\\%_]/g, (c) => `\\${c}`);
+      params.push(`%${escaped}%`);
       const p = `$${params.length}`;
       where.push(
         `(e.name ILIKE ${p} OR e.username ILIKE ${p} OR e.url ILIKE ${p}
@@ -390,9 +394,9 @@ export class VaultService {
   ): Promise<VaultEntryDto> {
     const store = this.requireStore();
     const entry = await this.entity(id);
-    if (!entry.secretRef) throw new NotFoundException('La entrada no tiene secreto');
+    if (!entry.secretRef) throw new NotFoundException(apiError('vault.no_secret', 'The entry has no secret'));
     if (version === entry.currentVersion) {
-      throw new BadRequestException('Esa ya es la versión actual');
+      throw new BadRequestException(apiError('vault.already_current', 'That is already the current version'));
     }
     const path = this.pathOf(entry, store);
     let restored: number;
@@ -401,7 +405,7 @@ export class VaultService {
       restored = await this.put(store, path, old.value);
     } catch (error) {
       if (error instanceof NotFoundException) {
-        throw new NotFoundException('El almacén ya no conserva esa versión');
+        throw new NotFoundException(apiError('vault.version_gone', 'The store no longer keeps that version'));
       }
       throw error;
     }
@@ -450,11 +454,11 @@ export class VaultService {
       });
     if (entry.deletedAt) {
       await fail('deleted');
-      throw new ConflictException('La entrada está en la papelera: recupérala para revelarla');
+      throw new ConflictException(apiError('vault.in_trash', 'The entry is in the trash: restore it to reveal it'));
     }
     if (!entry.secretRef) {
       await fail('no_secret');
-      throw new NotFoundException('La entrada no tiene secreto');
+      throw new NotFoundException(apiError('vault.no_secret', 'The entry has no secret'));
     }
     let secret: { value: string; version: number };
     try {
@@ -466,7 +470,7 @@ export class VaultService {
     // El motivo es texto libre: si alguien pega la credencial en él, no se guarda.
     let reason = body.reason?.trim() || null;
     if (reason && secret.value.length >= 4 && reason.includes(secret.value)) {
-      reason = '[omitido: contenía la credencial]';
+      reason = '[omitted: it contained the credential]';
     }
     const asset = entry.assetId
       ? await this.db.manager.findOne(Asset, {
@@ -492,15 +496,19 @@ export class VaultService {
       });
       if (settings.notifyOnReveal) {
         const who = user.name?.trim() || user.email;
-        const kind = VAULT_ENTRY_KIND_LABELS[entry.kind].toLowerCase();
+        const text = uiMessage('messages.vault_revealed', {
+          who,
+          entry: entry.name,
+          kind: uiMessage(VAULT_ENTRY_KIND_KEYS[entry.kind]),
+          of: assetName ? uiMessage('messages.of_asset', { asset: assetName }) : '',
+          reason: reason ? uiMessage('messages.reveal_reason', { reason }) : '',
+        });
         await m.insert(Notification, {
           kind: 'vault_revealed',
           assetId: asset?.id ?? null,
           assetName,
-          message:
-            `${who} reveló «${entry.name}» (${kind})` +
-            (assetName ? ` de ${assetName}` : '') +
-            (reason ? ` · motivo: ${reason}` : ''),
+          message: renderUiMessage(text),
+          text,
           items: asset
             ? [{ id: asset.id, name: assetName!, type: asset.type }].slice(
                 0,
@@ -535,7 +543,7 @@ export class VaultService {
           .map((k) => [k, `${before[k]} → ${next[k]}`]),
       );
       await this.audit.record(actor, 'vault.settings_changed', {
-        target: { type: 'settings', label: 'Caja fuerte' },
+        target: { type: 'settings', label: 'Vault' },
         details: changes,
         manager: m,
       });
@@ -592,7 +600,7 @@ export class VaultService {
         statusCode: 409,
         code: VAULT_NOT_CONFIGURED,
         message:
-          'La caja fuerte no está configurada (VAULT_PROVIDER): mira Ajustes › Caja fuerte',
+          'The vault is not configured (VAULT_PROVIDER): see Settings › Vault',
       });
     }
     return this.store;
@@ -608,14 +616,14 @@ export class VaultService {
       return await fn();
     } catch (error) {
       if (error instanceof SecretNotFoundError) {
-        throw new NotFoundException('El almacén no tiene ese secreto');
+        throw new NotFoundException(apiError('vault.secret_missing', 'The store does not have that secret'));
       }
       if (error instanceof SecretError) {
         this.logger.warn(`Caja fuerte: ${error.code}`);
         throw new ServiceUnavailableException({
           statusCode: 503,
           code: error.code,
-          message: 'El almacén de la caja fuerte no responde o rechazó la operación',
+          message: 'The vault store is not responding or rejected the operation',
         });
       }
       throw error;
@@ -629,7 +637,7 @@ export class VaultService {
       return vaultRefPath(entry.secretRef, store.provider);
     } catch {
       throw new ConflictException(
-        'El secreto de esta entrada está en otro almacén (cambió VAULT_PROVIDER)',
+        apiError('vault.other_store', 'This entry\'s secret is in another store (VAULT_PROVIDER changed)'),
       );
     }
   }
@@ -642,7 +650,7 @@ export class VaultService {
     const deleted = options.deleted ?? false;
     if (!entry || (deleted !== 'any' && Boolean(entry.deletedAt) !== deleted)) {
       throw new NotFoundException(
-        deleted === true ? 'Entrada no encontrada en la papelera' : 'Entrada no encontrada',
+        deleted === true ? 'Entry not found in the trash' : 'Entry not found',
       );
     }
     return entry;
@@ -650,7 +658,7 @@ export class VaultService {
 
   private async row(id: string): Promise<EntryRow> {
     const [row] = (await this.db.query(`${ENTRY_SELECT} WHERE e.id = $1`, [id])) as EntryRow[];
-    if (!row) throw new NotFoundException('Entrada no encontrada');
+    if (!row) throw new NotFoundException(apiError('vault.entry_not_found', 'Entry not found'));
     return row;
   }
 
@@ -659,7 +667,7 @@ export class VaultService {
       where: { id },
       select: { id: true, name: true },
     });
-    if (!asset) throw new BadRequestException('El asset no existe');
+    if (!asset) throw new BadRequestException(apiError('asset.not_found', 'Asset not found'));
     return { id: asset.id, name: asset.name };
   }
 

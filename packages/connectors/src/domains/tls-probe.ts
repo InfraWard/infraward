@@ -22,13 +22,13 @@ export type TlsProbeResult =
   | { ok: false; error: string };
 
 const ERRORS: Record<string, string> = {
-  ENOTFOUND: 'el nombre no resuelve',
-  EAI_AGAIN: 'no se pudo resolver el nombre',
-  ECONNREFUSED: 'conexión rechazada en el 443',
-  ECONNRESET: 'la conexión se cortó',
+  ENOTFOUND: 'the name does not resolve',
+  EAI_AGAIN: 'could not resolve the name',
+  ECONNREFUSED: 'connection refused on 443',
+  ECONNRESET: 'the connection was cut',
   EHOSTUNREACH: 'host inalcanzable',
   ENETUNREACH: 'red inalcanzable',
-  ETIMEDOUT: 'sin respuesta a tiempo',
+  ETIMEDOUT: 'no response in time',
 };
 
 /**
@@ -64,7 +64,7 @@ export function probeTls(
     socket.once('secureConnect', () => {
       const certificate = socket.getPeerX509Certificate();
       if (!certificate) {
-        finish({ ok: false, error: 'el servidor no presentó certificado' });
+        finish({ ok: false, error: 'the server presented no certificate' });
         return;
       }
       finish({
@@ -73,7 +73,7 @@ export function probeTls(
         authorized: socket.authorized,
         authorizationError: socket.authorized
           ? null
-          : String(socket.authorizationError ?? 'cadena no válida').slice(0, 200),
+          : String(socket.authorizationError ?? 'invalid chain').slice(0, 200),
         hostnameMatch: certificate.checkHost(name) !== undefined,
       });
     });
@@ -83,8 +83,8 @@ export function probeTls(
         error:
           (e.code && ERRORS[e.code]) ??
           (e.code?.startsWith('ERR_SSL') || /SSL|TLS/i.test(e.message)
-            ? 'fallo en el apretón de manos TLS'
-            : 'no se pudo conectar'),
+            ? 'TLS handshake failed'
+            : 'could not connect'),
       });
     });
   });

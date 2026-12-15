@@ -79,7 +79,7 @@ export class FindingListQueryDto
 
   @ApiPropertyOptional({
     enum: SEVERITIES,
-    description: 'Severidad mínima: esta y las más graves',
+    description: 'Minimum severity: this one and the more severe ones',
   })
   @IsOptional()
   @Transform(({ value }: { value: unknown }) =>
@@ -89,7 +89,7 @@ export class FindingListQueryDto
   minSeverity?: Severity;
 
   @ApiPropertyOptional({
-    description: 'true: solo los que tienen versión corregida (hay parche)',
+    description: 'true: only those with a fixed version (there is a patch)',
   })
   @IsOptional()
   @Transform(({ value }: { value: unknown }) =>
@@ -100,7 +100,7 @@ export class FindingListQueryDto
 
   @ApiPropertyOptional({
     description:
-      'true: sin los de imágenes sin uso (ningún contenedor activo las usa; prioridad baja)',
+      'true: without those of unused images (no active container uses them; low priority)',
   })
   @IsOptional()
   @Transform(({ value }: { value: unknown }) =>
@@ -112,7 +112,7 @@ export class FindingListQueryDto
   @ApiPropertyOptional({
     enum: ['public', 'any'],
     description:
-      'public: solo los de assets que sirven o dejan pasar un nombre público; any: expuestos de cualquier forma (puerto fuera de loopback, contenedor publicado o nombre público)',
+      'public: only those of assets that serve or pass through a public name; any: exposed in any way (port outside loopback, published container or public name)',
   })
   @IsOptional()
   @IsIn(['public', 'any'])
@@ -120,13 +120,13 @@ export class FindingListQueryDto
 
   @ApiPropertyOptional({
     enum: PRIORITY_BANDS,
-    description: 'Prioridad mínima: esta banda y las más altas',
+    description: 'Minimum priority: this band and the higher ones',
   })
   @IsOptional()
   @IsIn(PRIORITY_BANDS)
   minPriority?: PriorityBand;
 
-  @ApiPropertyOptional({ description: 'true: solo los CVE del catálogo KEV de CISA' })
+  @ApiPropertyOptional({ description: 'true: only CVEs in the CISA KEV catalog' })
   @IsOptional()
   @Transform(({ value }: { value: unknown }) =>
     value === 'true' ? true : value === 'false' ? false : value,
@@ -134,7 +134,7 @@ export class FindingListQueryDto
   @IsBoolean()
   kev?: boolean;
 
-  @ApiPropertyOptional({ minimum: 0, maximum: 1, description: 'EPSS mínimo (0–1)' })
+  @ApiPropertyOptional({ minimum: 0, maximum: 1, description: 'Minimum EPSS (0–1)' })
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
@@ -144,7 +144,7 @@ export class FindingListQueryDto
 
   @ApiPropertyOptional({
     description:
-      'true: también el ruido (kernel no en uso, sin corrección prevista), que por defecto sale de las listas globales. En /assets/:id/vulnerabilities el ruido sale salvo con includeNoise=false',
+      'true: also the noise (kernel not in use, no fix planned), which is left out of the global lists by default. In /assets/:id/vulnerabilities the noise is shown unless includeNoise=false',
   })
   @IsOptional()
   @Transform(({ value }: { value: unknown }) =>
@@ -155,7 +155,7 @@ export class FindingListQueryDto
 
   @ApiPropertyOptional({
     enum: HIDDEN_REASONS,
-    description: 'Solo lo que la vista principal oculta por este motivo',
+    description: 'Only what the main view hides for this reason',
   })
   @IsOptional()
   @IsIn(HIDDEN_REASONS)
@@ -163,7 +163,7 @@ export class FindingListQueryDto
 
   @ApiPropertyOptional({
     enum: ['priority', 'severity'],
-    description: 'Orden: por prioridad (por defecto) o por severidad',
+    description: 'Order: by priority (default) or by severity',
   })
   @IsOptional()
   @IsIn(['priority', 'severity'])
@@ -171,7 +171,7 @@ export class FindingListQueryDto
 
   @ApiPropertyOptional({
     description:
-      'true: también los de assets con el escaneo desactivado por su política (por defecto no salen en las listas globales)',
+      'true: also those of assets with scanning disabled by their policy (left out of the global lists by default)',
   })
   @IsOptional()
   @Transform(({ value }: { value: unknown }) =>
@@ -183,14 +183,14 @@ export class FindingListQueryDto
   @ApiPropertyOptional({
     format: 'uuid',
     description:
-      'Solo los de assets del proyecto (heredados incluidos; las imágenes, por quienes las usan)',
+      'Only those of assets of the project (inherited included; images, through those using them)',
   })
   @IsOptional()
   @IsUUID()
   projectId?: string;
 
   @ApiPropertyOptional({
-    description: 'CVE, GHSA… exacto (sin distinguir mayúsculas)',
+    description: 'Exact CVE, GHSA… (case-insensitive)',
     example: 'CVE-2024-6387',
   })
   @IsOptional()
@@ -199,8 +199,8 @@ export class FindingListQueryDto
 
   @ApiPropertyOptional({
     description:
-      'Búsqueda con la sintaxis de filtros: texto libre (CVE que empiece por él o paquete que lo contenga) y claves `cve:`, `paquete:`, `severidad:` y, sobre el asset afectado, `tag:`, `nombre:`, `tipo:`, `estado:`, `rol:`, `proyecto:` e `ip:`; lo que no se entiende se ignora',
-    example: 'krb5 tag:prod -estado:parado',
+      'Search with the filter syntax: free text (CVE starting with it or package containing it) and the keys `cve:`, `package:`, `severity:` and, on the affected asset, `tag:`, `name:`, `type:`, `status:`, `role:`, `project:` and `ip:`; what is not understood is ignored',
+    example: 'krb5 tag:prod -status:retired',
     maxLength: SEARCH_QUERY_INPUT_MAX,
   })
   @IsOptional()
@@ -210,7 +210,7 @@ export class FindingListQueryDto
 
   @ApiPropertyOptional({
     format: 'date-time',
-    description: 'Solo los abiertos desde esta fecha (aparecidos o reabiertos después)',
+    description: 'Only those open since this date (appeared or reopened later)',
   })
   @IsOptional()
   @IsISO8601({ strict: true })
@@ -220,7 +220,7 @@ export class FindingListQueryDto
 export class ScanQueryDto {
   @ApiPropertyOptional({
     description:
-      'Re-analizar aunque la imagen ya esté escaneada, o re-evaluar el SBOM de un servidor aunque no haya cambiado',
+      'Re-analyze even if the image is already scanned, or re-evaluate the SBOM of a server even if it has not changed',
     default: false,
   })
   @IsOptional()
@@ -238,7 +238,7 @@ export class FindingDto implements Finding {
   @ApiProperty({
     format: 'uuid',
     description:
-      'Asset en el que se detectó: la imagen (asset `image`) en los contenedores',
+      'Asset where it was detected: the image (`image` asset) for containers',
   })
   assetId: string;
 
@@ -281,13 +281,13 @@ export class FindingDto implements Finding {
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   fixedAt: string | null;
 
-  @ApiProperty({ type: Number, nullable: true, description: 'CVSS de Trivy (NVD primero)' })
+  @ApiProperty({ type: Number, nullable: true, description: 'Trivy CVSS (NVD first)' })
   cvss: number | null;
 
   @ApiProperty({
     type: PriorityInfoDto,
     nullable: true,
-    description: 'Prioridad con contexto (null hasta que el worker la calcula)',
+    description: 'Priority with context (null until the worker computes it)',
   })
   priority: PriorityInfoDto | null;
 
@@ -315,7 +315,7 @@ export class AffectedAssetDto implements AffectedAsset {
     type: String,
     format: 'uuid',
     nullable: true,
-    description: 'Padre `contains` (host Docker de un contenedor)',
+    description: '`contains` parent (Docker host of a container)',
   })
   parentId: string | null;
 }
@@ -326,14 +326,14 @@ export class FindingSearchResultDto
 {
   @ApiProperty({
     type: AffectedAssetDto,
-    description: 'Asset en el que se detectó (la imagen, en los contenedores)',
+    description: 'Asset where it was detected (the image, for containers)',
   })
   owner: AffectedAssetDto;
 
   @ApiProperty({
     type: [AffectedAssetDto],
     description:
-      'Assets afectados: el propio asset o, si es una imagen, los contenedores que la usan',
+      'Affected assets: the asset itself or, if it is an image, the containers using it',
   })
   affected: AffectedAssetDto[];
 }
@@ -360,7 +360,7 @@ export class ContainerImageSummaryDto implements ContainerImageSummary {
   @ApiProperty({
     type: String,
     nullable: true,
-    description: 'Motivo de `skipped` (no escaneada) o `failed`',
+    description: 'Reason for `skipped` (not scanned) or `failed`',
   })
   scanReason: string | null;
 
@@ -403,14 +403,14 @@ export class AssetFindingsPageDto
   @ApiProperty({
     type: ContainerImageSummaryDto,
     nullable: true,
-    description: 'Imagen (del contenedor o la propia) y estado de su escaneo',
+    description: 'Image (of the container or itself) and its scan status',
   })
   image: ContainerImageSummaryDto | null;
 
   @ApiProperty({
     type: SbomSummaryDto,
     nullable: true,
-    description: 'SBOM del que salen (el de la imagen, en un contenedor)',
+    description: 'SBOM they come from (the image one, for a container)',
   })
   sbom: SbomSummaryDto | null;
 }
@@ -450,7 +450,7 @@ export class VulnerabilityGroupDto implements VulnerabilityGroup {
 
   @ApiProperty({
     enum: SEVERITIES,
-    description: 'La más grave de sus findings',
+    description: 'The most severe of its findings',
   })
   severity: Severity;
 
@@ -460,7 +460,7 @@ export class VulnerabilityGroupDto implements VulnerabilityGroup {
   @ApiProperty({ type: String, nullable: true })
   primaryUrl: string | null;
 
-  @ApiProperty({ description: 'Algún paquete tiene versión corregida' })
+  @ApiProperty({ description: 'Some package has a fixed version' })
   fixable: boolean;
 
   @ApiProperty({ type: [VulnerablePackageDto] })
@@ -469,17 +469,17 @@ export class VulnerabilityGroupDto implements VulnerabilityGroup {
   @ApiProperty({
     type: PriorityInfoDto,
     nullable: true,
-    description: 'La de su finding más prioritario, con sus motivos',
+    description: 'That of its highest-priority finding, with its reasons',
   })
   priority: PriorityInfoDto | null;
 
   @ApiProperty({
     ...NOISE_REASON_PROPERTY,
-    description: 'Todos sus findings son ruido: el motivo',
+    description: 'All its findings are noise: the reason',
   })
   noiseReason: NoiseReason | null;
 
-  @ApiProperty({ description: 'En el catálogo KEV de CISA' })
+  @ApiProperty({ description: 'In the CISA KEV catalog' })
   kev: boolean;
 
   @ApiProperty({ type: Number, nullable: true, description: 'EPSS (0–1)' })
@@ -490,7 +490,7 @@ export class VulnerabilityGroupDto implements VulnerabilityGroup {
 }
 
 export class PublicExposureDto implements PublicExposure {
-  @ApiProperty({ description: 'Registros DNS públicos cuyo camino llega a él o pasa por él' })
+  @ApiProperty({ description: 'Public DNS records whose path reaches it or goes through it' })
   publicDomains: number;
 
   @ApiProperty({ type: String, nullable: true, example: 'app.example.com' })
@@ -501,20 +501,20 @@ export class AssetVulnerabilitiesPageDto implements AssetVulnerabilitiesPage {
   @ApiProperty({ type: [VulnerabilityGroupDto] })
   items: VulnerabilityGroupDto[];
 
-  @ApiProperty({ description: 'Número de vulnerabilidades distintas' })
+  @ApiProperty({ description: 'Number of distinct vulnerabilities' })
   total: number;
 
   @ApiProperty({
     type: ContainerImageSummaryDto,
     nullable: true,
-    description: 'Imagen (del contenedor o la propia) y estado de su escaneo',
+    description: 'Image (of the container or itself) and its scan status',
   })
   image: ContainerImageSummaryDto | null;
 
   @ApiProperty({
     type: SbomSummaryDto,
     nullable: true,
-    description: 'SBOM del que salen (el de la imagen, en un contenedor)',
+    description: 'SBOM they come from (the image one, for a container)',
   })
   sbom: SbomSummaryDto | null;
 
@@ -522,7 +522,7 @@ export class AssetVulnerabilitiesPageDto implements AssetVulnerabilitiesPage {
     type: PublicExposureDto,
     nullable: true,
     required: false,
-    description: 'El asset sirve o deja pasar nombres públicos',
+    description: 'The asset serves or passes through public names',
   })
   exposure?: PublicExposureDto | null;
 
@@ -530,7 +530,7 @@ export class AssetVulnerabilitiesPageDto implements AssetVulnerabilitiesPage {
     ...HIDDEN_PROPERTY,
     required: false,
     description:
-      'Con includeNoise=false: findings que quedan fuera por ruido (kernel no en uso, sin corrección prevista), por motivo',
+      'With includeNoise=false: findings left out as noise (kernel not in use, no fix planned), by reason',
   })
   hidden?: HiddenCountsDto | null;
 }
@@ -546,7 +546,7 @@ export class VulnerabilitySummaryDto implements VulnerabilitySummary {
 
   @ApiProperty({
     enum: SEVERITIES,
-    description: 'La más grave de sus findings',
+    description: 'The most severe of its findings',
   })
   severity: Severity;
 
@@ -556,26 +556,26 @@ export class VulnerabilitySummaryDto implements VulnerabilitySummary {
   @ApiProperty({ type: String, nullable: true })
   primaryUrl: string | null;
 
-  @ApiProperty({ description: 'Algún paquete tiene versión corregida' })
+  @ApiProperty({ description: 'Some package has a fixed version' })
   fixable: boolean;
 
-  @ApiProperty({ type: [String], description: 'Paquetes afectados' })
+  @ApiProperty({ type: [String], description: 'Affected packages' })
   packageNames: string[];
 
-  @ApiProperty({ description: 'Imágenes con el CVE' })
+  @ApiProperty({ description: 'Images with the CVE' })
   images: number;
 
   @ApiProperty({
-    description: 'Contenedores no retirados que usan esas imágenes',
+    description: 'Non-retired containers using those images',
   })
   containers: number;
 
-  @ApiProperty({ description: 'Otros assets con el CVE' })
+  @ApiProperty({ description: 'Other assets with the CVE' })
   otherAssets: number;
 
   @ApiProperty({
     description:
-      'De las imágenes, cuántas no usa ningún contenedor activo (sin uso)',
+      'Of the images, how many no active container uses (unused)',
   })
   unusedImages: number;
 
@@ -583,24 +583,24 @@ export class VulnerabilitySummaryDto implements VulnerabilitySummary {
     type: PublicExposureDto,
     nullable: true,
     description:
-      'Algún afectado sirve o deja pasar un nombre público (uno de los motivos de su prioridad)',
+      'Some affected asset serves or passes through a public name (one of the reasons for its priority)',
   })
   exposure: PublicExposureDto | null;
 
   @ApiProperty({
     type: PriorityInfoDto,
     nullable: true,
-    description: 'La de su finding más prioritario, con sus motivos',
+    description: 'That of its highest-priority finding, with its reasons',
   })
   priority: PriorityInfoDto | null;
 
-  @ApiProperty({ description: 'En el catálogo KEV de CISA' })
+  @ApiProperty({ description: 'In the CISA KEV catalog' })
   kev: boolean;
 
   @ApiProperty({ type: Number, nullable: true, description: 'EPSS (0–1)' })
   epss: number | null;
 
-  @ApiProperty({ type: Number, nullable: true, description: 'El mayor CVSS de sus findings' })
+  @ApiProperty({ type: Number, nullable: true, description: 'The highest CVSS of its findings' })
   cvss: number | null;
 }
 
@@ -608,7 +608,7 @@ export class VulnerabilitySummaryPageDto implements VulnerabilitiesPage {
   @ApiProperty({ type: [VulnerabilitySummaryDto] })
   items: VulnerabilitySummaryDto[];
 
-  @ApiProperty({ description: 'Número de vulnerabilidades distintas' })
+  @ApiProperty({ description: 'Number of distinct vulnerabilities' })
   total: number;
 
   @ApiProperty(HIDDEN_PROPERTY)

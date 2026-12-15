@@ -70,7 +70,7 @@ export class HostBusy extends JobInterrupted {
 /** Otra ejecución del mismo job (una réplica que lo retomó) ya escribió: esta no escribe nada. */
 export class SupersededError extends JobInterrupted {
   constructor() {
-    super('Otra ejecución de este job lo ha sustituido: no se guarda nada');
+    super('Another run of this job replaced it: nothing is saved');
   }
 }
 
@@ -79,8 +79,8 @@ export class JobAborted extends JobInterrupted {
   constructor(readonly reason: AbortReason) {
     super(
       reason === 'shutdown'
-        ? 'Abortado: la réplica se está parando'
-        : 'Abortado: el lock del job se perdió',
+        ? 'Aborted: the replica is stopping'
+        : 'Aborted: the job lock was lost',
     );
   }
 }

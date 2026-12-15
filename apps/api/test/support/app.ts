@@ -2,6 +2,8 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+import { QUEUE_NAMES, QUEUE_PREFIX } from '@infraward/shared-types';
+import { Queue } from 'bullmq';
 import { DataSource } from 'typeorm';
 import { inject } from 'vitest';
 import { base32Decode, hotp, totpStep } from '../../src/auth/mfa/totp.js';
@@ -108,6 +110,29 @@ export async function prepareEnv(
     LOGIN_ACCOUNT_THROTTLE_LIMIT: '1000',
     ...extra,
   });
+  await emptyQueues();
+}
+
+/**
+ * Vacía las colas de los e2e. Los ficheros comparten Redis y cada uno su propia BD: un job que
+ * otro fichero dejó en cola (pendiente, con reintento o programado) lo cogería el worker de
+ * este y trabajaría, y quedaría en `job_runs`, contra una BD que no es la suya.
+ */
+async function emptyQueues(): Promise<void> {
+  const redis = redisUrl();
+  const connection = {
+    host: redis.hostname,
+    port: Number(redis.port || 6379),
+    db: Number(redisDb()),
+  };
+  for (const name of Object.values(QUEUE_NAMES)) {
+    const queue = new Queue(name, { prefix: QUEUE_PREFIX, connection });
+    try {
+      await queue.obliterate({ force: true });
+    } finally {
+      await queue.close();
+    }
+  }
 }
 
 /** Crea la API con el entorno ya preparado (import dinámico: ConfigModule lee el entorno al cargar). */

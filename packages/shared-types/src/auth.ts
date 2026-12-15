@@ -15,6 +15,8 @@ export type UserRole = (typeof USER_ROLES)[number];
  * - `assets.write`: altas (con script o a mano), comandos de alta, pasos a CA, editar assets y
  *   darlos de baja (reversible) y comprobar referencias a secretos.
  * - `assets.purge`: purgar (borrado físico, no se puede deshacer).
+ * - `assets.host_key`: unir un duplicado cuya host key fijada no es la del original (servidor
+ *   reinstalado y dado de alta otra vez): el original adopta la que leyó el script. Solo admin.
  * - `assets.write` incluye también organizarlos: nombre visible, tags (y sus colores) y notas.
  * - `projects.write`: crear, cambiar y borrar proyectos y decidir qué assets entran.
  * - `policy.write`: la política de inventario (global, por etiqueta, por proyecto y por asset).
@@ -38,6 +40,7 @@ export const PERMISSIONS = [
   'assets.operate',
   'assets.write',
   'assets.purge',
+  'assets.host_key',
   'projects.write',
   'policy.write',
   'secrets.status',
@@ -97,6 +100,10 @@ export interface LoginRequest {
  * Cómo se creó la cuenta: `local` (alta en Ajustes o administrador inicial, con contraseña) u
  * `oidc` (alta automática al entrar con el proveedor OIDC; sin contraseña).
  */
+/** Idiomas de la interfaz (issue #6): inglés por defecto y español. */
+export const UI_LANGUAGES = ['en', 'es'] as const;
+export type UiLanguage = (typeof UI_LANGUAGES)[number];
+
 export const USER_ORIGINS = ['local', 'oidc'] as const;
 export type UserOrigin = (typeof USER_ORIGINS)[number];
 
@@ -113,6 +120,8 @@ export interface UserProfile {
   oidcLinked: boolean;
   /** Tiene la verificación en dos pasos (TOTP) activa. */
   mfaEnabled: boolean;
+  /** Idioma elegido (null = el del navegador). */
+  locale: UiLanguage | null;
   createdAt: string;
 }
 
@@ -147,7 +156,9 @@ export interface SessionInfo {
 }
 
 export interface UpdateProfileRequest {
-  name: string;
+  name?: string;
+  /** null = volver al del navegador. */
+  locale?: UiLanguage | null;
 }
 
 /** Cambio del email propio (POST /auth/email): pide la contraseña actual. */

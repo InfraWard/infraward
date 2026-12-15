@@ -1,3 +1,5 @@
+import { activeLocale } from '../../core/i18n/i18n';
+import { translate } from '@jsverse/transloco';
 import {
   DOMAIN_PROVIDERS,
   portExposure,
@@ -61,10 +63,10 @@ export function systemItems(facts: AssetFacts): SummaryItem[] {
   const items = new Items();
   if (isPresent(f.os)) {
     items.add(
-      'Sistema',
+      translate('assetDetail.factsSummary.sistema'),
       join(' ', [f.os.distribution, f.os.version]) || f.os.family,
     );
-    items.add('Kernel', join(' · ', [f.os.kernel, f.os.arch]));
+    items.add(translate('assetDetail.factsSummary.kernel'), join(' · ', [f.os.kernel, f.os.arch]));
   }
   if (isPresent(f.hardware)) {
     const hw = f.hardware;
@@ -72,14 +74,14 @@ export function systemItems(facts: AssetFacts): SummaryItem[] {
     items.add(
       'CPU',
       join(' · ', [
-        typeof cpus === 'number' ? `${cpus} vCPU` : null,
+        typeof cpus === 'number' ? translate('assetDetail.factsSummary.vcpu', { cpus }) : null,
         hw.processor,
       ]),
     );
     if (typeof hw.memoryMb === 'number')
-      items.add('Memoria', formatMb(hw.memoryMb));
-    items.add('Virtualización', hw.virtualization);
-    items.add('Fabricante', join(' · ', [hw.vendor, hw.product]));
+      items.add(translate('assetDetail.factsSummary.memoria'), formatMb(hw.memoryMb));
+    items.add(translate('assetDetail.factsSummary.virtualizacion'), hw.virtualization);
+    items.add(translate('assetDetail.factsSummary.fabricante'), join(' · ', [hw.vendor, hw.product]));
   }
   if (isPresent(f.proxmox)) {
     const px = f.proxmox;
@@ -88,26 +90,26 @@ export function systemItems(facts: AssetFacts): SummaryItem[] {
       join(' ', [
         px.kind === 'lxc' ? 'CT' : px.kind === 'qemu' ? 'VM' : null,
         px.vmid,
-      ]) + (text(px.node) ? ` en ${px.node}` : ''),
+      ]) + (text(px.node) ? translate('assetDetail.factsSummary.en', { node: px.node }) : ''),
     );
     items.add(
-      'Recursos asignados',
+      translate('assetDetail.factsSummary.recursos_asignados'),
       join(' · ', [
-        typeof px.cpus === 'number' ? `${px.cpus} vCPU` : null,
+        typeof px.cpus === 'number' ? translate('assetDetail.factsSummary.vcpu', { cpus: px.cpus }) : null,
         typeof px.maxMemBytes === 'number'
-          ? `${formatBytes(px.maxMemBytes)} RAM`
+          ? translate('assetDetail.factsSummary.ram', { formatBytes: formatBytes(px.maxMemBytes) })
           : null,
         typeof px.maxDiskBytes === 'number'
-          ? `${formatBytes(px.maxDiskBytes)} disco`
+          ? translate('assetDetail.factsSummary.disco', { formatBytes: formatBytes(px.maxDiskBytes) })
           : null,
       ]),
     );
     if (typeof px.uptime === 'number' && px.uptime > 0)
-      items.add('En marcha desde hace', formatDuration(px.uptime));
+      items.add(translate('assetDetail.factsSummary.en_marcha_desde_hace'), formatDuration(px.uptime));
   }
   if (isPresent(f.detected)) {
     items.add(
-      'Software detectado',
+      translate('assetDetail.factsSummary.software_detectado'),
       join(' · ', [f.detected.proxmox, f.detected.docker, f.detected.plesk]),
     );
   }
@@ -119,11 +121,11 @@ export function networkItems(facts: AssetFacts): SummaryItem[] {
   const f = facts as Facts;
   const items = new Items();
   if (isPresent(f.network)) {
-    items.add('Hostname', f.network.fqdn || f.network.hostname);
-    items.add('IPv4 por defecto', f.network.defaultIpv4);
-    items.add('Interfaces', interfacesText(f.network.interfaces));
+    items.add(translate('assetDetail.factsSummary.hostname'), f.network.fqdn || f.network.hostname);
+    items.add(translate('assetDetail.factsSummary.ipv4_por_defecto'), f.network.defaultIpv4);
+    items.add(translate('assetDetail.factsSummary.interfaces'), interfacesText(f.network.interfaces));
   } else if (isPresent(f.proxmox)) {
-    items.add('Interfaces', interfacesText(f.proxmox.interfaces));
+    items.add(translate('assetDetail.factsSummary.interfaces'), interfacesText(f.proxmox.interfaces));
   }
   return items.list;
 }
@@ -134,17 +136,17 @@ export function containerItems(facts: AssetFacts): SummaryItem[] {
   const items = new Items();
   if (!isPresent(d)) return items.list;
   const podman = d.engine === 'podman';
-  items.add('Imagen', d.image);
-  items.add(podman ? 'Estado en Podman' : 'Estado en Docker', d.state);
-  items.add('Puertos', Array.isArray(d.ports) ? dockerPorts(d.ports) : null);
-  items.add('Compose', d.composeProject);
+  items.add(translate('assetDetail.factsSummary.imagen'), d.image);
+  items.add(podman ? translate('assetDetail.factsSummary.estado_en_podman') : translate('assetDetail.factsSummary.estado_en_docker'), d.state);
+  items.add(translate('assetDetail.factsSummary.puertos'), Array.isArray(d.ports) ? dockerPorts(d.ports) : null);
+  items.add(translate('assetDetail.factsSummary.compose'), d.composeProject);
   if (podman) {
-    items.add('Pod', d.pod);
-    items.add('Unidad de systemd', d.systemdUnit);
-    items.add('Usuario (rootless)', d.rootlessUser);
+    items.add(translate('assetDetail.factsSummary.pod'), d.pod);
+    items.add(translate('assetDetail.factsSummary.unidad_de_systemd'), d.systemdUnit);
+    items.add(translate('assetDetail.factsSummary.usuario_rootless'), d.rootlessUser);
   }
-  items.add('Plataforma', d.platform);
-  items.add('Arrancado', formatDate(d.startedAt));
+  items.add(translate('assetDetail.factsSummary.plataforma'), d.platform);
+  items.add(translate('assetDetail.factsSummary.arrancado'), formatDate(d.startedAt));
   return items.list;
 }
 
@@ -153,9 +155,9 @@ export function imageItems(facts: AssetFacts): SummaryItem[] {
   const i = (facts as Facts).image;
   const items = new Items();
   if (!isPresent(i)) return items.list;
-  items.add('Tags', Array.isArray(i.repoTags) ? i.repoTags.join(', ') : null);
-  items.add('Image ID', i.imageId);
-  items.add('Plataforma', i.platform);
+  items.add(translate('assetDetail.factsSummary.tags'), Array.isArray(i.repoTags) ? i.repoTags.join(', ') : null);
+  items.add(translate('assetDetail.factsSummary.image_id'), i.imageId);
+  items.add(translate('assetDetail.factsSummary.plataforma'), i.platform);
   return items.list;
 }
 
@@ -176,11 +178,11 @@ export function volumeItems(facts: AssetFacts): SummaryItem[] {
   const v = facts['docker'] as Partial<DockerVolumeFacts> | undefined;
   const items = new Items();
   if (!isPresent(v)) return items.list;
-  items.add('Driver', v.driver);
-  items.add('Ámbito', v.scope);
-  items.add('Punto de montaje', v.mountpoint);
-  items.add('Usuario (rootless)', v.rootlessUser);
-  items.add('Creado', formatDate(v.createdAt));
+  items.add(translate('assetDetail.factsSummary.driver'), v.driver);
+  items.add(translate('assetDetail.factsSummary.ambito'), v.scope);
+  items.add(translate('assetDetail.factsSummary.punto_de_montaje'), v.mountpoint);
+  items.add(translate('assetDetail.factsSummary.usuario_rootless'), v.rootlessUser);
+  items.add(translate('assetDetail.factsSummary.creado'), formatDate(v.createdAt));
   return items.list;
 }
 
@@ -189,32 +191,48 @@ export function dockerNetworkItems(facts: AssetFacts): SummaryItem[] {
   const n = facts['docker'] as Partial<DockerNetworkFacts> | undefined;
   const items = new Items();
   if (!isPresent(n)) return items.list;
-  items.add('Driver', n.driver);
-  items.add('Ámbito', n.scope);
-  items.add('Interna', n.internal ? 'sí (sin salida al exterior)' : null);
-  items.add('Usuario (rootless)', n.rootlessUser);
+  items.add(translate('assetDetail.factsSummary.driver'), n.driver);
+  items.add(translate('assetDetail.factsSummary.ambito'), n.scope);
+  items.add(translate('assetDetail.factsSummary.interna'), n.internal ? translate('assetDetail.factsSummary.si_sin_salida_al') : null);
+  items.add(translate('assetDetail.factsSummary.usuario_rootless'), n.rootlessUser);
   items.add(
-    'Subredes',
+    translate('assetDetail.factsSummary.subredes'),
     arrayOf<{ subnet?: string; gateway?: string | null }>(n.subnets)
-      .map((s) => (s.gateway ? `${s.subnet} (gw ${s.gateway})` : s.subnet))
+      .map((s) => (s.gateway ? translate('assetDetail.factsSummary.gw', { subnet: s.subnet, gateway: s.gateway }) : s.subnet))
       .join(', '),
   );
-  items.add('Creada', formatDate(n.createdAt));
+  items.add(translate('assetDetail.factsSummary.creada'), formatDate(n.createdAt));
   return items.list;
 }
 
 const PLESK_DOMAIN_KIND_LABELS: Record<string, string> = {
-  subscription: 'Principal de la suscripción',
-  addon: 'Dominio adicional',
-  subdomain: 'Subdominio',
-  alias: 'Alias',
+  get subscription() {
+    return translate('assetDetail.factsSummary.principal_de_la_suscripcion');
+  },
+  get addon() {
+    return translate('assetDetail.factsSummary.dominio_adicional');
+  },
+  get subdomain() {
+    return translate('assetDetail.factsSummary.subdominio');
+  },
+  get alias() {
+    return translate('assetDetail.factsSummary.alias');
+  },
 };
 
 const PLESK_HOSTING_LABELS: Record<string, string> = {
-  vrt_hst: 'Hosting web',
-  std_fwd: 'Redirección',
-  frm_fwd: 'Redirección con marco',
-  none: 'Sin hosting',
+  get vrt_hst() {
+    return translate('assetDetail.factsSummary.hosting_web');
+  },
+  get std_fwd() {
+    return translate('assetDetail.factsSummary.redireccion');
+  },
+  get frm_fwd() {
+    return translate('assetDetail.factsSummary.redireccion_con_marco');
+  },
+  get none() {
+    return translate('assetDetail.factsSummary.sin_hosting');
+  },
 };
 
 /** Suscripción, dominio o base de datos de Plesk (`facts.plesk`). Nunca contraseñas. */
@@ -223,26 +241,26 @@ export function pleskItems(facts: AssetFacts): SummaryItem[] {
   const items = new Items();
   if (!isPresent(p)) return items.list;
   if (typeof p['kind'] === 'string')
-    items.add('Tipo', PLESK_DOMAIN_KIND_LABELS[p['kind']] ?? p['kind']);
+    items.add(translate('assetDetail.factsSummary.tipo'), PLESK_DOMAIN_KIND_LABELS[p['kind']] ?? p['kind']);
   if (typeof p['hostingType'] === 'string')
     items.add(
-      'Hosting',
+      translate('assetDetail.factsSummary.hosting'),
       PLESK_HOSTING_LABELS[p['hostingType']] ?? p['hostingType'],
     );
   if (typeof p['active'] === 'boolean')
     items.add(
-      'Estado en Plesk',
+      translate('assetDetail.factsSummary.estado_en_plesk'),
       p['active']
-        ? 'Activo'
-        : `Suspendido o deshabilitado (${String(p['status'])})`,
+        ? translate('assetDetail.factsSummary.activo')
+        : translate('assetDetail.factsSummary.suspendido_o_deshabilitado', { String: String(p['status']) }),
     );
-  items.add('Suscripción', p['subscription']);
-  items.add('Dominio padre', p['parent']);
-  items.add('Propietario', p['owner']);
-  items.add('Motor', p['engine']);
-  items.add('Servidor', p['server']);
-  items.add('Dominio', p['domain']);
-  items.add('Alta', formatDate(p['createdAt']));
+  items.add(translate('assetDetail.factsSummary.suscripcion'), p['subscription']);
+  items.add(translate('assetDetail.factsSummary.dominio_padre'), p['parent']);
+  items.add(translate('assetDetail.factsSummary.propietario'), p['owner']);
+  items.add(translate('assetDetail.factsSummary.motor'), p['engine']);
+  items.add(translate('assetDetail.factsSummary.servidor'), p['server']);
+  items.add(translate('assetDetail.factsSummary.dominio'), p['domain']);
+  items.add(translate('assetDetail.factsSummary.alta'), formatDate(p['createdAt']));
   return items.list;
 }
 
@@ -251,28 +269,28 @@ export function certificateItems(facts: AssetFacts): SummaryItem[] {
   const c = facts['certificate'] as Partial<CertificateFacts> | undefined;
   const items = new Items();
   if (!isPresent(c)) return items.list;
-  items.add('Sujeto', c.subject);
+  items.add(translate('assetDetail.factsSummary.sujeto'), c.subject);
   items.add(
-    'Nombres',
+    translate('assetDetail.factsSummary.nombres'),
     Array.isArray(c.subjectAltNames) ? c.subjectAltNames.join(', ') : null,
   );
-  items.add('Emisor', c.issuer);
-  items.add('Válido desde', formatDate(c.notBefore));
-  items.add('Válido hasta', formatDate(c.notAfter));
+  items.add(translate('assetDetail.factsSummary.emisor'), c.issuer);
+  items.add(translate('assetDetail.factsSummary.valido_desde'), formatDate(c.notBefore));
+  items.add(translate('assetDetail.factsSummary.valido_hasta'), formatDate(c.notAfter));
   items.add(
-    'Tipo',
-    c.letsEncrypt ? "Let's Encrypt" : c.selfSigned ? 'Autofirmado' : null,
+    translate('assetDetail.factsSummary.tipo'),
+    c.letsEncrypt ? translate('assetDetail.factsSummary.let_s_encrypt') : c.selfSigned ? translate('assetDetail.factsSummary.autofirmado') : null,
   );
-  items.add('Lo usan', Array.isArray(c.usedBy) ? c.usedBy.join(', ') : null);
+  items.add(translate('assetDetail.factsSummary.lo_usan'), Array.isArray(c.usedBy) ? c.usedBy.join(', ') : null);
   items.add(
-    c.repository === 'tls' ? 'Origen' : 'Repositorio',
+    c.repository === 'tls' ? translate('assetDetail.factsSummary.origen') : translate('assetDetail.factsSummary.repositorio'),
     c.repository === 'admin'
-      ? 'Del servidor'
+      ? translate('assetDetail.factsSummary.del_servidor')
       : c.repository === 'tls'
-        ? 'Leído en el 443 de sus registros DNS'
+        ? translate('assetDetail.factsSummary.leido_en_el_443')
         : c.repository,
   );
-  items.add('SHA-256', c.fingerprint256);
+  items.add(translate('assetDetail.factsSummary.sha_256'), c.fingerprint256);
   return items.list;
 }
 
@@ -281,27 +299,35 @@ export function connectorItems(facts: AssetFacts): SummaryItem[] {
   const c = facts['connector'] as Partial<ConnectorFacts> | undefined;
   const items = new Items();
   if (!isPresent(c)) return items.list;
-  items.add('Proveedor', c.kind ? (DOMAIN_PROVIDERS[c.kind]?.label ?? c.kind) : null);
+  items.add(translate('assetDetail.factsSummary.proveedor'), c.kind ? (DOMAIN_PROVIDERS[c.kind]?.label ?? c.kind) : null);
   const v = c.verify;
   if (v) {
-    items.add('Token', v.ok ? `válido (${v.tokenStatus ?? 'activo'})` : `no válido: ${v.error}`);
-    items.add('Cuentas', v.accounts?.join(', '));
-    items.add('Probado', formatDate(v.checkedAt));
-    items.add('Caduca el token', formatDate(v.tokenExpiresAt));
+    items.add(translate('assetDetail.factsSummary.token'), v.ok ? translate('assetDetail.factsSummary.valido', { activo: v.tokenStatus ?? translate('assetDetail.factsSummary.activo') }) : translate('assetDetail.factsSummary.no_valido', { error: v.error }));
+    items.add(translate('assetDetail.factsSummary.cuentas'), v.accounts?.join(', '));
+    items.add(translate('assetDetail.factsSummary.probado'), formatDate(v.checkedAt));
+    items.add(translate('assetDetail.factsSummary.caduca_el_token'), formatDate(v.tokenExpiresAt));
   }
   const s = c.lastSync;
   if (s) {
-    items.add('Última sincronización', `${formatDate(s.at)}${s.complete ? '' : ' (parcial)'}`);
-    items.add('Zonas y registros', `${s.zones} · ${s.records}`);
+    items.add(translate('assetDetail.factsSummary.ultima_sincronizacion'), `${formatDate(s.at)}${s.complete ? '' : ' (parcial)'}`);
+    items.add(translate('assetDetail.factsSummary.zonas_y_registros'), `${s.zones} · ${s.records}`);
   }
   return items.list;
 }
 
 const RDAP_STATUS_LABELS: Record<string, string> = {
-  'client transfer prohibited': 'transferencia bloqueada',
-  'client delete prohibited': 'borrado bloqueado',
-  'client update prohibited': 'cambios bloqueados',
-  active: 'activo',
+  get 'client transfer prohibited'() {
+    return translate('assetDetail.factsSummary.transferencia_bloqueada');
+  },
+  get 'client delete prohibited'() {
+    return translate('assetDetail.factsSummary.borrado_bloqueado');
+  },
+  get 'client update prohibited'() {
+    return translate('assetDetail.factsSummary.cambios_bloqueados');
+  },
+  get active() {
+    return translate('assetDetail.factsSummary.activo');
+  },
 };
 
 /** Dominio de un conector: la zona (`facts.zone`) y su registro por RDAP (`facts.registration`). */
@@ -311,29 +337,29 @@ export function zoneItems(facts: AssetFacts): SummaryItem[] {
   const items = new Items();
   if (isPresent(r)) {
     if (r.state === 'unsupported')
-      items.add('Caducidad', 'sin RDAP para este TLD (no se puede consultar)');
-    else if (r.state === 'error') items.add('Caducidad', `RDAP: ${r.error}`);
-    else items.add('Caduca el', formatDate(r.expiresAt));
-    items.add('Registrador', r.registrar);
-    items.add('Registrado el', formatDate(r.registeredAt));
+      items.add(translate('assetDetail.factsSummary.caducidad'), translate('assetDetail.factsSummary.sin_rdap_para_este'));
+    else if (r.state === 'error') items.add(translate('assetDetail.factsSummary.caducidad'), translate('assetDetail.factsSummary.rdap', { error: r.error }));
+    else items.add(translate('assetDetail.factsSummary.caduca_el'), formatDate(r.expiresAt));
+    items.add(translate('assetDetail.factsSummary.registrador'), r.registrar);
+    items.add(translate('assetDetail.factsSummary.registrado_el'), formatDate(r.registeredAt));
     items.add(
-      'Estados',
+      translate('assetDetail.factsSummary.estados'),
       r.statuses?.map((st) => RDAP_STATUS_LABELS[st] ?? st).join(', '),
     );
-    items.add('Consultado (RDAP)', formatDate(r.checkedAt));
+    items.add(translate('assetDetail.factsSummary.consultado_rdap'), formatDate(r.checkedAt));
   }
   if (isPresent(z)) {
     items.add(
-      'Proveedor DNS',
+      translate('assetDetail.factsSummary.proveedor_dns'),
       z.provider ? (DOMAIN_PROVIDERS[z.provider]?.label ?? z.provider) : null,
     );
     items.add(
-      'Estado en el proveedor',
+      translate('assetDetail.factsSummary.estado_en_el_proveedor'),
       `${z.status ?? '—'}${z.paused ? ' (en pausa)' : ''}`,
     );
-    items.add('Nameservers', z.nameServers?.join(', '));
-    items.add('Plan', z.plan);
-    items.add('Cuenta', z.account);
+    items.add(translate('assetDetail.factsSummary.nameservers'), z.nameServers?.join(', '));
+    items.add(translate('assetDetail.factsSummary.plan'), z.plan);
+    items.add(translate('assetDetail.factsSummary.cuenta'), z.account);
   }
   return items.list;
 }
@@ -344,26 +370,26 @@ export function dnsRecordItems(facts: AssetFacts): SummaryItem[] {
   const t = facts['tls'] as Partial<DnsTlsFacts> | null | undefined;
   const items = new Items();
   if (!isPresent(d)) return items.list;
-  items.add('Nombre', d.name);
-  items.add('Tipo', d.type);
-  items.add('Valor', `${d.content ?? ''}${d.truncated ? ' (cortado)' : ''}`);
-  items.add('TTL', d.ttl === 1 ? 'automático' : d.ttl ? `${d.ttl} s` : null);
-  items.add('Prioridad', d.priority);
+  items.add(translate('assetDetail.factsSummary.nombre'), d.name);
+  items.add(translate('assetDetail.factsSummary.tipo'), d.type);
+  items.add(translate('assetDetail.factsSummary.valor'), `${d.content ?? ''}${d.truncated ? ' (cortado)' : ''}`);
+  items.add('TTL', d.ttl === 1 ? translate('assetDetail.factsSummary.automatico') : d.ttl ? `${d.ttl} s` : null);
+  items.add(translate('assetDetail.factsSummary.prioridad'), d.priority);
   if (d.provider === 'cloudflare')
-    items.add('Proxy de Cloudflare', d.proxied ? 'sí (el público ve el borde de Cloudflare)' : 'no');
+    items.add(translate('assetDetail.factsSummary.proxy_de_cloudflare'), d.proxied ? translate('assetDetail.factsSummary.si_el_publico_ve') : 'no');
   if (isPresent(t)) {
     if (t.status === 'ok')
       items.add(
-        'TLS en el 443',
+        translate('assetDetail.factsSummary.tls_en_el_443'),
         [
-          t.authorized ? 'cadena válida' : `cadena no válida (${t.authorizationError})`,
-          t.hostnameMatch === false ? 'el certificado no cubre el nombre' : null,
+          t.authorized ? translate('assetDetail.factsSummary.cadena_valida') : translate('assetDetail.factsSummary.cadena_no_valida', { authorizationError: t.authorizationError }),
+          t.hostnameMatch === false ? translate('assetDetail.factsSummary.el_certificado_no_cubre') : null,
         ]
           .filter(Boolean)
           .join(' · '),
       );
-    else if (t.status === 'error') items.add('TLS en el 443', t.error);
-    items.add('Leído', formatDate(t.checkedAt));
+    else if (t.status === 'error') items.add(translate('assetDetail.factsSummary.tls_en_el_443'), t.error);
+    items.add(translate('assetDetail.factsSummary.leido'), formatDate(t.checkedAt));
   }
   return items.list;
 }
@@ -373,8 +399,8 @@ export function collectionItems(facts: AssetFacts): SummaryItem[] {
   const meta = (facts as Facts).infraward;
   const items = new Items();
   if (!isPresent(meta)) return items.list;
-  items.add('Última recolección', formatDate(meta.collectedAt));
-  items.add('Vía', meta.via === 'pct' ? 'pct exec (desde el nodo)' : meta.via);
+  items.add(translate('assetDetail.factsSummary.ultima_recoleccion'), formatDate(meta.collectedAt));
+  items.add(translate('assetDetail.factsSummary.via'), meta.via === 'pct' ? translate('assetDetail.factsSummary.pct_exec_desde_el') : meta.via);
   return items.list;
 }
 
@@ -600,7 +626,7 @@ function join(sep: string, parts: unknown[]): string {
 }
 
 function formatMb(mb: number): string {
-  return mb >= 1024 ? `${(mb / 1024).toFixed(1)} GiB` : `${mb} MiB`;
+  return mb >= 1024 ? translate('assetDetail.factsSummary.gib', { p0: (mb / 1024).toFixed(1) }) : translate('assetDetail.factsSummary.mib', { mb });
 }
 
 function formatBytes(bytes: number): string {
@@ -612,7 +638,7 @@ function formatDuration(seconds: number): string {
   const hours = Math.floor((seconds % 86_400) / 3600);
   if (days) return `${days} d ${hours} h`;
   const minutes = Math.floor((seconds % 3600) / 60);
-  return hours ? `${hours} h ${minutes} min` : `${minutes} min`;
+  return hours ? translate('assetDetail.factsSummary.h_min', { hours, minutes }) : translate('assetDetail.factsSummary.min', { minutes });
 }
 
 function formatDate(value: unknown): string | null {
@@ -620,5 +646,5 @@ function formatDate(value: unknown): string | null {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? null
-    : date.toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'medium' });
+    : date.toLocaleString(activeLocale(), { dateStyle: 'short', timeStyle: 'medium' });
 }

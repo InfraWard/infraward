@@ -24,6 +24,9 @@
     infraward_process_filter: 'exit 3'
     infraward_sshd_filter: 'exit 3'
     infraward_podman_users_filter: 'exit 3'
+    # v9: accesos desde esta fecha (segundos; vacío = no se leen: avisos de accesos desactivados).
+    infraward_authlog_filter: 'exit 3'
+    infraward_authlog_since: ''
     infraward_query_prefix: [sudo, -n, /usr/local/libexec/infraward/infraward-query]
   tasks:
     - name: Facts del sistema (sin root)
@@ -70,7 +73,7 @@
     # `query`: consulta del ayudante (por SSH); `argv`: el comando real que ejecuta (en un CT).
     - name: Consultas al ayudante de root
       ansible.builtin.command:
-        argv: "{{ (infraward_query_prefix + [item.query]) if infraward_query_prefix else item.argv }}"
+        argv: "{{ (infraward_query_prefix + [item.query] + (item.args | default([]))) if infraward_query_prefix else item.argv }}"
       loop:
         - { key: pveversion, bin: pveversion, query: pveversion, argv: [pveversion] }
         - { key: plesk, bin: plesk, query: plesk-version, argv: [plesk, version] }
@@ -93,12 +96,17 @@
         # `infraward_sshd_filter`); solo salen PermitRootLogin, PasswordAuthentication y
         # KbdInteractiveAuthentication. Solo lee: no toca la configuración.
         - { key: sshd, bin: sh, query: sshd-auth, argv: [sh, -c, "{{ infraward_sshd_filter }}", sh] }
+        # v9: accesos por SSH, sudo y su desde `infraward_authlog_since` y huellas de los
+        # authorized_keys (el script lo pasa el worker en `infraward_authlog_filter`); solo salen
+        # líneas normalizadas: nunca comandos de sudo ni claves. Sin fecha, no se ejecuta.
+        - { key: authlog, bin: sh, query: auth-log, args: ["{{ infraward_authlog_since }}"], argv: [sh, -c, "{{ infraward_authlog_filter }}", sh, "{{ infraward_authlog_since }}"] }
       loop_control:
         label: "{{ item.key }}"
       # En un CT, dmidecode leería (o no) el hardware del nodo: no aporta nada.
       when: >-
         (item.bin ~ '=') in infraward_which.stdout
         and not (infraward_via == 'pct' and item.key == 'dmidecode')
+        and not (item.key == 'authlog' and infraward_authlog_since == '')
       changed_when: false
       failed_when: false
       register: infraward_sudo

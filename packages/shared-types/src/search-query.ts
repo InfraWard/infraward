@@ -1,3 +1,4 @@
+import { uiText } from './i18n.js';
 import {
   ASSET_RUNTIME_STATES,
   ASSET_STATUSES,
@@ -51,73 +52,97 @@ const BOTH: readonly SearchScope[] = SEARCH_SCOPES;
 const VULNS: readonly SearchScope[] = ['vulnerabilities'];
 
 export const SEARCH_KEY_INFO: readonly SearchKeyInfo[] = [
-  { key: 'tag', aliases: ['tag'], scopes: BOTH, description: 'Tag exacto' },
+  { key: 'tag', aliases: ['tag'], scopes: BOTH, get description() {
+    return uiText('searchQuery.tag_exacto');
+  } },
   {
     key: 'name',
     aliases: ['nombre', 'name'],
     scopes: BOTH,
-    description: 'Parte del nombre (visible o descubierto)',
+    get description() {
+    return uiText('searchQuery.parte_del_nombre_visible');
+  },
   },
   {
     key: 'type',
     aliases: ['tipo', 'type'],
     scopes: BOTH,
-    description: 'Tipo de asset',
+    get description() {
+    return uiText('searchQuery.tipo_de_asset');
+  },
   },
   {
     key: 'status',
     aliases: ['estado', 'status'],
     scopes: BOTH,
-    description: 'Estado de inventario o de ejecución',
+    get description() {
+    return uiText('searchQuery.estado_de_inventario_o');
+  },
   },
   {
     key: 'role',
     aliases: ['rol', 'role'],
     scopes: BOTH,
-    description: 'Rol exacto',
+    get description() {
+    return uiText('searchQuery.rol_exacto');
+  },
   },
   {
     key: 'project',
     aliases: ['proyecto', 'project'],
     scopes: BOTH,
-    description: 'Proyecto (por nombre)',
+    get description() {
+    return uiText('searchQuery.proyecto_por_nombre');
+  },
   },
   {
     key: 'site',
     aliases: ['sitio', 'site'],
     scopes: BOTH,
-    description: 'Sitio (aún no hay sitios)',
+    get description() {
+    return uiText('searchQuery.sitio_aun_no_hay');
+  },
     unsupported: true,
   },
   {
     key: 'ip',
     aliases: ['ip'],
     scopes: BOTH,
-    description: 'IP exacta, prefijo (10.0.) o red (10.0.0.0/24)',
+    get description() {
+    return uiText('searchQuery.ip_exacta_prefijo_10');
+  },
   },
   {
     key: 'cve',
     aliases: ['cve'],
     scopes: VULNS,
-    description: 'CVE (por prefijo)',
+    get description() {
+    return uiText('searchQuery.cve_por_prefijo');
+  },
   },
   {
     key: 'package',
     aliases: ['paquete', 'package'],
     scopes: VULNS,
-    description: 'Parte del nombre del paquete',
+    get description() {
+    return uiText('searchQuery.parte_del_nombre_del');
+  },
   },
   {
     key: 'severity',
     aliases: ['severidad', 'severity'],
     scopes: VULNS,
-    description: 'Severidad',
+    get description() {
+    return uiText('searchQuery.severidad');
+  },
   },
   {
     key: 'priority',
     aliases: ['prioridad', 'priority'],
     scopes: VULNS,
-    description: 'Prioridad (urgente, alta, media, baja)',
+    get description() {
+    return uiText('searchQuery.prioridad_urgente_alta_media');
+  },
   },
 ];
 
@@ -546,9 +571,26 @@ export function projectIdsFor(
     .map((p) => p.id);
 }
 
+/**
+ * Lo que mira la búsqueda del inventario de un asset: un nodo del árbol lo cumple, y también lo
+ * que monta el worker para filtrar las alertas por asset (DESIGN §10) sin construir el árbol.
+ */
+export type InventoryQueryNode = Pick<
+  AssetTreeSummaryNode,
+  | 'name'
+  | 'discoveredName'
+  | 'type'
+  | 'status'
+  | 'runtimeState'
+  | 'roles'
+  | 'tags'
+  | 'projects'
+  | 'ips'
+>;
+
 /** Si un nodo del árbol cumple la consulta (DESIGN §15). */
 export function matchesInventoryQuery(
-  node: AssetTreeSummaryNode,
+  node: InventoryQueryNode,
   parsed: ParsedSearchQuery,
   ctx: InventoryQueryContext = {},
 ): boolean {
@@ -560,7 +602,7 @@ export function matchesInventoryQuery(
 }
 
 function matchesValue(
-  node: AssetTreeSummaryNode,
+  node: InventoryQueryNode,
   key: SearchKey | null,
   value: string,
   ctx: InventoryQueryContext,

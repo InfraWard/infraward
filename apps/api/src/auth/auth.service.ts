@@ -1,3 +1,4 @@
+import { apiError } from '../common/api-error.js';
 import {
   BadRequestException,
   ConflictException,
@@ -11,6 +12,7 @@ import type {
   SensitiveAction,
   SessionInfo,
   UserProfile,
+  UiLanguage,
 } from '@infraward/shared-types';
 import { InjectDataSource } from '@nestjs/typeorm';
 import * as argon2 from 'argon2';
@@ -111,7 +113,7 @@ export class AuthService {
           details: { reason: reason ?? 'unknown_user' },
         },
       );
-      throw new UnauthorizedException('Credenciales inválidas');
+      throw new UnauthorizedException(apiError('auth.invalid_credentials', 'Invalid credentials'));
     }
 
     const purpose = user.mustChangePassword ? 'password_change' : 'full';
@@ -125,7 +127,7 @@ export class AuthService {
           { passwordHash: UNUSABLE_PASSWORD_HASH, tempPasswordExpiresAt: null },
         );
       if (!res.affected)
-        throw new UnauthorizedException('Credenciales inválidas');
+        throw new UnauthorizedException(apiError('auth.invalid_credentials', 'Invalid credentials'));
     }
     if (user.totpSecretRef) {
       const pending = await this.sessions.create(user.id, 'mfa', client, {
@@ -160,9 +162,9 @@ export class AuthService {
       });
       if (!alive)
         throw new UnauthorizedException(
-          'Demasiados códigos incorrectos: vuelve a entrar',
+          apiError('auth.too_many_codes', 'Too many wrong codes: sign in again'),
         );
-      throw new BadRequestException('El código no es correcto');
+      throw new BadRequestException(apiError('auth.wrong_code', 'The code is not correct'));
     }
     await this.sessions.revoke(session.id);
     await this.audit.record(actor, 'auth.mfa_challenge', {
@@ -224,11 +226,11 @@ export class AuthService {
     if (!user) throw new UnauthorizedException();
     if (session.authMethod === 'oidc')
       throw new ConflictException(
-        'Tu sesión viene del proveedor OIDC: confirma tu identidad allí',
+        apiError('auth.reauth_with_oidc', 'Your session comes from the OIDC provider: confirm your identity there'),
       );
     if (!user.totpSecretRef)
       throw new ConflictException(
-        'Activa la verificación en dos pasos en tu perfil para confirmar tu identidad',
+        apiError('auth.reauth_needs_mfa', 'Turn on two-step verification in your profile to confirm your identity'),
       );
     const verified = await this.mfa.verify(user, code);
     const details = { method: 'totp', ...(action ? { action } : {}) };
@@ -238,7 +240,7 @@ export class AuthService {
         target: userTarget(user),
         details: { ...details, reason: 'bad_code' },
       });
-      throw new BadRequestException('El código no es correcto');
+      throw new BadRequestException(apiError('auth.wrong_code', 'The code is not correct'));
     }
     const now = new Date();
     await this.sessions.markReauthenticated(session.id, now);
@@ -338,12 +340,17 @@ export class AuthService {
 
   async updateProfile(
     userId: string,
-    name: string,
+    body: { name?: string; locale?: UiLanguage | null },
     actor: AuditActor,
   ): Promise<UserProfile> {
     const user = await this.users.findById(userId);
     if (!user) throw new UnauthorizedException();
-    const trimmed = name.trim();
+    // El idioma es una preferencia de la interfaz: no se audita.
+    if (body.locale !== undefined && body.locale !== user.locale) {
+      user.locale = body.locale;
+      await this.db.getRepository(User).update({ id: userId }, { locale: body.locale });
+    }
+    const trimmed = body.name?.trim() ?? user.name;
     if (trimmed !== user.name) {
       const from = user.name;
       user.name = trimmed;
@@ -386,7 +393,7 @@ export class AuthService {
         target: userTarget(user),
         details: { reason: 'bad_current', self: true },
       });
-      throw new BadRequestException('La contraseña actual no es correcta');
+      throw new BadRequestException(apiError('auth.wrong_current_password', 'The current password is not correct'));
     }
     const updated = await this.db.transaction(async (m) => {
       const target = await m.getRepository(User).findOne({
@@ -418,7 +425,7 @@ export class AuthService {
     const actor = { actorId: user.id, actorEmail: user.email, ip: client.ip };
     if (user.origin === 'oidc')
       throw new BadRequestException(
-        'Tu cuenta entra con el proveedor OIDC: no tiene contraseña en InfraWard',
+        apiError('auth.oidc_no_password', 'Your account signs in with the OIDC provider: it has no password in InfraWard'),
       );
     if (!forced) {
       const ok = await argon2
@@ -430,11 +437,11 @@ export class AuthService {
           target: userTarget(user),
           details: { reason: 'bad_current' },
         });
-        throw new BadRequestException('La contraseña actual no es correcta');
+        throw new BadRequestException(apiError('auth.wrong_current_password', 'The current password is not correct'));
       }
       if (currentPassword === newPassword)
         throw new BadRequestException(
-          'La nueva contraseña debe ser distinta de la actual',
+          apiError('auth.same_password', 'The new password must be different from the current one'),
         );
     }
     assertPasswordPolicy(newPassword, user.email);
@@ -500,4 +507,4 @@ function toProfile(user: User): UserProfile {
 }
 
 const OIDC_SELF_EMAIL =
-  'Con el inicio de sesión OIDC activo, el email lo cambia un administrador';
+  'With OIDC sign-in enabled, an administrator changes the email';

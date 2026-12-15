@@ -1,3 +1,4 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { ButtonModule } from '@openng/optimus-ui/button';
@@ -12,20 +13,19 @@ import { MfaSetupFlow } from './mfa-setup-flow';
  */
 @Component({
   selector: 'app-mfa-setup-page',
-  imports: [ButtonModule, BrandMark, MfaSetupFlow],
+  imports: [TranslocoPipe, ButtonModule, BrandMark, MfaSetupFlow],
   template: `
     <main class="page">
       <section class="card">
         <header>
           <app-brand-mark [size]="36" />
-          <h1>Configura la verificación en dos pasos</h1>
+          <h1>{{ 'mfa.setupPage.configura_la_verificacion_en' | transloco }}</h1>
           <p>
-            Los administradores tienen acceso a toda la infraestructura: para seguir, además de la
-            contraseña necesitas un código de una app de autenticación.
+            {{ 'mfa.setupPage.los_administradores_tienen_acceso' | transloco }}
           </p>
         </header>
         <app-mfa-setup-flow [account]="auth.user()?.email ?? ''" (done)="finish()" />
-        <p-button label="Salir" severity="secondary" [text]="true" size="small" fluid (onClick)="logout()"
+        <p-button [label]="'mfa.setupPage.salir' | transloco" severity="secondary" [text]="true" size="small" fluid (onClick)="logout()"
           styleClass="logout" />
       </section>
     </main>

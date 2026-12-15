@@ -49,7 +49,7 @@ export class OpenBaoSecretProvider
     this.tokens = new OpenBaoTokenManager(config, this.http);
     if (config.insecureTransport) {
       new Logger('OpenBaoSecretProvider').warn(
-        'OPENBAO_ADDR usa http:// hacia un host que no es local: el token y los secretos viajan sin cifrar',
+        'OPENBAO_ADDR uses http:// to a host that is not local: the token and the secrets travel unencrypted',
       );
     }
   }
@@ -87,7 +87,7 @@ export class OpenBaoSecretProvider
       throw new SecretProviderError(
         this.id,
         path,
-        `el campo ${name} no es texto`,
+        `field ${name} is not text`,
       );
     }
     return value;
@@ -99,7 +99,7 @@ export class OpenBaoSecretProvider
       Object.values(data).some((v) => typeof v !== 'string')
     ) {
       throw new TypeError(
-        'Un secreto es un objeto no vacío de campos de texto',
+        'A secret is a non-empty object of text fields',
       );
     }
     const res = await this.call('POST', this.kv('data', path), path, { data });
@@ -120,20 +120,20 @@ export class OpenBaoSecretProvider
     const where = `${this.config.sshMount}/sign/${this.config.sshRole}`;
     const key = parseSshPublicKey(request.publicKey);
     if (key?.type !== 'ssh-ed25519')
-      throw new TypeError('Solo se firman claves públicas ssh-ed25519');
+      throw new TypeError('Only ssh-ed25519 public keys are signed');
     if (!PRINCIPAL.test(request.principal))
-      throw new TypeError('Principal SSH inválido');
-    if (!KEY_ID.test(request.keyId)) throw new TypeError('key_id inválido');
+      throw new TypeError('Invalid SSH principal');
+    if (!KEY_ID.test(request.keyId)) throw new TypeError('Invalid key_id');
     const extensions = request.extensions ?? [];
     if (extensions.some((e) => !SSH_CERTIFICATE_EXTENSIONS.includes(e)))
-      throw new TypeError('Extensión de certificado no permitida');
+      throw new TypeError('Certificate extension not allowed');
     if (
       !Number.isInteger(request.ttlSeconds) ||
       request.ttlSeconds < MIN_CERT_TTL ||
       request.ttlSeconds > MAX_CERT_TTL
     )
       throw new TypeError(
-        `TTL del certificado entre ${MIN_CERT_TTL} y ${MAX_CERT_TTL} s`,
+        `Certificate TTL between ${MIN_CERT_TTL} and ${MAX_CERT_TTL} s`,
       );
     const res = await this.call('POST', where, where, {
       public_key: `${key.type} ${key.blob}`,
@@ -149,7 +149,7 @@ export class OpenBaoSecretProvider
       throw new SecretProviderError(
         this.id,
         where,
-        'OpenBao rechazó la firma (HTTP 400): revisa el rol (principal, key_id o TTL permitidos)',
+        'OpenBao rejected the signature (HTTP 400): check the role (allowed principal, key_id or TTL)',
       );
     this.expect(res, 200, where);
     const signed = (res.body?.data as Record<string, unknown> | undefined)
@@ -159,7 +159,7 @@ export class OpenBaoSecretProvider
       throw new SecretProviderError(
         this.id,
         where,
-        'la respuesta no contiene un certificado SSH',
+        'the response contains no SSH certificate',
       );
     return cert;
   }
@@ -244,10 +244,10 @@ export class OpenBaoSecretProvider
       this.id,
       path,
       res.status === 403
-        ? 'permiso denegado (revisa la política de la app)'
+        ? 'permission denied (check the app policy)'
         : res.status === 503
-          ? 'OpenBao sellado o no disponible (HTTP 503)'
-          : `respuesta inesperada (HTTP ${res.status})`,
+          ? 'OpenBao sealed or unavailable (HTTP 503)'
+          : `unexpected response (HTTP ${res.status})`,
     );
   }
 

@@ -2,20 +2,20 @@
   <header class="bar">
     <div class="who">
       <i class="bi bi-terminal" aria-hidden="true"></i>
-      <strong data-terminal-asset>{{ assetName() ?? 'Terminal' }}</strong>
+      <strong data-terminal-asset>{{ assetName() ?? ('terminal.page.terminal' | transloco) }}</strong>
       @switch (state().kind) {
         @case ('connecting') {
-          <p-tag value="Conectando…" severity="secondary" icon="bi bi-hourglass-split" data-terminal-state="connecting" />
+          <p-tag [value]="'terminal.page.conectando' | transloco" severity="secondary" icon="bi bi-hourglass-split" data-terminal-state="connecting" />
         }
         @case ('confirm') {
-          <p-tag value="Sin ejecutar" severity="warn" icon="bi bi-pause-circle" data-terminal-state="confirm" />
+          <p-tag [value]="'terminal.page.sin_ejecutar' | transloco" severity="warn" icon="bi bi-pause-circle" data-terminal-state="confirm" />
         }
         @case ('open') {
           @if (state(); as s) {
             @if (s.kind === 'open') {
-              <p-tag [value]="'Conectada como ' + s.account" severity="success" icon="bi bi-plug" data-terminal-state="open" />
+              <p-tag [value]="('terminal.page.conectada_como' | transloco) + s.account" severity="success" icon="bi bi-plug" data-terminal-state="open" />
               @if (s.readOnly) {
-                <p-tag value="Solo lectura" severity="info" icon="bi bi-eye" data-terminal-readonly pTooltip="Se ve el comando y su salida; no se puede escribir" tooltipPosition="bottom" />
+                <p-tag [value]="'terminal.page.solo_lectura' | transloco" severity="info" icon="bi bi-eye" data-terminal-readonly [pTooltip]="'terminal.page.se_ve_el_comando' | transloco" tooltipPosition="bottom" />
               }
             }
           }
@@ -37,24 +37,24 @@
     </div>
     <div class="actions">
       <p-button
-        label="Copiar"
+        [label]="'terminal.page.copiar' | transloco"
         icon="bi bi-clipboard"
         size="small"
         [text]="true"
         severity="secondary"
-        pTooltip="Copia lo seleccionado (Ctrl+Shift+C)"
+        [pTooltip]="'terminal.page.copia_lo_seleccionado_ctrl' | transloco"
         tooltipPosition="bottom"
         data-terminal-action="copy"
         (onClick)="copy()"
       />
 @if (!readOnly()) {
             <p-button
-        label="Pegar"
+        [label]="'terminal.page.pegar' | transloco"
         icon="bi bi-clipboard-plus"
         size="small"
         [text]="true"
         severity="secondary"
-        pTooltip="Pega el portapapeles (Ctrl+Shift+V)"
+        [pTooltip]="'terminal.page.pega_el_portapapeles_ctrl' | transloco"
         tooltipPosition="bottom"
         [disabled]="state().kind !== 'open'"
         data-terminal-action="paste"
@@ -62,7 +62,7 @@
       />
       }
       <p-button
-        label="Reconectar"
+        [label]="'terminal.page.reconectar' | transloco"
         icon="bi bi-arrow-repeat"
         size="small"
         [outlined]="true"
@@ -72,7 +72,7 @@
         (onClick)="reconnect()"
       />
       <a class="back" [routerLink]="['/assets', id()]" data-terminal-action="back">
-        <i class="bi bi-arrow-left" aria-hidden="true"></i> Volver a la ficha
+        <i class="bi bi-arrow-left" aria-hidden="true"></i> {{ 'terminal.page.volver_a_la_ficha' | transloco }}
       </a>
     </div>
   </header>
@@ -80,11 +80,10 @@
     <div class="confirm" role="alert" data-terminal-confirm>
       <p>
         <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
-        Esta terminal va a ejecutar como <strong>root</strong> en el servidor:
-        <strong>{{ actionLabel() }}</strong> (linger, socket de Podman de cada usuario y lista de
-        InfraWard). Ejecútalo solo si lo has pedido tú desde la ficha.
+        {{ 'terminal.page.esta_terminal_va_a' | transloco }} <strong>{{ 'terminal.page.root' | transloco }}</strong> {{ 'terminal.page.en_el_servidor' | transloco }}
+        <strong>{{ actionLabel() }}</strong> {{ 'terminal.page.linger_socket_de_podman' | transloco }}
       </p>
-      <p-button label="Ejecutar" icon="bi bi-play-fill" size="small" data-terminal-action="run" (onClick)="run()" />
+      <p-button [label]="'terminal.page.ejecutar' | transloco" icon="bi bi-play-fill" size="small" data-terminal-action="run" (onClick)="run()" />
     </div>
   }
   <!-- El marco lleva borde y padding; xterm va en un div sin padding: addon-fit mide la altura de

@@ -4,7 +4,7 @@
       icon="bi bi-list"
       severity="secondary"
       [text]="true"
-      [ariaLabel]="mobile() ? 'Abrir el menú' : collapsed() ? 'Desplegar el menú' : 'Plegar el menú'"
+      [ariaLabel]="mobile() ? ('layout.shell.abrir_el_menu' | transloco) : collapsed() ? ('layout.shell.desplegar_el_menu' | transloco) : ('layout.shell.plegar_el_menu' | transloco)"
       [attr.aria-expanded]="mobile() ? drawerOpen() : !collapsed()"
       data-action="toggle-menu"
       (onClick)="toggleMenu()"
@@ -25,7 +25,7 @@
         icon="bi bi-search"
         severity="secondary"
         [text]="true"
-        ariaLabel="Buscar recursos, CVE o paquetes"
+        [ariaLabel]="'layout.shell.buscar_recursos_cve_o' | transloco"
         [attr.aria-expanded]="searchOpen()"
         data-action="toggle-search"
         (onClick)="searchOpen.set(!searchOpen())"
@@ -37,7 +37,7 @@
         severity="secondary"
         [text]="true"
         data-action="user-menu"
-        [ariaLabel]="'Usuario ' + user.name + ' (' + user.email + ')'"
+        [ariaLabel]="('layout.shell.usuario' | transloco) + user.name + ' (' + user.email + ')'"
         (onClick)="menu.toggle($event)"
       >
         <span class="user">
@@ -61,7 +61,7 @@
 }
 
 <ng-template #nav let-compact="compact">
-  <nav class="nav" [class.compact]="compact" aria-label="Secciones">
+  <nav class="nav" [class.compact]="compact" [attr.aria-label]="'layout.shell.secciones' | transloco">
     @for (item of navItems(); track item.path) {
       <a
         [routerLink]="item.path"

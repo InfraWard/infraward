@@ -10,11 +10,14 @@ import {
 } from '@infraward/connectors';
 import { dnsWarningSql, Notification } from '@infraward/domain';
 import {
-  NOTIFICATION_MAX_ITEMS,
+  andMore,
   type AssetStatus,
   type AssetType,
   type DnsCheckReason,
   type DnsRecordFacts,
+  NOTIFICATION_MAX_ITEMS,
+  pluralMessage,
+  renderUiMessage,
 } from '@infraward/shared-types';
 import { createHash } from 'node:crypto';
 import { DataSource, type EntityManager } from 'typeorm';
@@ -201,13 +204,16 @@ export class DomainLinker {
       (Array.isArray(r[0]) ? r[0] : r) as { id: string; name: string; type: AssetType }[],
     );
     if (fresh_.length) {
-      const names5 = fresh_.slice(0, 5).map((i) => i.name).join(', ');
-      const more = fresh_.length > 5 ? ` y ${fresh_.length - 5} más` : '';
+      const text = pluralMessage('messages.dns_dangling', fresh_.length, {
+        names: fresh_.slice(0, 5).map((i) => i.name).join(', '),
+        more: andMore(fresh_.length, 5),
+      });
       await m.insert(Notification, {
         kind: 'dns_dangling',
         assetId: null,
         assetName: null,
-        message: `${fresh_.length} ${fresh_.length === 1 ? 'registro DNS colgante' : 'registros DNS colgantes'} (posible subdomain takeover o destino retirado) — ${names5}${more}`,
+        message: renderUiMessage(text),
+        text,
         items: fresh_.slice(0, NOTIFICATION_MAX_ITEMS),
         total: fresh_.length,
       });
@@ -220,7 +226,7 @@ export class DomainLinker {
     );
     if (drop.length || add.length || fresh_.length)
       this.logger.log(
-        `Registros DNS: ${add.length} enlaces nuevos, ${drop.length} quitados, ${fresh_.length} colgantes nuevos`,
+        `DNS records: ${add.length} new links, ${drop.length} removed, ${fresh_.length} new dangling`,
       );
     return { links: want.size, dangling, notified: fresh_.length };
   }

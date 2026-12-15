@@ -12,10 +12,17 @@ import { Sbom } from './sbom.entity.js';
 /**
  * Paquete instalado según el SBOM de un asset (DESIGN §5): servidor, CT o imagen, nunca un
  * contenedor (llega a los de su imagen por `instance_of`). Se reemplazan todos al guardar un SBOM
- * nuevo. Solo inventario: qué es vulnerable lo decide Trivy, nunca una comparación de versiones.
+ * nuevo. Qué es vulnerable lo decide Trivy; la comparación de versiones (`versions.ts`) solo da el
+ * «¿estoy afectado?» y los avisos tempranos, sin confirmar (issue #5).
  */
 @Entity({ name: 'packages' })
+// name con trigramas (GIN, si hay pg_trgm): en la migración (TypeORM no declara GIN).
+@Index('IDX_packages_name_trgm', { synchronize: false })
 @Index('IDX_packages_asset_name', ['assetId', 'name'])
+// Índices de expresión de «¿estoy afectado?» (`lower(name)`, `lower(src_name)`): los crea la
+// migración PackageNameLower; TypeORM no los describe (`synchronize: false`).
+@Index('IDX_packages_name_lower', { synchronize: false })
+@Index('IDX_packages_src_name_lower', { synchronize: false })
 export class Package {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -53,4 +60,15 @@ export class Package {
 
   @Column({ name: 'pkg_path', type: 'varchar', length: 1024, nullable: true })
   pkgPath: string | null;
+
+  /**
+   * Paquete de origen de la distro (`linux` para `linux-image-…`, `openssl` para `libssl3`): por
+   * él se publican los avisos de Debian, Ubuntu u OSV. null si Trivy no lo da o es igual al nombre.
+   */
+  @Column({ name: 'src_name', type: 'varchar', length: 255, nullable: true })
+  srcName: string | null;
+
+  /** Versión del paquete de origen (`epoch:versión-release`). */
+  @Column({ name: 'src_version', type: 'varchar', length: 255, nullable: true })
+  srcVersion: string | null;
 }

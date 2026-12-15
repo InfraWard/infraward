@@ -95,7 +95,7 @@ export class ListingReconciler {
       });
       if (parent?.status !== 'active')
         throw new DiscoveryError(
-          'El asset se retiró o cambió de estado durante el descubrimiento',
+          'The asset was retired or changed state during discovery',
         );
 
       const keys = listing.children.flatMap((c) => [
@@ -170,7 +170,7 @@ export class ListingReconciler {
         const id = ids.get(seenKey(ref.type, ref.naturalKey));
         if (id) return id;
         warnings.push(
-          `${ref.naturalKey}: no está en el inventario; se cuelga del asset descubierto`,
+          `${ref.naturalKey}: not in the inventory; attached to the discovered asset`,
         );
         return parentId;
       };
@@ -241,7 +241,7 @@ export class ListingReconciler {
           const target = parentOf(u.parent);
           if (await isSelfOrAncestor(m, u.id, target)) {
             warnings.push(
-              `${u.discovered.name}: colgarlo de este nodo crearía un ciclo; no se mueve`,
+              `${u.discovered.name}: attaching it to this node would create a cycle; not moved`,
             );
           } else {
             await m.delete(AssetRelation, {

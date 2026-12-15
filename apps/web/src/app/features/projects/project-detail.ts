@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   afterNextRender,
@@ -52,7 +53,7 @@ import { ProjectDialog } from './project-dialog';
  */
 @Component({
   selector: 'app-project-detail',
-  imports: [
+  imports: [TranslocoPipe, 
     FormsModule,
     RouterLink,
     AutoCompleteModule,
@@ -140,8 +141,8 @@ export class ProjectDetail {
         if (err instanceof HttpErrorResponse && err.status === 401) return;
         this.error.set(
           err instanceof HttpErrorResponse && err.status === 404
-            ? 'Ese proyecto no existe (¿lo borraron?).'
-            : 'No se pudo cargar el proyecto.',
+            ? translate('projects.detail.ese_proyecto_no_existe')
+            : translate('projects.detail.no_se_pudo_cargar'),
         );
       },
     });
@@ -172,7 +173,7 @@ export class ProjectDetail {
     this.search.set(null);
     this.run(
       this.api.setMember(this.id(), asset.id, 'include'),
-      `${asset.name} añadido con lo que contiene`,
+      translate('projects.detail.anadido_con_lo_que', { name: asset.name }),
     );
   }
 
@@ -180,8 +181,8 @@ export class ProjectDetail {
     this.run(
       this.api.removeMember(this.id(), member.asset.id),
       member.mode === 'exclude'
-        ? 'Excepción quitada'
-        : `${member.asset.name} quitado`,
+        ? translate('projects.detail.excepcion_quitada')
+        : translate('projects.detail.quitado', { name: member.asset.name }),
     );
   }
 
@@ -193,10 +194,10 @@ export class ProjectDetail {
     const p = this.project();
     if (!p) return;
     this.confirm.confirm({
-      header: 'Borrar el proyecto',
-      message: `Se borra «${p.name}» con sus filas y su regla de política; los assets no se tocan. ¿Seguir?`,
-      acceptLabel: 'Borrar',
-      rejectLabel: 'Cancelar',
+      header: translate('projects.detail.borrar_el_proyecto'),
+      message: translate('projects.detail.se_borra_con_sus', { name: p.name }),
+      acceptLabel: translate('projects.detail.borrar'),
+      rejectLabel: translate('projects.detail.cancelar'),
       acceptButtonProps: { severity: 'danger' },
       rejectButtonProps: { severity: 'secondary', text: true },
       accept: () =>
@@ -205,7 +206,7 @@ export class ProjectDetail {
             this.store.reloadProjects();
             this.messages.add({
               severity: 'success',
-              summary: 'Proyecto borrado',
+              summary: translate('projects.detail.proyecto_borrado'),
               life: 2500,
             });
             void this.router.navigate(['/projects']);
@@ -221,6 +222,7 @@ export class ProjectDetail {
       reconcileIntervalMinutes: r?.reconcileIntervalMinutes ?? null,
       scanEnabled: r?.scanEnabled ?? null,
       scanPeriodic: r?.scanPeriodic ?? null,
+      authAlerts: r?.authAlerts ?? null,
       scanExclusions: r?.scanExclusions ?? null,
     };
     this.ruleDialog.set(true);
@@ -243,7 +245,7 @@ export class ProjectDetail {
           projectId: this.id(),
           ...this.draft,
         });
-    this.run(request, 'Regla del proyecto guardada', () =>
+    this.run(request, translate('projects.detail.regla_del_proyecto_guardada'), () =>
       this.ruleDialog.set(false),
     );
   }
@@ -253,7 +255,7 @@ export class ProjectDetail {
     if (!r) return;
     this.run(
       this.maintenance.removeRule(r.id),
-      'Regla del proyecto quitada',
+      translate('projects.detail.regla_del_proyecto_quitada'),
       () => this.ruleDialog.set(false),
     );
   }
@@ -282,8 +284,8 @@ export class ProjectDetail {
   private fail(err: unknown): void {
     this.messages.add({
       severity: 'error',
-      summary: 'No se pudo hacer',
-      detail: apiErrorMessage(err, 'Inténtalo de nuevo.'),
+      summary: translate('projects.detail.no_se_pudo_hacer'),
+      detail: apiErrorMessage(err, translate('projects.detail.intentalo_de_nuevo')),
     });
   }
 }

@@ -1,3 +1,4 @@
+import { apiError } from '../common/api-error.js';
 import {
   Body,
   Controller,
@@ -86,7 +87,7 @@ export class EnrollmentController {
   @RecentAuth('admin_access.enable', (request) => enablesAdminAccess(request))
   @ApiForbiddenResponse({
     description:
-      'Sin el permiso necesario para su rol; con el acceso de administración, `users.manage` y reautenticación reciente',
+      'Without the permission its role requires; with administration access, `users.manage` and recent reauthentication',
   })
   @ApiCreatedResponse({ type: EnrollServerResponseDto })
   @ApiBadRequestResponse()
@@ -116,7 +117,7 @@ export class EnrollmentController {
   @ApiProduces('text/event-stream')
   @ApiOkResponse({
     description:
-      'Flujo SSE; `data` de cada `progress` es un EnrollmentProgress',
+      'SSE stream; the `data` of each `progress` is an EnrollmentProgress',
     content: {
       'text/event-stream': {
         schema: { $ref: getSchemaPath(EnrollmentProgressDto) },
@@ -144,11 +145,11 @@ export class EnrollmentController {
   @RecentAuth('admin_access.enable', (request) => enablesAdminAccess(request))
   @ApiForbiddenResponse({
     description:
-      'Sin el permiso necesario para su rol; activar el acceso de administración exige `users.manage` y reautenticación reciente',
+      'Without the permission its role requires; enabling administration access requires `users.manage` and recent reauthentication',
   })
   @ApiCreatedResponse({ type: IssuedEnrollmentDto })
   @ApiNotFoundResponse()
-  @ApiConflictResponse({ description: 'Retirado, sin clave o verificando' })
+  @ApiConflictResponse({ description: 'Retired, without a key or verifying' })
   issueToken(
     @Param('id', uuid) id: string,
     @Body() body: IssueEnrollmentTokenDto,
@@ -158,7 +159,7 @@ export class EnrollmentController {
     // Dar a InfraWard una cuenta con sudo en el servidor es cosa de un admin (§7).
     if (body.adminAccess === 'operator' && !hasPermission(user.role, 'users.manage'))
       throw new ForbiddenException(
-        'Solo un admin puede activar el acceso interactivo de administración',
+        apiError('enrollment.admin_access_admin_only', 'Only an admin can turn on the interactive admin access'),
       );
     return this.enrollment.issueToken(
       id,
@@ -176,13 +177,13 @@ export class EnrollmentController {
   @Post(':id/enrollment/confirm')
   @Can('assets.write')
   @HttpCode(HttpStatus.ACCEPTED)
-  @ApiForbiddenResponse({ description: 'Sin el permiso necesario para su rol' })
+  @ApiForbiddenResponse({ description: 'Without the permission its role requires' })
   @ApiAcceptedResponse({ type: EnrollmentDto })
   @ApiBadRequestResponse({
-    description: 'Usuario no válido (o root) o huellas mal formadas',
+    description: 'Invalid user (or root) or malformed fingerprints',
   })
   @ApiNotFoundResponse()
-  @ApiConflictResponse({ description: 'No hay alta pendiente' })
+  @ApiConflictResponse({ description: 'There is no pending enrollment' })
   confirm(
     @Param('id', uuid) id: string,
     @Body() body: ConfirmManualEnrollmentDto,
@@ -194,10 +195,10 @@ export class EnrollmentController {
   @Post(':id/enrollment/verify')
   @Can('assets.write')
   @HttpCode(HttpStatus.ACCEPTED)
-  @ApiForbiddenResponse({ description: 'Sin el permiso necesario para su rol' })
+  @ApiForbiddenResponse({ description: 'Without the permission its role requires' })
   @ApiAcceptedResponse({ type: EnrollmentDto })
   @ApiNotFoundResponse()
-  @ApiConflictResponse({ description: 'El último enrolamiento no ha fallado' })
+  @ApiConflictResponse({ description: 'The last enrollment has not failed' })
   verify(@Param('id', uuid) id: string): Promise<Enrollment> {
     return this.enrollment.retryVerification(id);
   }

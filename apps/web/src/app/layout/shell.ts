@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { formatDate, NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
@@ -38,10 +39,16 @@ import { GlobalSearch } from './global-search';
 import { NotificationsBell } from './notifications-bell';
 import { NAV_ITEMS } from '../shared/nav-items';
 import { roleLabel, roleSeverity } from '../shared/role-labels';
+import { installTooltipPlacement } from '../shared/tooltip-placement';
 
 /** Por debajo de este ancho el menú lateral pasa a un drawer. */
 export const MOBILE_QUERY = '(max-width: 959.98px)';
 const COLLAPSED_KEY = 'infraward.nav.collapsed';
+
+// Colocación de los tooltips (pTooltip) de toda la app. Aquí y no en main.ts: OptimusNG Tooltip
+// solo lo usan las pantallas de dentro del shell, que se carga perezoso; importarlo en main.ts
+// metía el módulo del tooltip en la carga inicial (+11 kB comprimidos).
+installTooltipPlacement();
 
 /**
  * Estructura de la aplicación: barra superior (menú, marca, usuario y sesión), menú lateral
@@ -49,7 +56,7 @@ const COLLAPSED_KEY = 'infraward.nav.collapsed';
  */
 @Component({
   selector: 'app-shell',
-  imports: [
+  imports: [TranslocoPipe, 
     NgTemplateOutlet,
     RouterOutlet,
     RouterLink,
@@ -98,19 +105,19 @@ export class Shell {
         label: user ? `${user.name} · ${user.email}` : '',
         items: [
           {
-            label: 'Tu perfil',
+            label: translate('layout.shell.tu_perfil'),
             icon: 'bi bi-person',
             routerLink: '/settings',
           },
           {
             label: expiresAt
-              ? `Sesión hasta las ${formatDate(expiresAt, 'HH:mm', this.locale)}`
-              : 'Sin sesión',
+              ? translate('layout.shell.sesion_hasta_las', { formatDate: formatDate(expiresAt, 'HH:mm', this.locale) })
+              : translate('layout.shell.sin_sesion'),
             icon: 'bi bi-clock',
             disabled: true,
           },
           {
-            label: 'Cerrar sesión',
+            label: translate('layout.shell.cerrar_sesion'),
             icon: 'bi bi-box-arrow-right',
             command: () => void this.logout(),
           },
@@ -197,14 +204,14 @@ export class Shell {
       result === 'ok'
         ? {
             severity: 'success',
-            summary: 'Identidad confirmada',
-            detail: 'Ya puedes repetir la acción.',
+            summary: translate('layout.shell.identidad_confirmada'),
+            detail: translate('layout.shell.ya_puedes_repetir_la'),
             life: 6000,
           }
         : {
             severity: 'error',
-            summary: 'No se confirmó tu identidad',
-            detail: 'Vuelve a intentarlo.',
+            summary: translate('layout.shell.no_se_confirmo_tu'),
+            detail: translate('layout.shell.vuelve_a_intentarlo'),
             life: 8000,
           },
     );

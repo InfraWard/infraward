@@ -36,7 +36,7 @@ function checkToken(token: string): string {
  * credencial). Token desconocido, caducado o ya usado → 404, sin distinguir.
  */
 @ApiTags('enroll')
-@ApiNotFoundResponse({ description: 'Token desconocido, caducado o ya usado' })
+@ApiNotFoundResponse({ description: 'Unknown, expired or already used token' })
 @ApiTooManyRequestsResponse()
 @Public()
 @UseGuards(EnrollThrottlerGuard)
@@ -49,7 +49,7 @@ export class EnrollController {
   @Header('Content-Type', 'text/x-shellscript; charset=utf-8')
   @Header('Cache-Control', 'no-store')
   @ApiProduces('text/x-shellscript')
-  @ApiOkResponse({ description: 'Script de alta', type: String })
+  @ApiOkResponse({ description: 'Enrollment script', type: String })
   script(@Param('token') token: string): Promise<string> {
     return this.enrollment.script(checkToken(token));
   }

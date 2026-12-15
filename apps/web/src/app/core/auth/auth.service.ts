@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, Injector, signal } from '@angular/core';
 import {
   hasPermission,
   type MfaCodeRequest,
@@ -14,6 +14,7 @@ import {
   type SessionInfo,
   type UserProfile,
 } from '@infraward/shared-types';
+import { LanguageService } from '../i18n/language.service';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../api/api-base-url';
 import { BROWSER_NAVIGATION } from './browser-navigation';
@@ -33,6 +34,8 @@ export function primeSessionForTests(session: SessionInfo | null): void {
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
+  /** Perezoso: solo hace falta al entrar (y así los tests sin Transloco no lo piden). */
+  private readonly injector = inject(Injector);
   private readonly api = inject(API_BASE_URL);
   private readonly navigation = inject(BROWSER_NAVIGATION);
   private readonly session = signal<SessionInfo | null>(primed);
@@ -111,6 +114,11 @@ export class AuthService {
       this.http.post<SessionInfo>(`${this.api}/auth/login`, credentials),
     );
     this.session.set(session);
+    // Si eligió otro idioma, los textos cambian ya (fechas y números, al recargar).
+    await this.injector
+      .get(LanguageService)
+      .follow(session.user)
+      .catch(() => undefined);
     return session;
   }
 

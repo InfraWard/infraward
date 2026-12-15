@@ -56,10 +56,10 @@ const trimOrNull = ({ value }: { value: unknown }): unknown =>
 // salvo con `$value`, que aquí no se usa).
 const IsVaultSecret = () =>
   applyDecorators(
-    IsString({ message: 'el secreto debe ser texto' }),
-    MinLength(1, { message: 'el secreto no puede estar vacío' }),
+    IsString({ message: 'the secret must be text' }),
+    MinLength(1, { message: 'the secret cannot be empty' }),
     MaxLength(VAULT_SECRET_MAX, {
-      message: `el secreto admite como mucho ${VAULT_SECRET_MAX} caracteres`,
+      message: `the secret accepts at most ${VAULT_SECRET_MAX} characters`,
     }),
   );
 
@@ -73,7 +73,7 @@ class VaultAssetRefDto {
   @ApiProperty()
   type: string;
 
-  @ApiProperty({ type: [String], description: 'Roles detectados (para el comando de rotación)' })
+  @ApiProperty({ type: [String], description: 'Detected roles (for the rotation command)' })
   roles: string[];
 }
 
@@ -99,7 +99,7 @@ export class VaultEntryDto implements VaultEntry {
   @ApiProperty({ type: VaultAssetRefDto, nullable: true })
   asset: VaultAssetRefDto | null;
 
-  @ApiProperty({ description: 'Tiene secreto guardado (nunca se devuelve aquí)' })
+  @ApiProperty({ description: 'Has a saved secret (never returned here)' })
   hasSecret: boolean;
 
   @ApiProperty({ type: Number, nullable: true })
@@ -108,10 +108,10 @@ export class VaultEntryDto implements VaultEntry {
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   lastRotatedAt: string | null;
 
-  @ApiProperty({ type: Number, nullable: true, description: 'Plazo propio (días) o null' })
+  @ApiProperty({ type: Number, nullable: true, description: 'Own period (days) or null' })
   rotationDays: number | null;
 
-  @ApiProperty({ description: 'Plazo que se aplica (días)' })
+  @ApiProperty({ description: 'Period that applies (days)' })
   effectiveRotationDays: number;
 
   @ApiProperty({ enum: VAULT_ROTATION_STATES })
@@ -146,23 +146,23 @@ export class VaultEntryListDto implements VaultEntryList {
   @ApiProperty({ type: [VaultEntryDto] })
   items: VaultEntryDto[];
 
-  @ApiProperty({ description: 'Entradas vigentes con la rotación vencida' })
+  @ApiProperty({ description: 'Current entries with overdue rotation' })
   overdue: number;
 }
 
 export class VaultEntryListQueryDto {
-  @ApiPropertyOptional({ format: 'uuid', description: 'Solo las de este asset' })
+  @ApiPropertyOptional({ format: 'uuid', description: 'Only those of this asset' })
   @IsOptional()
   @IsUUID()
   assetId?: string;
 
-  @ApiPropertyOptional({ description: 'Papelera: las borradas (recuperables)' })
+  @ApiPropertyOptional({ description: 'Trash: the deleted ones (recoverable)' })
   @IsOptional()
   @Transform(({ value }) => value === true || value === 'true' || value === '1')
   @IsBoolean()
   deleted?: boolean;
 
-  @ApiPropertyOptional({ description: 'Texto en nombre, usuario, URL o asset' })
+  @ApiPropertyOptional({ description: 'Text in name, user, URL or asset' })
   @IsOptional()
   @IsString()
   @MaxLength(200)
@@ -220,7 +220,7 @@ export class CreateVaultEntryDto implements CreateVaultEntryRequest {
   rotationDays?: number | null;
 
   @ApiPropertyOptional({
-    description: 'El secreto (solo de escritura: ninguna respuesta lo devuelve)',
+    description: 'The secret (write-only: no response returns it)',
     writeOnly: true,
   })
   @IsOptional()
@@ -294,19 +294,19 @@ export class UpdateVaultEntryDto implements UpdateVaultEntryRequest {
 }
 
 export class ReplaceVaultSecretDto implements ReplaceVaultSecretRequest {
-  @ApiProperty({ writeOnly: true, description: 'El secreto nuevo (una versión más)' })
+  @ApiProperty({ writeOnly: true, description: 'The new secret (one more version)' })
   @IsVaultSecret()
   secret: string;
 
   @ApiProperty({
-    description: 'Ya aplicada en el servidor: actualiza la fecha de la última rotación',
+    description: 'Already applied on the server: updates the date of the last rotation',
   })
   @IsBoolean()
   rotated: boolean;
 }
 
 export class RevealVaultSecretDto implements RevealVaultSecretRequest {
-  @ApiPropertyOptional({ description: 'Motivo (queda en la auditoría)' })
+  @ApiPropertyOptional({ description: 'Reason (kept in the audit)' })
   @IsOptional()
   @Transform(trim)
   @IsString()
@@ -319,13 +319,13 @@ export class RevealVaultSecretDto implements RevealVaultSecretRequest {
 }
 
 export class RevealVaultSecretResponseDto implements RevealVaultSecretResponse {
-  @ApiProperty({ description: 'El valor: no se guarda, no se loguea y caduca en la web' })
+  @ApiProperty({ description: 'The value: not stored, not logged and expires in the web' })
   value: string;
 
   @ApiProperty()
   version: number;
 
-  @ApiProperty({ description: 'Segundos que la web lo enseña o lo deja en el portapapeles' })
+  @ApiProperty({ description: 'Seconds the web shows it or keeps it in the clipboard' })
   expiresInSeconds: number;
 }
 
@@ -348,7 +348,7 @@ export class VaultVersionDto implements VaultVersion {
   @ApiProperty()
   current: boolean;
 
-  @ApiProperty({ description: 'El almacén aún la conserva (se puede restaurar)' })
+  @ApiProperty({ description: 'The store still keeps it (it can be restored)' })
   available: boolean;
 }
 

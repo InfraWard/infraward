@@ -94,7 +94,7 @@ export class DockerDiscoverer implements Discoverer {
     return {
       target: null,
       reason:
-        'Los contenedores, volúmenes y redes no se recogen con Ansible: sus datos vienen del host Docker',
+        'Containers, volumes and networks are not collected with Ansible: their data come from the Docker host',
     };
   }
 
@@ -179,11 +179,11 @@ export class EngineLister {
     const ps = await this.query(host, 'ps');
     if (ps.code !== 0)
       throw new DiscoveryError(
-        `No se pudo listar ${engine.title}: ${engine.label} ps falló${failure(ps)}`,
+        `Could not list ${engine.title}: ${engine.label} ps failed${failure(ps)}`,
       );
     const ids = lines(ps.stdout);
     if (ids.some((id) => !CONTAINER_ID.test(id)))
-      throw new DiscoveryError(`Respuesta de ${engine.label} ps no válida`);
+      throw new DiscoveryError(`Invalid response from ${engine.label} ps`);
 
     const containers: ParsedContainer[] = [];
     const extras = new Map<string, Partial<DockerContainerFacts>>();
@@ -194,7 +194,7 @@ export class EngineLister {
       // se usa lo que haya y el listado deja de ser completo (no se marca nada como missing).
       if (inspect.code !== 0) {
         complete = false;
-        warnings.push(`${engine.label} inspect falló${failure(inspect)}`);
+        warnings.push(`${engine.label} inspect failed${failure(inspect)}`);
       }
       for (const line of lines(inspect.stdout)) {
         const raw = parseObject(line);
@@ -206,7 +206,7 @@ export class EngineLister {
         if (!parsed) {
           complete = false;
           warnings.push(
-            `${engine.label} inspect devolvió un contenedor que no se entiende`,
+            `${engine.label} inspect returned a container that cannot be understood`,
           );
           continue;
         }
@@ -347,7 +347,7 @@ export class EngineLister {
       }
       out.set(c.id, null);
       if (!deniedBySudo(r))
-        warnings.push(`no se pudo leer nginx de ${c.name}${failure(r)}`);
+        warnings.push(`could not read nginx of ${c.name}${failure(r)}`);
     }
     return out;
   }
@@ -363,11 +363,11 @@ export class EngineLister {
   ): Promise<{ images: HostImage[]; complete: boolean }> {
     const ls = await this.query(host, 'images');
     let complete = ls.code === 0;
-    if (!complete) warnings.push(`${this.engine.label} images falló${failure(ls)}`);
+    if (!complete) warnings.push(`${this.engine.label} images failed${failure(ls)}`);
     const listed = ls.code === 0 ? lines(ls.stdout) : [];
     if (listed.some((id) => !IMAGE_ID.test(id))) {
       complete = false;
-      warnings.push(`Respuesta de ${this.engine.label} images no válida`);
+      warnings.push(`Invalid response from ${this.engine.label} images`);
     }
     const ids = [
       ...new Set([
@@ -393,7 +393,7 @@ export class EngineLister {
     if (imageIds.length === 0) return images;
     const result = await this.inspectAll(host, 'imageInspect', imageIds);
     if (result.code !== 0)
-      warnings.push(`${this.engine.label} image inspect falló${failure(result)}`);
+      warnings.push(`${this.engine.label} image inspect failed${failure(result)}`);
     for (const line of lines(result.stdout)) {
       const e = parseObject(line);
       if (!e || typeof e.id !== 'string' || !IMAGE_ID.test(e.id)) continue;
@@ -428,13 +428,13 @@ export class EngineLister {
     );
     if (result.code !== 0) {
       if (!deniedBySudo(result))
-        warnings.push(`${this.engine.label} ${kind} ls falló${failure(result)}`);
+        warnings.push(`${this.engine.label} ${kind} ls failed${failure(result)}`);
       return { names: [], complete: false };
     }
     const names = lines(result.stdout);
     const pattern = kind === 'volume' ? VOLUME_NAME : NETWORK_NAME;
     if (names.some((n) => !pattern.test(n))) {
-      warnings.push(`Respuesta de ${this.engine.label} ${kind} ls no válida`);
+      warnings.push(`Invalid response from ${this.engine.label} ${kind} ls`);
       return { names: names.filter((n) => pattern.test(n)), complete: false };
     }
     return { names, complete: true };
@@ -461,7 +461,7 @@ export class EngineLister {
     );
     // Uno borrado entretanto hace fallar el comando; el resto sale.
     if (result.code !== 0)
-      warnings.push(`${this.engine.label} inspect --type ${kind} falló${failure(result)}`);
+      warnings.push(`${this.engine.label} inspect --type ${kind} failed${failure(result)}`);
     for (const line of lines(result.stdout)) {
       const parsed = kind === 'volume' ? parseVolume(line) : parseNetwork(line);
       if (parsed) found.set(parsed.name, parsed);
@@ -747,7 +747,8 @@ function date(value: unknown): string | null {
 }
 
 function failure(result: HostCommandResult): string {
-  if (result.code === null) return ' (tiempo agotado)';
+  if (result.code === null) return ' (timed out)';
   const line = lines(result.stderr).at(-1);
-  return ` (código ${result.code})${line ? `: ${line.slice(0, 200)}` : ''}`;
+  const detail = line ? `: ${line.slice(0, 200)}` : '';
+  return ` (code ${result.code})${detail}`;
 }

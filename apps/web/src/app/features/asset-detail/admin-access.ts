@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
@@ -18,21 +19,21 @@ import { IssuedCommands } from '../enrollment/issued-commands';
  */
 @Component({
   selector: 'app-admin-access',
-  imports: [DatePipe, ButtonModule, TooltipModule],
+  imports: [TranslocoPipe, DatePipe, ButtonModule, TooltipModule],
   template: `
     @if (asset().adminAccess; as access) {
       <span data-admin-access="on">
         <i class="bi bi-person-gear" aria-hidden="true"></i>
-        Activado · <code>{{ access.account }}</code>
+        {{ 'assetDetail.adminAccess.activado' | transloco }} <code>{{ access.account }}</code>
       </span>
-      <small class="muted d-block">v{{ access.version }} desde {{ access.enabledAt | date: 'short' }}</small>
+      <small class="muted d-block">{{ 'assetDetail.adminAccess.v_desde' | transloco: { version: access.version, enabledAt: (access.enabledAt | date: 'short') } }}</small>
     } @else {
-      <span class="muted" data-admin-access="off">Desactivado</span>
+      <span class="muted" data-admin-access="off">{{ 'assetDetail.adminAccess.desactivado' | transloco }}</span>
     }
     @if (canManage()) {
       <span [pTooltip]="disabledReason() ?? undefined" class="d-block">
         <p-button
-          [label]="asset().adminAccess ? 'Retirar' : 'Activar'"
+          [label]="asset().adminAccess ? ('assetDetail.adminAccess.retirar' | transloco) : ('assetDetail.adminAccess.activar' | transloco)"
           [icon]="asset().adminAccess ? 'bi bi-person-dash' : 'bi bi-person-plus'"
           size="small"
           [text]="true"
@@ -69,11 +70,11 @@ export class AdminAccessControl {
 
   protected readonly disabledReason = computed(() => {
     const a = this.asset();
-    if (a.status !== 'active') return 'El servidor no está activo';
+    if (a.status !== 'active') return translate('assetDetail.adminAccess.el_servidor_no_esta');
     if (a.connection?.user !== ENROLL_SSH_USER)
-      return 'Solo en servidores dados de alta con el script';
+      return translate('assetDetail.adminAccess.solo_en_servidores_dados');
     if (a.sshAuth !== 'ca_certificate')
-      return 'Requiere el modo CA: pásalo antes a certificados';
+      return translate('assetDetail.adminAccess.requiere_el_modo_ca');
     return null;
   });
 
@@ -81,14 +82,14 @@ export class AdminAccessControl {
     const enable = !this.asset().adminAccess;
     this.confirmation.confirm({
       header: enable
-        ? 'Permitir el acceso interactivo de administración'
-        : 'Retirar el acceso interactivo de administración',
+        ? translate('assetDetail.adminAccess.permitir_el_acceso_interactivo')
+        : translate('assetDetail.adminAccess.retirar_el_acceso_interactivo'),
       message: enable
-        ? `Se genera un comando que crea en ${this.asset().name} la cuenta infraward-admin con sudo, que solo acepta certificados de pocos minutos de la CA de InfraWard (para la terminal). Cambia la confianza que se da a InfraWard en este servidor. ¿Continuar?`
-        : `Se genera un comando que retira de ${this.asset().name} la cuenta infraward-admin, su sudo y su configuración de sshd. La terminal dejará de estar disponible. ¿Continuar?`,
+        ? translate('assetDetail.adminAccess.se_genera_un_comando', { asset: this.asset().name })
+        : translate('assetDetail.adminAccess.se_genera_un_comando_2', { asset: this.asset().name }),
       icon: enable ? 'bi bi-person-plus' : 'bi bi-person-dash',
-      acceptLabel: 'Generar el comando',
-      rejectLabel: 'Cancelar',
+      acceptLabel: translate('assetDetail.adminAccess.generar_el_comando'),
+      rejectLabel: translate('assetDetail.adminAccess.cancelar'),
       acceptButtonProps: enable ? undefined : { severity: 'danger' },
       rejectButtonProps: { severity: 'secondary', text: true },
       accept: () => void this.issue(enable ? 'operator' : 'none'),
@@ -107,7 +108,7 @@ export class AdminAccessControl {
     } catch (err) {
       this.messages.add({
         severity: 'error',
-        summary: apiErrorMessage(err, 'No se pudo generar el comando'),
+        summary: apiErrorMessage(err, translate('assetDetail.adminAccess.no_se_pudo_generar')),
       });
     } finally {
       this.busy.set(false);

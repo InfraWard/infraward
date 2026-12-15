@@ -47,7 +47,7 @@ export class InventoryExportQueryDto implements InventoryExportQuery {
     type: [String],
     enum: INVENTORY_EXPORT_COLUMNS,
     description:
-      'Columnas (separadas por comas), de una lista blanca: nunca conexión, credenciales ni facts',
+      'Columns (comma-separated), from an allow list: never connection, credentials or facts',
   })
   @IsOptional()
   @Transform(toList)
@@ -57,7 +57,7 @@ export class InventoryExportQueryDto implements InventoryExportQuery {
 
   @ApiPropertyOptional({
     description:
-      'Búsqueda con la sintaxis de filtros, como la del árbol (`tag:prod nombre:web`)',
+      'Search with the filter syntax, like the tree one (`tag:prod name:web`)',
     maxLength: SEARCH_QUERY_INPUT_MAX,
   })
   @IsOptional()
@@ -80,7 +80,7 @@ export class InventoryExportQueryDto implements InventoryExportQuery {
   @IsIn(ATTENTIONS)
   attention?: Attention;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Id de un proyecto' })
+  @ApiPropertyOptional({ format: 'uuid', description: 'Id of a project' })
   @IsOptional()
   @IsUUID()
   project?: string;
@@ -103,7 +103,7 @@ export class VulnerabilityExportQueryDto extends FindingListQueryDto {
     enum: VULNERABILITY_EXPORT_GROUPS,
     default: 'cve',
     description:
-      '`cve`: una fila por CVE; `asset`: una fila por asset afectado',
+      '`cve`: one row per CVE; `asset`: one row per affected asset',
   })
   @IsOptional()
   @IsIn(VULNERABILITY_EXPORT_GROUPS)

@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import {
@@ -20,6 +21,7 @@ import { TooltipModule } from '@openng/optimus-ui/tooltip';
 import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorMessage } from '../../shared/api-errors';
 import { ROLE_INFO, roleSeverity } from '../../shared/role-labels';
+import { LanguageSelect } from '../../shared/language-select';
 import { MfaCard } from './mfa-card';
 
 /** La nueva y su repetición coinciden. */
@@ -35,7 +37,7 @@ export function samePasswords(group: AbstractControl): ValidationErrors | null {
  */
 @Component({
   selector: 'app-profile-card',
-  imports: [
+  imports: [TranslocoPipe, 
     DatePipe,
     ReactiveFormsModule,
     ButtonModule,
@@ -47,6 +49,7 @@ export function samePasswords(group: AbstractControl): ValidationErrors | null {
     TagModule,
     TooltipModule,
     MfaCard,
+    LanguageSelect,
   ],
   template: `
     @if (auth.user(); as me) {
@@ -56,18 +59,18 @@ export function samePasswords(group: AbstractControl): ValidationErrors | null {
           <div class="who">
             @if (editingName()) {
               <form class="name-form" [formGroup]="nameForm" (ngSubmit)="saveName()" novalidate>
-                <label class="sr-only" for="profile-name">Nombre</label>
+                <label class="sr-only" for="profile-name">{{ 'settings.profileCard.nombre' | transloco }}</label>
                 <input pInputText id="profile-name" formControlName="name" autocomplete="name" maxlength="120" />
-                <p-button type="submit" label="Guardar" icon="bi bi-check-lg" size="small"
+                <p-button type="submit" [label]="'settings.profileCard.guardar' | transloco" icon="bi bi-check-lg" size="small"
                   [loading]="savingName()" [disabled]="nameForm.invalid || nameForm.value.name?.trim() === me.name"
                   data-action="save-name" />
-                <p-button label="Cancelar" severity="secondary" [text]="true" size="small" (onClick)="cancelName()" />
+                <p-button [label]="'settings.profileCard.cancelar' | transloco" severity="secondary" [text]="true" size="small" (onClick)="cancelName()" />
               </form>
             } @else {
               <h2>
                 <span data-profile-name>{{ me.name }}</span>
                 <p-button icon="bi bi-pencil" [text]="true" [rounded]="true" severity="secondary" size="small"
-                  ariaLabel="Cambiar el nombre" pTooltip="Cambiar el nombre" (onClick)="editName(me.name)"
+                  [ariaLabel]="'settings.profileCard.cambiar_el_nombre' | transloco" [pTooltip]="'settings.profileCard.cambiar_el_nombre' | transloco" (onClick)="editName(me.name)"
                   data-action="edit-name" />
               </h2>
             }
@@ -75,73 +78,80 @@ export function samePasswords(group: AbstractControl): ValidationErrors | null {
             <div class="chips">
               <p-tag [value]="roleInfo[me.role].label" [severity]="roleSeverity(me.role)" />
               <span class="chip"><i class="bi {{ accessIcon(me) }}" aria-hidden="true"></i> {{ accessShort(me) }}</span>
-              <span class="chip muted-chip"><i class="bi bi-calendar3" aria-hidden="true"></i> Desde {{ me.createdAt | date: 'longDate' }}</span>
+              <span class="chip muted-chip"><i class="bi bi-calendar3" aria-hidden="true"></i> {{ 'settings.profileCard.desde' | transloco: { createdAt: (me.createdAt | date: 'longDate') } }}</span>
             </div>
           </div>
         </header>
 
         <div class="cols">
           <p-card styleClass="block">
-            <ng-template #title><i class="bi bi-person" aria-hidden="true"></i> Cuenta</ng-template>
+            <ng-template #title><i class="bi bi-person" aria-hidden="true"></i> {{ 'settings.profileCard.cuenta' | transloco }}</ng-template>
             <div class="rows">
               <div class="row">
                 <i class="bi bi-envelope icon" aria-hidden="true"></i>
                 <div class="text">
-                  <span class="label">Email</span>
+                  <span class="label">{{ 'settings.profileCard.email' | transloco }}</span>
                   <span class="value">{{ me.email }}</span>
                   @if (!auth.canChangeEmail()) {
                     <small class="text-muted" data-email-managed>
-                      {{ me.origin === 'oidc' || me.oidcLinked ? 'Lo gestiona el proveedor de identidad.'
-                        : 'Lo cambia un administrador.' }}
+                      {{ me.origin === 'oidc' || me.oidcLinked ? ('settings.profileCard.lo_gestiona_el_proveedor' | transloco)
+                        : ('settings.profileCard.lo_cambia_un_administrador' | transloco) }}
                     </small>
                   }
                 </div>
                 @if (auth.canChangeEmail()) {
-                  <p-button label="Cambiar" severity="secondary" [outlined]="true" size="small"
+                  <p-button [label]="'settings.profileCard.cambiar' | transloco" severity="secondary" [outlined]="true" size="small"
                     (onClick)="openEmail()" data-action="change-email" />
                 }
               </div>
               <div class="row">
                 <i class="bi bi-person-badge icon" aria-hidden="true"></i>
                 <div class="text">
-                  <span class="label">Rol</span>
+                  <span class="label">{{ 'settings.profileCard.rol' | transloco }}</span>
                   <span class="value">{{ roleInfo[me.role].label }}</span>
                   <small class="text-muted">{{ roleInfo[me.role].description }}</small>
                   @if (me.oidcLinked) {
                     <small class="text-muted" data-role-from-provider>
-                      Lo deciden tus grupos del proveedor de identidad en cada inicio de sesión.
+                      {{ 'settings.profileCard.lo_deciden_tus_grupos' | transloco }}
                     </small>
                   }
                 </div>
               </div>
               <div class="row">
+                <i class="bi bi-translate icon" aria-hidden="true"></i>
+                <div class="text">
+                  <label class="label" for="profile-language">{{ 'language.label' | transloco }}</label>
+                  <app-language-select inputId="profile-language" [persist]="true" />
+                </div>
+              </div>
+              <div class="row">
                 <i class="bi bi-box-arrow-in-right icon" aria-hidden="true"></i>
                 <div class="text">
-                  <span class="label">Cómo entras</span>
-                  <span class="value" data-access>{{ me.origin === 'oidc' ? 'Proveedor de identidad (OIDC)' : me.oidcLinked
-                    ? 'Email y contraseña, o proveedor de identidad (OIDC)' : 'Email y contraseña' }}</span>
+                  <span class="label">{{ 'settings.profileCard.como_entras' | transloco }}</span>
+                  <span class="value" data-access>{{ me.origin === 'oidc' ? ('settings.profileCard.proveedor_de_identidad_oidc' | transloco) : me.oidcLinked
+                    ? ('settings.profileCard.email_y_contrasena_o' | transloco) : ('settings.profileCard.email_y_contrasena' | transloco) }}</span>
                 </div>
               </div>
             </div>
           </p-card>
 
           <p-card styleClass="block">
-            <ng-template #title><i class="bi bi-shield-lock" aria-hidden="true"></i> Seguridad</ng-template>
+            <ng-template #title><i class="bi bi-shield-lock" aria-hidden="true"></i> {{ 'settings.profileCard.seguridad' | transloco }}</ng-template>
             <div class="rows">
               <div class="row">
                 <i class="bi bi-key icon" aria-hidden="true"></i>
                 <div class="text">
-                  <span class="label">Contraseña</span>
+                  <span class="label">{{ 'settings.profileCard.contrasena' | transloco }}</span>
                   @if (me.origin === 'oidc') {
                     <small class="text-muted" data-no-password>
-                      Entras con el proveedor de identidad: InfraWard no guarda ninguna contraseña tuya.
+                      {{ 'settings.profileCard.entras_con_el_proveedor' | transloco }}
                     </small>
                   } @else {
-                    <small class="text-muted">Al menos {{ minLength }} caracteres. Cambiarla cierra tus otras sesiones.</small>
+                    <small class="text-muted">{{ 'settings.profileCard.al_menos_caracteres_cambiarla' | transloco: { minLength: minLength } }}</small>
                   }
                 </div>
                 @if (me.origin !== 'oidc') {
-                  <p-button label="Cambiar" severity="secondary" [outlined]="true" size="small"
+                  <p-button [label]="'settings.profileCard.cambiar' | transloco" severity="secondary" [outlined]="true" size="small"
                     (onClick)="openPassword()" data-action="change-password" />
                 }
               </div>
@@ -150,15 +160,15 @@ export function samePasswords(group: AbstractControl): ValidationErrors | null {
           </p-card>
         </div>
 
-        <p-dialog header="Cambiar el email" [visible]="emailOpen()" (visibleChange)="!$event && emailOpen.set(false)"
+        <p-dialog [header]="'settings.profileCard.cambiar_el_email' | transloco" [visible]="emailOpen()" (visibleChange)="!$event && emailOpen.set(false)"
           [modal]="true" [style]="{ width: 'min(28rem, 95vw)' }" data-dialog="change-email">
           <form class="dialog-form" [formGroup]="emailForm" (ngSubmit)="changeEmail()" novalidate>
             <div class="field">
-              <label for="new-email">Nuevo email</label>
+              <label for="new-email">{{ 'settings.profileCard.nuevo_email' | transloco }}</label>
               <input pInputText id="new-email" type="email" formControlName="email" autocomplete="email" maxlength="320" />
             </div>
             <div class="field">
-              <label for="email-current-password">Contraseña actual</label>
+              <label for="email-current-password">{{ 'settings.profileCard.contrasena_actual' | transloco }}</label>
               <p-password inputId="email-current-password" formControlName="currentPassword"
                 autocomplete="current-password" [feedback]="false" [toggleMask]="true" fluid />
             </div>
@@ -166,41 +176,41 @@ export function samePasswords(group: AbstractControl): ValidationErrors | null {
               <p-message severity="error" icon="bi bi-exclamation-triangle" data-email-error>{{ message }}</p-message>
             }
             <div class="dialog-actions">
-              <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="emailOpen.set(false)" />
-              <p-button type="submit" label="Cambiar email" icon="bi bi-envelope" [loading]="savingEmail()"
+              <p-button [label]="'settings.profileCard.cancelar' | transloco" severity="secondary" [text]="true" (onClick)="emailOpen.set(false)" />
+              <p-button type="submit" [label]="'settings.profileCard.cambiar_email' | transloco" icon="bi bi-envelope" [loading]="savingEmail()"
                 data-action="submit-email" />
             </div>
           </form>
         </p-dialog>
 
-        <p-dialog header="Cambiar la contraseña" [visible]="passwordOpen()" (visibleChange)="!$event && passwordOpen.set(false)"
+        <p-dialog [header]="'settings.profileCard.cambiar_la_contrasena' | transloco" [visible]="passwordOpen()" (visibleChange)="!$event && passwordOpen.set(false)"
           [modal]="true" [style]="{ width: 'min(28rem, 95vw)' }" data-dialog="change-password">
           <form class="dialog-form" [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>
             <div class="field">
-              <label for="current-password">Contraseña actual</label>
+              <label for="current-password">{{ 'settings.profileCard.contrasena_actual' | transloco }}</label>
               <p-password inputId="current-password" formControlName="currentPassword"
                 autocomplete="current-password" [feedback]="false" [toggleMask]="true" fluid />
             </div>
             <div class="field">
-              <label for="new-password">Nueva contraseña</label>
+              <label for="new-password">{{ 'settings.profileCard.nueva_contrasena' | transloco }}</label>
               <p-password inputId="new-password" formControlName="newPassword"
                 autocomplete="new-password" [feedback]="false" [toggleMask]="true" fluid />
-              <small class="text-muted">Al menos {{ minLength }} caracteres. Se cerrarán tus otras sesiones.</small>
+              <small class="text-muted">{{ 'settings.profileCard.al_menos_caracteres_se' | transloco: { minLength: minLength } }}</small>
             </div>
             <div class="field">
-              <label for="repeat-password">Repite la nueva</label>
+              <label for="repeat-password">{{ 'settings.profileCard.repite_la_nueva' | transloco }}</label>
               <p-password inputId="repeat-password" formControlName="repeat"
                 autocomplete="new-password" [feedback]="false" [toggleMask]="true" fluid />
             </div>
             @if (passwordForm.touched && passwordForm.hasError('mismatch')) {
-              <p-message severity="error" variant="simple" size="small">Las contraseñas nuevas no coinciden.</p-message>
+              <p-message severity="error" variant="simple" size="small">{{ 'settings.profileCard.las_contrasenas_nuevas_no' | transloco }}</p-message>
             }
             @if (passwordError(); as message) {
               <p-message severity="error" icon="bi bi-exclamation-triangle" data-password-error>{{ message }}</p-message>
             }
             <div class="dialog-actions">
-              <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="passwordOpen.set(false)" />
-              <p-button type="submit" label="Cambiar contraseña" icon="bi bi-key" [loading]="savingPassword()"
+              <p-button [label]="'settings.profileCard.cancelar' | transloco" severity="secondary" [text]="true" (onClick)="passwordOpen.set(false)" />
+              <p-button type="submit" [label]="'settings.profileCard.cambiar_contrasena' | transloco" icon="bi bi-key" [loading]="savingPassword()"
                 data-action="submit-password" />
             </div>
           </form>
@@ -426,7 +436,7 @@ export class ProfileCard {
   }
 
   protected accessShort(me: UserProfile): string {
-    return me.origin === 'oidc' ? 'OIDC' : me.oidcLinked ? 'Contraseña u OIDC' : 'Contraseña';
+    return me.origin === 'oidc' ? 'OIDC' : me.oidcLinked ? translate('settings.profileCard.contrasena_u_oidc') : translate('settings.profileCard.contrasena');
   }
 
   protected accessIcon(me: UserProfile): string {
@@ -461,12 +471,12 @@ export class ProfileCard {
       const user = await this.auth.updateName(this.nameForm.getRawValue().name.trim());
       this.nameForm.setValue({ name: user.name });
       this.editingName.set(false);
-      this.messages.add({ severity: 'success', summary: 'Nombre guardado', life: 3000 });
+      this.messages.add({ severity: 'success', summary: translate('settings.profileCard.nombre_guardado'), life: 3000 });
     } catch (err) {
       this.messages.add({
         severity: 'error',
-        summary: 'No se pudo guardar',
-        detail: apiErrorMessage(err, 'Error al guardar el nombre.'),
+        summary: translate('settings.profileCard.no_se_pudo_guardar'),
+        detail: apiErrorMessage(err, translate('settings.profileCard.error_al_guardar_el')),
         life: 6000,
       });
     } finally {
@@ -478,10 +488,10 @@ export class ProfileCard {
     this.emailForm.markAllAsTouched();
     this.emailError.set(null);
     const { email, currentPassword } = this.emailForm.getRawValue();
-    if (this.emailForm.controls.email.invalid) return this.emailError.set('Ese email no es válido.');
-    if (this.emailForm.invalid) return this.emailError.set('Escribe tu contraseña actual.');
+    if (this.emailForm.controls.email.invalid) return this.emailError.set(translate('settings.profileCard.ese_email_no_es'));
+    if (this.emailForm.invalid) return this.emailError.set(translate('settings.profileCard.escribe_tu_contrasena_actual'));
     if (email.trim().toLowerCase() === this.auth.user()?.email)
-      return this.emailError.set('Ese ya es tu email.');
+      return this.emailError.set(translate('settings.profileCard.ese_ya_es_tu'));
     this.savingEmail.set(true);
     try {
       const user = await this.auth.changeEmail({ email: email.trim(), currentPassword });
@@ -489,12 +499,12 @@ export class ProfileCard {
       this.emailOpen.set(false);
       this.messages.add({
         severity: 'success',
-        summary: 'Email cambiado',
-        detail: `Ahora entras con ${user.email}.`,
+        summary: translate('settings.profileCard.email_cambiado'),
+        detail: translate('settings.profileCard.ahora_entras_con', { email: user.email }),
         life: 5000,
       });
     } catch (err) {
-      this.emailError.set(apiErrorMessage(err, 'No se pudo cambiar el email.'));
+      this.emailError.set(apiErrorMessage(err, translate('settings.profileCard.no_se_pudo_cambiar')));
       this.emailForm.controls.currentPassword.reset();
     } finally {
       this.savingEmail.set(false);
@@ -506,7 +516,7 @@ export class ProfileCard {
     this.passwordError.set(null);
     if (this.passwordForm.invalid) {
       if (this.passwordForm.controls.newPassword.hasError('minlength'))
-        this.passwordError.set(`La nueva contraseña debe tener al menos ${PASSWORD_MIN_LENGTH} caracteres.`);
+        this.passwordError.set(translate('settings.profileCard.la_nueva_contrasena_debe', { PASSWORD_MIN_LENGTH }));
       return;
     }
     const { currentPassword, newPassword } = this.passwordForm.getRawValue();
@@ -517,12 +527,12 @@ export class ProfileCard {
       this.passwordOpen.set(false);
       this.messages.add({
         severity: 'success',
-        summary: 'Contraseña cambiada',
-        detail: 'Tus otras sesiones se han cerrado.',
+        summary: translate('settings.profileCard.contrasena_cambiada'),
+        detail: translate('settings.profileCard.tus_otras_sesiones_se'),
         life: 5000,
       });
     } catch (err) {
-      this.passwordError.set(apiErrorMessage(err, 'No se pudo cambiar la contraseña.'));
+      this.passwordError.set(apiErrorMessage(err, translate('settings.profileCard.no_se_pudo_cambiar_2')));
       this.passwordForm.controls.currentPassword.reset();
     } finally {
       this.savingPassword.set(false);

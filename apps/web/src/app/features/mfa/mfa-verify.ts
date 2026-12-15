@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -15,23 +16,23 @@ import { BrandMark } from '../../shared/brand-mark';
  */
 @Component({
   selector: 'app-mfa-verify',
-  imports: [FormsModule, ButtonModule, InputTextModule, MessageModule, BrandMark],
+  imports: [TranslocoPipe, FormsModule, ButtonModule, InputTextModule, MessageModule, BrandMark],
   template: `
     <main class="page">
       <section class="card">
         <header>
           <app-brand-mark [size]="36" />
-          <h1>Verificación en dos pasos</h1>
+          <h1>{{ 'mfa.verify.verificacion_en_dos_pasos' | transloco }}</h1>
           <p>
             @if (recovery()) {
-              Escribe uno de tus códigos de recuperación. Cada uno sirve una sola vez.
+              {{ 'mfa.verify.escribe_uno_de_tus' | transloco }}
             } @else {
-              Escribe el código de 6 cifras de tu app de autenticación.
+              {{ 'mfa.verify.escribe_el_codigo_de' | transloco }}
             }
           </p>
         </header>
         <form (ngSubmit)="submit()" novalidate>
-          <label for="mfa-code" class="sr-only">{{ recovery() ? 'Código de recuperación' : 'Código' }}</label>
+          <label for="mfa-code" class="sr-only">{{ recovery() ? ('mfa.verify.codigo_de_recuperacion' | transloco) : ('mfa.verify.codigo' | transloco) }}</label>
           <input pInputText id="mfa-code" name="code" [(ngModel)]="code" autocomplete="one-time-code"
             [attr.inputmode]="recovery() ? 'text' : 'numeric'" [maxlength]="recovery() ? 19 : 6"
             [placeholder]="recovery() ? 'xxxx-xxxx-xxxx-xxxx' : '123456'" class="code" fluid />
@@ -39,12 +40,12 @@ import { BrandMark } from '../../shared/brand-mark';
             <p-message severity="error" icon="bi bi-exclamation-triangle" role="alert" data-mfa-error>
               {{ message }}</p-message>
           }
-          <p-button type="submit" label="Entrar" icon="bi bi-box-arrow-in-right" [loading]="busy()" fluid
+          <p-button type="submit" [label]="'mfa.verify.entrar' | transloco" icon="bi bi-box-arrow-in-right" [loading]="busy()" fluid
             data-action="mfa-verify" />
           <p-button type="button" [text]="true" size="small" fluid (onClick)="toggleRecovery()"
-            [label]="recovery() ? 'Usar la app de autenticación' : 'He perdido el móvil: usar un código de recuperación'"
+            [label]="recovery() ? ('mfa.verify.usar_la_app_de' | transloco) : ('mfa.verify.he_perdido_el_movil' | transloco)"
             data-action="toggle-recovery" />
-          <p-button type="button" label="Volver" severity="secondary" [text]="true" size="small" fluid
+          <p-button type="button" [label]="'mfa.verify.volver' | transloco" severity="secondary" [text]="true" size="small" fluid
             (onClick)="back()" />
         </form>
       </section>
@@ -120,9 +121,9 @@ export class MfaVerify {
 
 function verifyError(err: unknown): string {
   if (err instanceof HttpErrorResponse) {
-    if (err.status === 400) return 'El código no es correcto.';
-    if (err.status === 429) return 'Demasiados intentos. Espera un minuto y vuelve a probar.';
-    if (err.status === 0) return 'No se puede conectar con la API.';
+    if (err.status === 400) return translate('mfa.verify.el_codigo_no_es');
+    if (err.status === 429) return translate('mfa.verify.demasiados_intentos_espera_un');
+    if (err.status === 0) return translate('mfa.verify.no_se_puede_conectar');
   }
-  return 'No se pudo comprobar el código.';
+  return translate('mfa.verify.no_se_pudo_comprobar');
 }

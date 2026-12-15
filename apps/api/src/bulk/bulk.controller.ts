@@ -32,10 +32,10 @@ import { BulkService } from './bulk.service.js';
 @ApiTags('assets')
 @ApiCookieAuth()
 @ApiUnauthorizedResponse()
-@ApiForbiddenResponse({ description: 'Sin el permiso de la acción' })
+@ApiForbiddenResponse({ description: 'Without the permission for the action' })
 @ApiBadRequestResponse({
   description:
-    'Sin assets, con assetIds y vulnerabilityIds a la vez o más de 500',
+    'No assets, both assetIds and vulnerabilityIds, or more than 500',
 })
 @Controller('assets/bulk')
 export class BulkController {
@@ -45,7 +45,7 @@ export class BulkController {
   @Post('preview')
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: BulkPreviewResponseDto })
-  @ApiNotFoundResponse({ description: 'Ningún asset afectado por esos CVE' })
+  @ApiNotFoundResponse({ description: 'No asset affected by those CVEs' })
   preview(@Body() body: BulkAssetTargetDto): Promise<BulkPreviewResponse> {
     return this.bulk.preview(body);
   }
@@ -65,7 +65,7 @@ export class BulkController {
   @HttpCode(HttpStatus.OK)
   @Can('projects.write')
   @ApiOkResponse({ type: BulkOperationResultDto })
-  @ApiNotFoundResponse({ description: 'Proyecto no encontrado' })
+  @ApiNotFoundResponse({ description: 'Project not found' })
   project(
     @Body() body: BulkProjectDto,
     @AuditCtx() actor: AuditActor,

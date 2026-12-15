@@ -110,7 +110,7 @@ export class PleskDiscoverer implements Discoverer {
       const result = await host.query({ name: `plesk-${query}` });
       if (result.code !== 0)
         throw new DiscoveryError(
-          `No se pudo leer Plesk: plesk db (${query}) falló${failure(result)}`,
+          `Could not read Plesk: plesk db (${query}) failed${failure(result)}`,
         );
       const out: T[] = [];
       for (const line of lines(result.stdout)) {
@@ -120,7 +120,7 @@ export class PleskDiscoverer implements Discoverer {
         else {
           complete = false;
           warnings.push(
-            `plesk db (${query}) devolvió una fila que no se entiende`,
+            `plesk db (${query}) returned a row that cannot be understood`,
           );
         }
       }
@@ -201,7 +201,7 @@ export class PleskDiscoverer implements Discoverer {
     )) {
       const subscription = subscriptionOf(d);
       if (!subscription) {
-        lost(`${d.name}: su suscripción (${d.webspace}) no aparece en Plesk`);
+        lost(`${d.name}: its subscription (${d.webspace}) does not appear in Plesk`);
         continue;
       }
       const kind: PleskDomainKind =
@@ -220,7 +220,7 @@ export class PleskDiscoverer implements Discoverer {
       const target = byId.get(a.domain);
       const subscription = target && subscriptionOf(target);
       if (!target || !subscription) {
-        lost(`alias ${a.name}: su dominio (${a.domain}) no aparece en Plesk`);
+        lost(`alias ${a.name}: its domain (${a.domain}) does not appear in Plesk`);
         continue;
       }
       addDomain(a.name, 'alias', a.status, subscription, {
@@ -234,7 +234,7 @@ export class PleskDiscoverer implements Discoverer {
       const d = byId.get(b.domain);
       if (!d) {
         lost(
-          `base de datos ${b.name}: su dominio (${b.domain}) no aparece en Plesk`,
+          `database ${b.name}: its domain (${b.domain}) does not appear in Plesk`,
         );
         continue;
       }
@@ -269,7 +269,7 @@ export class PleskDiscoverer implements Discoverer {
       const parsed = parseCertificate(c.cert);
       if (!parsed)
         warnings.push(
-          `certificado ${c.name}: no se pudo leer la parte pública`,
+          `certificate ${c.name}: could not read the public part`,
         );
       const repository = owner?.name ?? 'admin';
       const naturalKey = pleskCertificateKey(h, repository, c.name);
@@ -332,7 +332,7 @@ export class PleskDiscoverer implements Discoverer {
     return {
       target: null,
       reason:
-        'Las suscripciones, dominios, bases de datos y certificados de Plesk no se recogen con Ansible: sus datos vienen del servidor Plesk',
+        'Plesk subscriptions, domains, databases and certificates are not collected with Ansible: their data come from the Plesk server',
     };
   }
 }
@@ -451,7 +451,8 @@ function parseObject(line: string): Record<string, unknown> | null {
 }
 
 function failure(result: HostCommandResult): string {
-  if (result.code === null) return ' (tiempo agotado)';
+  if (result.code === null) return ' (timed out)';
   const line = lines(result.stderr).at(-1);
-  return ` (código ${result.code})${line ? `: ${line.slice(0, 200)}` : ''}`;
+  const detail = line ? `: ${line.slice(0, 200)}` : '';
+  return ` (code ${result.code})${detail}`;
 }

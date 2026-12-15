@@ -26,6 +26,9 @@ describe('parseCycloneDx', () => {
       ecosystem: 'deb',
       purl: 'pkg:deb/debian/adduser@3.134?arch=all&distro=debian-12.5',
       pkgPath: null,
+      // Mismo nombre que su origen: solo la versión.
+      srcName: null,
+      srcVersion: '3.134',
     });
     // Lo guardado no lleva etiquetas (pueden llevar secretos) ni vulnerabilidades.
     expect(IMAGE).toContain('aquasecurity:trivy:Labels:maintainer');
@@ -48,7 +51,46 @@ describe('parseCycloneDx', () => {
       ecosystem: 'npm',
       purl: 'pkg:npm/%40acme/util@1.2.3',
       pkgPath: 'app/node_modules/@acme/util/package.json',
+      srcName: null,
+      srcVersion: null,
     });
+  });
+
+  it('paquete de origen de la distro con epoch y release (issue #5)', () => {
+    const prop = (name: string, value: string) => ({ name: `aquasecurity:trivy:${name}`, value });
+    const sbom = parseCycloneDx(
+      JSON.stringify({
+        bomFormat: 'CycloneDX',
+        specVersion: '1.6',
+        components: [
+          {
+            type: 'library',
+            name: 'linux-image-6.8.0-45-generic',
+            version: '6.8.0-45.45',
+            purl: 'pkg:deb/ubuntu/linux-image-6.8.0-45-generic@6.8.0-45.45',
+            properties: [prop('SrcName', 'linux-signed'), prop('SrcVersion', '6.8.0'), prop('SrcRelease', '45.45')],
+          },
+          {
+            type: 'library',
+            name: 'libssl3',
+            version: '1:3.0.13-0ubuntu3.4',
+            purl: 'pkg:deb/ubuntu/libssl3@3.0.13-0ubuntu3.4?epoch=1',
+            properties: [
+              prop('SrcName', 'openssl'),
+              prop('SrcVersion', '3.0.13'),
+              prop('SrcRelease', '0ubuntu3.4'),
+              prop('SrcEpoch', '1'),
+            ],
+          },
+        ],
+      }),
+    );
+    expect(sbom.packages.map((p) => [p.name, p.srcName, p.srcVersion])).toEqual(
+      expect.arrayContaining([
+        ['linux-image-6.8.0-45-generic', 'linux-signed', '6.8.0-45.45'],
+        ['libssl3', 'openssl', '1:3.0.13-0ubuntu3.4'],
+      ]),
+    );
   });
 
   it('Maven: grupo:artefacto, como en los findings de Trivy', () => {
@@ -106,9 +148,9 @@ describe('parseCycloneDx', () => {
   });
 
   it.each([
-    ['no es JSON', 'no json', /no es JSON/],
-    ['no es CycloneDX', '{"bomFormat":"SPDX"}', /no reconocido/],
-    ['sin specVersion', '{"bomFormat":"CycloneDX"}', /no reconocido/],
+    ['no es JSON', 'no json', /not JSON/],
+    ['no es CycloneDX', '{"bomFormat":"SPDX"}', /Unrecognized/],
+    ['sin specVersion', '{"bomFormat":"CycloneDX"}', /Unrecognized/],
   ])('rechaza un SBOM que %s', (_name, json, error) => {
     expect(() => parseCycloneDx(json)).toThrow(TrivyError);
     expect(() => parseCycloneDx(json)).toThrow(error);

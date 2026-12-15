@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import {
   Component,
   ElementRef,
@@ -9,6 +10,7 @@ import {
   viewChild,
   type AfterViewInit,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
@@ -22,7 +24,7 @@ import {
 import { AutoComplete, AutoCompleteModule } from '@openng/optimus-ui/autocomplete';
 import type { AutoCompleteCompleteEvent } from '@openng/optimus-ui/types/autocomplete';
 import { TagModule } from '@openng/optimus-ui/tag';
-import { catchError, of } from 'rxjs';
+import { catchError, map, of, Subject, switchMap } from 'rxjs';
 import { FindingsApi } from '../core/api/findings-api';
 import {
   ASSET_STATUS_LABELS,
@@ -68,7 +70,7 @@ export function searchGroups(
     : null;
   const groups: SearchGroup[] = [
     {
-      label: 'Ir a',
+      label: translate('layout.globalSearch.ir_a'),
       items: direct
         ? [direct]
         : [
@@ -80,7 +82,7 @@ export function searchGroups(
   const assets = (suggestions?.assets ?? []).map(
     (asset): SearchOption => ({ kind: 'asset', asset }),
   );
-  if (assets.length) groups.push({ label: 'Inventario', items: assets });
+  if (assets.length) groups.push({ label: translate('layout.globalSearch.inventario'), items: assets });
   const cves = (suggestions?.vulnerabilities ?? [])
     .filter((v) => v.vulnerabilityId !== cve)
     .map(
@@ -91,11 +93,11 @@ export function searchGroups(
         title: v.title,
       }),
     );
-  if (cves.length) groups.push({ label: 'Vulnerabilidades', items: cves });
+  if (cves.length) groups.push({ label: translate('layout.globalSearch.vulnerabilidades'), items: cves });
   const packages = (suggestions?.packages ?? []).map(
     (p): SearchOption => ({ kind: 'package', ...p }),
   );
-  if (packages.length) groups.push({ label: 'Paquetes', items: packages });
+  if (packages.length) groups.push({ label: translate('layout.globalSearch.paquetes'), items: packages });
   return groups;
 }
 
@@ -144,7 +146,7 @@ export function searchTarget(option: SearchOption): {
  */
 @Component({
   selector: 'app-global-search',
-  imports: [FormsModule, AutoCompleteModule, TagModule],
+  imports: [TranslocoPipe, FormsModule, AutoCompleteModule, TagModule],
   template: `
     <p-autocomplete
       [ngModel]="value()"
@@ -163,8 +165,8 @@ export function searchTarget(option: SearchOption): {
       [focusOnHover]="false"
       scrollHeight="min(28rem, 70vh)"
       [showEmptyMessage]="false"
-      placeholder="Buscar recursos, CVE o paquetes  ( / )"
-      ariaLabel="Buscar recursos, CVE o paquetes"
+      [placeholder]="'layout.globalSearch.buscar_recursos_cve_o' | transloco"
+      [ariaLabel]="'layout.globalSearch.buscar_recursos_cve_o_2' | transloco"
       inputId="global-search"
       styleClass="global-search"
       [fluid]="true"
@@ -193,7 +195,7 @@ export function searchTarget(option: SearchOption): {
               <i class="bi bi-box-seam" aria-hidden="true"></i>
               <code>{{ o.name }}</code>
               <span class="muted">
-                {{ o.vulnerabilities }} CVE · {{ o.assets }} {{ o.assets === 1 ? 'asset' : 'assets' }}
+                {{ o.vulnerabilities }} CVE · {{ o.assets }} {{ o.assets === 1 ? ('layout.globalSearch.asset' | transloco) : ('layout.globalSearch.assets' | transloco) }}
               </span>
             </span>
           }
@@ -202,14 +204,14 @@ export function searchTarget(option: SearchOption): {
               <i class="bi {{ typeIcons[o.asset.type] }}" aria-hidden="true"></i>
               <span>{{ o.asset.name }}</span>
               <span class="muted ellipsis">
-                {{ typeLabels[o.asset.type] }}@if (o.asset.parentName) { · en {{ o.asset.parentName }}}@if (o.asset.address) { · {{ o.asset.address }}}@if (o.asset.status !== 'active') { · {{ statusLabels[o.asset.status] }}}
+                {{ typeLabels[o.asset.type] }}@if (o.asset.parentName) { {{ 'layout.globalSearch.en' | transloco: { parentName: o.asset.parentName } }}}@if (o.asset.address) { · {{ o.asset.address }}}@if (o.asset.status !== 'active') { · {{ statusLabels[o.asset.status] }}}
               </span>
             </span>
           }
           @case ('text') {
             <span class="opt" [attr.data-option]="'text:' + o.scope">
               <i class="bi {{ o.scope === 'inventory' ? 'bi-diagram-3' : 'bi-shield-exclamation' }}" aria-hidden="true"></i>
-              Buscar «{{ o.text }}» en {{ o.scope === 'inventory' ? 'el inventario' : 'vulnerabilidades' }}
+              {{ 'layout.globalSearch.buscar_en' | transloco: { text: o.text, el_inventario: (o.scope === 'inventory' ? ('layout.globalSearch.el_inventario' | transloco) : ('layout.globalSearch.resultados_vulnerabilidades' | transloco)) } }}
             </span>
           }
         }
@@ -283,18 +285,35 @@ export class GlobalSearch implements AfterViewInit {
     if (this.autofocus()) setTimeout(() => this.focus());
   }
 
+  /**
+   * Textos que piden sugerencias. Con `switchMap`, cada tecla cancela la petición anterior que
+   * siguiera en vuelo (antes seguían todas y se quedaban ocupando conexiones).
+   */
+  private readonly queries = new Subject<string>();
+
+  constructor() {
+    this.queries
+      .pipe(
+        switchMap((text) =>
+          this.api.suggest(text.trim()).pipe(
+            catchError(() => of(null)),
+            map((s) => ({ text, s })),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe(({ text, s }) => {
+        if (s && typeof this.value() === 'string' && this.value() === text)
+          this.groups.set(searchGroups(text, s));
+      });
+  }
+
   complete(event: AutoCompleteCompleteEvent): void {
     const text = event.query;
     this.resetFocusedOption();
     // La acción directa sale ya; las sugerencias del inventario, al llegar.
     this.groups.set(searchGroups(text, null));
-    this.api
-      .suggest(text.trim())
-      .pipe(catchError(() => of(null)))
-      .subscribe((s) => {
-        if (s && typeof this.value() === 'string' && this.value() === text)
-          this.groups.set(searchGroups(text, s));
-      });
+    this.queries.next(text);
   }
 
   go(option: SearchOption): void {

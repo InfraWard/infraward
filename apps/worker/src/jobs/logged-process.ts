@@ -48,7 +48,7 @@ export function loggedRunner(inner: ProcessRunner): ProcessRunner {
           log.add(
             'error',
             'output',
-            `Sin terminar: superó ${Math.round(timeoutMs / 1000)} s o se abortó`,
+            `Unfinished: exceeded ${Math.round(timeoutMs / 1000)} s or was aborted`,
           );
         for (const line of tailLines(result.stderr))
           log.add('warn', 'output', line);
@@ -58,7 +58,7 @@ export function loggedRunner(inner: ProcessRunner): ProcessRunner {
       log.add(
         'error',
         'command',
-        `${command}: no se pudo lanzar (${(error as Error).name})`,
+        `${command}: could not be started (${(error as Error).name})`,
         {
           durationMs: Date.now() - started,
           exitCode: null,
@@ -93,8 +93,8 @@ export function loggedStreamer(inner: ProcessStreamer): ProcessStreamer {
           'error',
           'output',
           result.limit === 'size'
-            ? 'Cortado: superó el tamaño máximo'
-            : 'Cortado: superó el tiempo máximo',
+            ? 'Cut: exceeded the maximum size'
+            : 'Cut: exceeded the maximum time',
         );
       if (failed)
         for (const line of tailLines(result.stderr))
@@ -104,7 +104,7 @@ export function loggedStreamer(inner: ProcessStreamer): ProcessStreamer {
       log.add(
         'error',
         'command',
-        `${command}: falló (${(error as Error).name})`,
+        `${command}: failed (${(error as Error).name})`,
         {
           durationMs: Date.now() - started,
           exitCode: null,

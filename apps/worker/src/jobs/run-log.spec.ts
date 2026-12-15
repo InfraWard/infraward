@@ -102,7 +102,7 @@ describe('describeCommand', () => {
         '--',
         'h',
       ]),
-    ).toBe('ssh (conexión maestra) u@h:22');
+    ).toBe('ssh (master connection) u@h:22');
     expect(
       describeCommand('ssh', [
         '-F',
@@ -144,7 +144,7 @@ describe('describeCommand', () => {
         }),
         '/app/ansible/collect/collect.yml',
       ]),
-    ).toBe('ansible-playbook collect.yml (conexión pct)');
+    ).toBe('ansible-playbook collect.yml (connection pct)');
     expect(
       describeCommand('trivy', [
         'rootfs',
@@ -172,11 +172,11 @@ describe('salida de ansible-playbook', () => {
 
   it('tareas, fallos (sin el JSON entero), avisos y resumen', () => {
     expect(ansibleLines(stdout)).toEqual([
-      { level: 'debug', text: 'Tarea: Facts del sistema' },
-      { level: 'debug', text: 'Tarea: Paquetes' },
+      { level: 'debug', text: 'Task: Facts del sistema' },
+      { level: 'debug', text: 'Task: Paquetes' },
       {
         level: 'error',
-        text: 'fatal: [target]: FAILED! No hay python (código 127) stderr: sh: python3: not found',
+        text: 'fatal: [target]: FAILED! No hay python (code 127) stderr: sh: python3: not found',
       },
       {
         level: 'warn',
@@ -184,7 +184,7 @@ describe('salida de ansible-playbook', () => {
       },
       {
         level: 'warn',
-        text: 'Resumen: target : ok=3 changed=0 unreachable=0 failed=1 skipped=0',
+        text: 'Summary: target : ok=3 changed=0 unreachable=0 failed=1 skipped=0',
       },
     ]);
   });
@@ -204,7 +204,7 @@ describe('tailLines', () => {
     const text = Array.from({ length: 50 }, (_, i) => `l${i}`).join('\n\n');
     const lines = tailLines(text, 3);
     expect(lines).toEqual([
-      '(47 líneas anteriores omitidas)',
+      '(47 earlier lines omitted)',
       'l47',
       'l48',
       'l49',

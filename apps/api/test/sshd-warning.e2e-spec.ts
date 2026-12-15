@@ -113,7 +113,8 @@ describe('Aviso de login de root o por contraseña en sshd (e2e)', () => {
       kbdInteractiveAuthentication: false,
     });
     expect(JSON.stringify(f)).not.toMatch(/centinela-sshd|ssh_host_ed25519_key/);
-    expect(f.infraward.sudoersNotes ?? []).toEqual([]);
+    // Con la v7 solo falta la nota de la v9 (accesos).
+    expect(f.infraward.sudoersNotes ?? []).toEqual([expect.stringContaining('requires sudoers v9')]);
     expect((await treeNode()).sshdRisk).toBe('root-password');
     const dash = (await request('GET', '/dashboard')).json<DashboardSummary>();
     expect(dash.attention.sshdPasswordLogin.count).toBe(1);
@@ -140,7 +141,10 @@ describe('Aviso de login de root o por contraseña en sshd (e2e)', () => {
     const f = await facts();
     expect(f.sshd).toBeNull();
     expect(f.infraward.warnings).toEqual([]);
-    expect(f.infraward.sudoersNotes).toEqual([expect.stringContaining('requiere sudoers v7')]);
+    expect(f.infraward.sudoersNotes).toEqual([
+      expect.stringContaining('requires sudoers v7'),
+      expect.stringContaining('requires sudoers v9'),
+    ]);
     expect((await treeNode()).sshdRisk).toBeNull();
   });
 });

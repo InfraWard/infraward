@@ -1,3 +1,4 @@
+import { trimEndChar } from '@infraward/shared-types';
 import { createHash, generateKeyPairSync, randomBytes } from 'node:crypto';
 
 const KEY_TYPE = 'ssh-ed25519';
@@ -57,12 +58,11 @@ export function parseSshPublicKey(line: string): SshPublicKey | null {
 /** Huella `SHA256:<base64 sin relleno>` de una clave pública, como la de `ssh-keygen -lf`. */
 export function sshPublicKeyFingerprint(line: string): string {
   const key = parseSshPublicKey(line);
-  if (!key) throw new Error('No es una clave pública SSH');
+  if (!key) throw new Error('Not an SSH public key');
   const digest = createHash('sha256')
     .update(Buffer.from(key.blob, 'base64'))
-    .digest('base64')
-    .replace(/=+$/, '');
-  return `SHA256:${digest}`;
+    .digest('base64');
+  return `SHA256:${trimEndChar(digest, '=')}`;
 }
 
 function encodePrivateKey(

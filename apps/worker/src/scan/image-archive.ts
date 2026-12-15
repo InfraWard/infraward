@@ -28,39 +28,39 @@ interface ArchiveEntry {
 export async function verifyImageArchive(path: string, imageId: string): Promise<void> {
   const entries = await readArchive(path);
   if (entries.has('index.json'))
-    throw new ImageArchiveError('El archivo trae index.json: se esperaba un docker-archive');
+    throw new ImageArchiveError('The archive has index.json: a docker-archive was expected');
   const manifestJson = entries.get('manifest.json')?.json;
-  if (!manifestJson) throw new ImageArchiveError('El archivo no trae manifest.json');
+  if (!manifestJson) throw new ImageArchiveError('The archive has no manifest.json');
   let manifest: unknown;
   try {
     manifest = JSON.parse(manifestJson);
   } catch {
-    throw new ImageArchiveError('manifest.json no es JSON');
+    throw new ImageArchiveError('manifest.json is not JSON');
   }
   if (!Array.isArray(manifest) || manifest.length !== 1)
-    throw new ImageArchiveError('manifest.json tiene que describir una sola imagen');
+    throw new ImageArchiveError('manifest.json must describe a single image');
   const { Config: configName, Layers: layers } = manifest[0] as {
     Config?: unknown;
     Layers?: unknown;
   };
   if (typeof configName !== 'string' || !Array.isArray(layers))
-    throw new ImageArchiveError('manifest.json sin Config o Layers');
+    throw new ImageArchiveError('manifest.json without Config or Layers');
   const config = entries.get(normalize(configName));
-  if (!config?.json) throw new ImageArchiveError('Falta el config de la imagen');
+  if (!config?.json) throw new ImageArchiveError('The image config is missing');
   if (`sha256:${config.sha256}` !== imageId)
-    throw new ImageArchiveError('El config no es el de la imagen pedida');
+    throw new ImageArchiveError('The config is not the one of the requested image');
   let diffIds: unknown;
   try {
     diffIds = (JSON.parse(config.json) as { rootfs?: { diff_ids?: unknown } }).rootfs?.diff_ids;
   } catch {
-    throw new ImageArchiveError('El config no es JSON');
+    throw new ImageArchiveError('The config is not JSON');
   }
   if (!Array.isArray(diffIds) || diffIds.length !== layers.length)
-    throw new ImageArchiveError('Las capas no coinciden con rootfs.diff_ids');
+    throw new ImageArchiveError('The layers do not match rootfs.diff_ids');
   layers.forEach((layer, i) => {
     const entry = typeof layer === 'string' ? entries.get(normalize(layer)) : undefined;
     if (!entry || `sha256:${entry.sha256}` !== diffIds[i])
-      throw new ImageArchiveError(`La capa ${i + 1} no es la del config de la imagen`);
+      throw new ImageArchiveError(`Layer ${i + 1} is not the one in the image config`);
   });
 }
 
@@ -83,7 +83,7 @@ export async function readArchive(path: string): Promise<Map<string, ArchiveEntr
     const header = Buffer.alloc(BLOCK);
     for (;;) {
       const { bytesRead } = await file.read(header, 0, BLOCK, offset);
-      if (bytesRead < BLOCK) throw new ImageArchiveError('Tar cortado');
+      if (bytesRead < BLOCK) throw new ImageArchiveError('Truncated tar');
       offset += BLOCK;
       if (header.every((b) => b === 0)) break;
       const size = octal(header.subarray(124, 136));
@@ -91,7 +91,7 @@ export async function readArchive(path: string): Promise<Map<string, ArchiveEntr
       const data = offset;
       offset += Math.ceil(size / BLOCK) * BLOCK;
       if (type === 'L' || type === 'x') {
-        if (size > 64 * 1024) throw new ImageArchiveError('Cabecera de tar demasiado grande');
+        if (size > 64 * 1024) throw new ImageArchiveError('Tar header too large');
         const buf = Buffer.alloc(size);
         await file.read(buf, 0, size, data);
         const text = buf.toString('utf8');
@@ -105,7 +105,7 @@ export async function readArchive(path: string): Promise<Map<string, ArchiveEntr
       const name = normalize(longName ?? ustarName(header));
       longName = null;
       if (type !== '0' && type !== '\0') continue;
-      if (entries.has(name)) throw new ImageArchiveError(`Fichero repetido en el tar: ${name}`);
+      if (entries.has(name)) throw new ImageArchiveError(`Repeated file in the tar: ${name}`);
       const hash = createHash('sha256');
       const keep = name.endsWith('.json') && size <= JSON_MAX_BYTES;
       const parts: Buffer[] = [];
@@ -113,7 +113,7 @@ export async function readArchive(path: string): Promise<Map<string, ArchiveEntr
         const len = Math.min(CHUNK, size - done);
         const buf = Buffer.alloc(len);
         const { bytesRead: n } = await file.read(buf, 0, len, data + done);
-        if (n < len) throw new ImageArchiveError('Tar cortado');
+        if (n < len) throw new ImageArchiveError('Truncated tar');
         hash.update(buf);
         if (keep) parts.push(buf);
         done += len;
@@ -149,6 +149,6 @@ function octal(field: Buffer): number {
     return n;
   }
   const text = cString(field).trim();
-  if (!/^[0-7]*$/.test(text)) throw new ImageArchiveError('Tar no válido');
+  if (!/^[0-7]*$/.test(text)) throw new ImageArchiveError('Invalid tar');
   return text ? parseInt(text, 8) : 0;
 }

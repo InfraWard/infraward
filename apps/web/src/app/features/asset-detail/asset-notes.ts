@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ASSET_NOTES_MAX, type Asset } from '@infraward/shared-types';
@@ -17,15 +18,15 @@ import { renderMarkdown } from '../../shared/markdown';
  */
 @Component({
   selector: 'app-asset-notes',
-  imports: [FormsModule, ButtonModule, CardModule, SelectButtonModule, TextareaModule],
+  imports: [TranslocoPipe, FormsModule, ButtonModule, CardModule, SelectButtonModule, TextareaModule],
   template: `
     <p-card styleClass="card" data-section="notes">
       <ng-template #title>
-        <i class="bi bi-journal-text" aria-hidden="true"></i> Notas
+        <i class="bi bi-journal-text" aria-hidden="true"></i> {{ 'assetDetail.notes.notas' | transloco }}
         @if (!editing() && auth.can('assets.write')) {
           <span class="spacer"></span>
           <p-button
-            [label]="html() ? 'Editar' : 'Añadir notas'"
+            [label]="html() ? ('assetDetail.notes.editar' | transloco) : ('assetDetail.notes.anadir_notas' | transloco)"
             [icon]="html() ? 'bi bi-pencil' : 'bi bi-plus-lg'"
             severity="secondary"
             [text]="true"
@@ -44,7 +45,7 @@ import { renderMarkdown } from '../../shared/markdown';
           (ngModelChange)="mode.set($event)"
           [allowEmpty]="false"
           size="small"
-          aria-label="Escribir o vista previa"
+          [attr.aria-label]="'assetDetail.notes.escribir_o_vista_previa' | transloco"
         />
         @if (mode() === 'write') {
           <textarea
@@ -52,8 +53,8 @@ import { renderMarkdown } from '../../shared/markdown';
             class="editor"
             rows="10"
             [attr.maxlength]="max"
-            aria-label="Notas en Markdown"
-            placeholder="Markdown: # título, **negrita**, - listas, [enlace](https://…)"
+            [attr.aria-label]="'assetDetail.notes.notas_en_markdown' | transloco"
+            [placeholder]="'assetDetail.notes.markdown_titulo_negrita_listas' | transloco"
             [ngModel]="draft()"
             (ngModelChange)="draft.set($event)"
             data-notes-input
@@ -64,13 +65,13 @@ import { renderMarkdown } from '../../shared/markdown';
         }
         <div class="actions">
           <p-button
-            label="Cancelar"
+            [label]="'assetDetail.notes.cancelar' | transloco"
             severity="secondary"
             [text]="true"
             (onClick)="editing.set(false)"
           />
           <p-button
-            label="Guardar"
+            [label]="'assetDetail.notes.guardar' | transloco"
             icon="bi bi-check-lg"
             [loading]="saving()"
             (onClick)="save()"
@@ -80,7 +81,7 @@ import { renderMarkdown } from '../../shared/markdown';
       } @else if (html()) {
         <div class="markdown" [innerHTML]="html()" data-notes></div>
       } @else {
-        <p class="muted">Sin notas.</p>
+        <p class="muted">{{ 'assetDetail.notes.sin_notas' | transloco }}</p>
       }
     </p-card>
   `,
@@ -180,8 +181,8 @@ export class AssetNotes {
   protected readonly auth = inject(AuthService);
   protected readonly max = ASSET_NOTES_MAX;
   protected readonly modes = [
-    { label: 'Escribir', value: 'write' },
-    { label: 'Vista previa', value: 'preview' },
+    { label: translate('assetDetail.notes.escribir'), value: 'write' },
+    { label: translate('assetDetail.notes.vista_previa'), value: 'preview' },
   ];
 
   readonly asset = input.required<Asset>();
@@ -207,15 +208,15 @@ export class AssetNotes {
       next: (asset) => {
         this.saving.set(false);
         this.editing.set(false);
-        this.messages.add({ severity: 'success', summary: 'Notas guardadas', life: 2500 });
+        this.messages.add({ severity: 'success', summary: translate('assetDetail.notes.notas_guardadas'), life: 2500 });
         this.changed.emit(asset);
       },
       error: (err: unknown) => {
         this.saving.set(false);
         this.messages.add({
           severity: 'error',
-          summary: 'No se pudieron guardar las notas',
-          detail: apiErrorMessage(err, 'Inténtalo de nuevo.'),
+          summary: translate('assetDetail.notes.no_se_pudieron_guardar'),
+          detail: apiErrorMessage(err, translate('assetDetail.notes.intentalo_de_nuevo')),
         });
       },
     });

@@ -72,7 +72,7 @@ describe('SystemProcessor', () => {
     expect(progress).toEqual([0, 25, 50, 75, 100]);
     const events = logs.map((l) => JSON.parse(l) as JobProgressEvent);
     expect(events.map((e) => e.progress)).toEqual(progress);
-    expect(events.at(-1)?.message).toBe('Paso 4/4');
+    expect(events.at(-1)?.message).toBe('Step 4/4');
     expect(events.every((e) => !Number.isNaN(Date.parse(e.at)))).toBe(true);
   });
 
@@ -90,7 +90,7 @@ describe('SystemProcessor', () => {
     const { job } = fakeJob('vulnerability.lookup', {
       vulnerabilityId: '../../etc/passwd',
     });
-    await expect(processor.process(job)).rejects.toThrow(/no válido/);
+    await expect(processor.process(job)).rejects.toThrow(/Invalid vulnerability identifier/);
   });
 
   it('falla con un job desconocido', async () => {

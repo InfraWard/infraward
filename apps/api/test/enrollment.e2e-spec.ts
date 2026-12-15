@@ -327,7 +327,7 @@ describe('Enrolamiento (e2e)', () => {
       expect(enrollment.jobId).toBeTruthy();
       expect(enrollment.confirmedAt).toBeTruthy();
       expect(enrollment.error).toMatch(
-        /No se pudo leer la host key de 127\.0\.0\.1:1/,
+        /Could not read the host key of 127\.0\.0\.1:1/,
       );
       const asset = (
         await request('GET', `/assets/${server.asset.id}`)

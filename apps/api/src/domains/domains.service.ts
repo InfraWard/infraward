@@ -1,3 +1,4 @@
+import { apiError } from '../common/api-error.js';
 import {
   BadRequestException,
   ConflictException,
@@ -155,7 +156,7 @@ export class DomainsService {
 
   async get(id: string): Promise<Connector> {
     const found = (await this.list()).find((c) => c.id === id);
-    if (!found) throw new NotFoundException('Conector no encontrado');
+    if (!found) throw new NotFoundException(apiError('connector.not_found', 'Connector not found'));
     return found;
   }
 
@@ -212,7 +213,7 @@ export class DomainsService {
       outcome: verify?.ok ? 'success' : 'failure',
       details: {
         zones: verify?.zones ?? 0,
-        error: verify ? verify.error : 'el worker no respondió a tiempo',
+        error: verify ? verify.error : 'the worker did not answer in time',
       },
     });
     return { verify };
@@ -221,7 +222,7 @@ export class DomainsService {
   async sync(id: string, actor: AuditActor): Promise<EnqueueJobResponse> {
     const asset = await this.connector(id);
     if (!asset.credentials.apiToken)
-      throw new ConflictException('El conector no tiene token');
+      throw new ConflictException(apiError('connector.no_token', 'The connector has no token'));
     const job = await this.jobs.enqueue(
       JOB_NAMES.domainsSync,
       { assetId: id, trigger: 'manual' },
@@ -363,7 +364,7 @@ export class DomainsService {
         [target, actor.actorEmail],
       );
       if (rows.length === 0)
-        throw new ConflictException('No hay avisos informativos con ese destino');
+        throw new ConflictException(apiError('dns.no_informational', 'There are no informational warnings with that destination'));
       await this.audit.record(actor, 'dns.check_accepted', {
         target: { type: 'dns_target', label: target },
         details: { level: 'info', bulk: true, count: rows.length },
@@ -392,7 +393,7 @@ export class DomainsService {
         where: { id },
         select: { id: true, name: true, type: true },
       });
-      if (!asset) throw new NotFoundException('Asset no encontrado');
+      if (!asset) throw new NotFoundException(apiError('asset.not_found', 'Asset not found'));
       const [[row]]: [CheckRow[], number] = await m.query(
         accept
           ? `UPDATE dns_record_checks SET accepted_value_hash = value_hash,
@@ -406,7 +407,7 @@ export class DomainsService {
       );
       if (!row)
         throw new ConflictException(
-          accept ? 'El registro no tiene ningún aviso' : 'El registro no tiene comprobación',
+          accept ? 'The record has no warnings' : 'The record has no check',
         );
       await this.audit.record(
         actor,
@@ -438,7 +439,7 @@ export class DomainsService {
     actor: AuditActor,
   ): Promise<ExpiryWarningSettings> {
     if (new Set(days).size !== days.length)
-      throw new BadRequestException('Los umbrales no se pueden repetir');
+      throw new BadRequestException(apiError('expiry.duplicate_thresholds', 'Thresholds cannot repeat'));
     const next = normalizeExpiryDays(days);
     return this.db.transaction(async (m) => {
       const before = await expiryWarningDays(m);
@@ -448,7 +449,7 @@ export class DomainsService {
         ['key'],
       );
       await this.audit.record(actor, 'settings.expiry_changed', {
-        target: { type: 'settings', label: 'Avisos de caducidad' },
+        target: { type: 'settings', label: 'Expiry warnings' },
         details: { from: before.map(String), to: next.map(String) },
         manager: m,
       });
@@ -461,15 +462,15 @@ export class DomainsService {
   private async connector(id: string): Promise<Asset> {
     const asset = await this.db.getRepository(Asset).findOneBy({ id });
     if (asset?.type !== 'dns_provider')
-      throw new NotFoundException('Conector no encontrado');
+      throw new NotFoundException(apiError('connector.not_found', 'Connector not found'));
     if (asset.status === 'retired')
-      throw new ConflictException('El conector está dado de baja');
+      throw new ConflictException(apiError('connector.retired', 'The connector is retired'));
     return asset;
   }
 
   private async exists(id: string): Promise<void> {
     const found = await this.db.getRepository(Asset).exists({ where: { id } });
-    if (!found) throw new NotFoundException('Asset no encontrado');
+    if (!found) throw new NotFoundException(apiError('asset.not_found', 'Asset not found'));
   }
 
   private writableProvider(): string {

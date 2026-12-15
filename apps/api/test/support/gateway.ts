@@ -46,7 +46,7 @@ export async function startGateway(env: Record<string, string>): Promise<TestWor
   child.stdout!.on('data', (d: Buffer) => output.push(d.toString()));
   child.stderr!.on('data', (d: Buffer) => output.push(d.toString()));
   await waitFor(
-    () => output.join('').includes('Gateway listo') || child.exitCode !== null,
+    () => output.join('').includes('Gateway ready') || child.exitCode !== null,
     30_000,
     () => `el gateway no arrancó:\n${output.join('')}`,
   );

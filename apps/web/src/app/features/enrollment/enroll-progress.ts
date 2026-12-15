@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import {
   Component,
@@ -64,7 +65,7 @@ export type CommandTab = 'url' | 'embedded' | 'manual';
  */
 @Component({
   selector: 'app-enroll-progress',
-  imports: [
+  imports: [TranslocoPipe, 
     DatePipe,
     NgTemplateOutlet,
     FormsModule,
@@ -192,7 +193,7 @@ export class EnrollProgress {
       this.commands.set(issued);
       this.issued.set(issued);
       this.fingerprintsText.set('');
-    }, 'No se pudo generar el comando.');
+    }, translate('enrollment.enrollProgress.no_se_pudo_generar'));
   }
 
   /** Script embebido: confirma con las huellas pegadas (el worker solo aceptará una de ellas). */
@@ -204,7 +205,7 @@ export class EnrollProgress {
         firstValueFrom(
           this.api.confirm(this.id(), { sshUser: ENROLL_SSH_USER, hostKeys }),
         ),
-      'No se pudo confirmar el alta.',
+      translate('enrollment.enrollProgress.no_se_pudo_confirmar'),
     );
   }
 
@@ -216,14 +217,14 @@ export class EnrollProgress {
         firstValueFrom(
           this.api.confirm(this.id(), { sshUser: this.manualUser().trim() }),
         ),
-      'No se pudo confirmar el alta.',
+      translate('enrollment.enrollProgress.no_se_pudo_confirmar'),
     );
   }
 
   async retry(): Promise<void> {
     await this.act(
       () => firstValueFrom(this.api.retry(this.id())),
-      'No se pudo reintentar la verificación.',
+      translate('enrollment.enrollProgress.no_se_pudo_reintentar'),
     );
   }
 
@@ -236,7 +237,7 @@ export class EnrollProgress {
       }, 2000);
     } catch {
       this.actionError.set(
-        'No se pudo copiar: selecciona el texto y cópialo a mano.',
+        translate('enrollment.enrollProgress.no_se_pudo_copiar'),
       );
     }
   }
@@ -261,9 +262,9 @@ export class EnrollProgress {
 function streamErrorMessage(err: unknown): string {
   if (err instanceof SseHttpError) {
     if (err.status === 404)
-      return 'Este asset no existe o no se dio de alta con enrolamiento.';
-    if (err.status === 400) return 'Identificador de asset no válido.';
-    if (err.status === 401) return 'La sesión ha caducado.';
+      return translate('enrollment.enrollProgress.este_asset_no_existe');
+    if (err.status === 400) return translate('enrollment.enrollProgress.identificador_de_asset_no');
+    if (err.status === 401) return translate('enrollment.enrollProgress.la_sesion_ha_caducado');
   }
-  return 'No se pudo seguir el progreso del alta.';
+  return translate('enrollment.enrollProgress.no_se_pudo_seguir');
 }

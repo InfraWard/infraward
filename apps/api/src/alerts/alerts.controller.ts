@@ -42,7 +42,7 @@ import { AlertsService } from './alerts.service.js';
 @ApiTags('alerts')
 @ApiCookieAuth()
 @ApiUnauthorizedResponse()
-@ApiForbiddenResponse({ description: 'Requiere alerts.manage (admin)' })
+@ApiForbiddenResponse({ description: 'Requires alerts.manage (admin)' })
 @Can('alerts.manage')
 @SessionOnly()
 @Controller('alerts')
@@ -64,8 +64,8 @@ export class AlertsController {
   @Post('channels')
   @RecentAuth('alerts.channel_change')
   @ApiOkResponse({ type: AlertChannelDto })
-  @ApiBadRequestResponse({ description: 'Destino que falta o no vale' })
-  @ApiConflictResponse({ description: 'Demasiados canales o sin proveedor de secretos escribible' })
+  @ApiBadRequestResponse({ description: 'Missing or invalid destination' })
+  @ApiConflictResponse({ description: 'Too many channels or no writable secrets provider' })
   create(
     @Body() body: CreateAlertChannelDto,
     @AuditCtx() actor: AuditActor,

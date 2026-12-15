@@ -32,7 +32,7 @@ export class SchemaGate {
         // 42P01: tabla inexistente; 42703: columna inexistente.
         if (code === '42P01' || code === '42703')
           return `${meta.tablePath}: ${(error as Error).message}`;
-        return `la base de datos no responde (${(error as Error).name})`;
+        return `the database does not respond (${(error as Error).name})`;
       }
     }
     return null;
@@ -44,12 +44,12 @@ export class SchemaGate {
     for (;;) {
       const missing = await this.missing();
       if (!missing) {
-        if (warnedAt) this.logger.log('Esquema de la base de datos al día');
+        if (warnedAt) this.logger.log('Database schema up to date');
         return;
       }
       if (Date.now() - warnedAt >= WARN_EVERY_MS) {
         this.logger.warn(
-          `Esperando a que la API aplique las migraciones antes de tomar jobs (${missing})`,
+          `Waiting for the API to apply the migrations before taking jobs (${missing})`,
         );
         warnedAt = Date.now();
       }

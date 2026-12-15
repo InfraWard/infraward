@@ -95,6 +95,13 @@ export class Sbom {
   })
   evaluationError: string | null;
 
+  /**
+   * Qué guarda `packages` de este SBOM (2 = también el paquete de origen, issue #5). Los
+   * anteriores los rellena la re-evaluación desde el contenido.
+   */
+  @Column({ name: 'packages_schema', type: 'smallint', default: 1 })
+  packagesSchema: number;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 

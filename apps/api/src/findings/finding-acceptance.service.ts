@@ -1,3 +1,4 @@
+import { apiError } from '../common/api-error.js';
 import {
   BadRequestException,
   ConflictException,
@@ -58,12 +59,12 @@ export function acceptExpiry(
   if (value === undefined || value === null) return null;
   const at = new Date(value);
   if (Number.isNaN(at.getTime()))
-    throw new BadRequestException('Fecha de caducidad inválida');
+    throw new BadRequestException(apiError('finding.invalid_expiry', 'Invalid expiry date'));
   if (at.getTime() <= now.getTime())
-    throw new BadRequestException('La caducidad tiene que ser futura');
+    throw new BadRequestException(apiError('finding.expiry_past', 'The expiry must be in the future'));
   if (at.getTime() > now.getTime() + FINDING_ACCEPT_MAX_DAYS * 86_400_000)
     throw new BadRequestException(
-      `La caducidad no puede pasar de ${FINDING_ACCEPT_MAX_DAYS} días`,
+      apiError('finding.expiry_too_far', 'The expiry cannot be more than {{FINDING_ACCEPT_MAX_DAYS}} days away', { FINDING_ACCEPT_MAX_DAYS }),
     );
   return at;
 }
@@ -133,7 +134,7 @@ export class FindingAcceptanceService {
     const byCves = !!target.vulnerabilityIds?.length;
     if (byIds === byCves)
       throw new BadRequestException(
-        'Indica findingIds o vulnerabilityIds (uno de los dos)',
+        apiError('finding.ids_required', 'Give findingIds or vulnerabilityIds (one of the two)'),
       );
     let rows: { id: string }[];
     if (byIds) {
@@ -147,7 +148,7 @@ export class FindingAcceptanceService {
           `SELECT count(*)::int AS n FROM findings WHERE id = ANY($1::uuid[])`,
           [target.findingIds],
         );
-        if (!n) throw new NotFoundException('Finding no encontrado');
+        if (!n) throw new NotFoundException(apiError('finding.not_found', 'Finding not found'));
       }
     } else {
       const params: unknown[] = [
@@ -170,12 +171,12 @@ export class FindingAcceptanceService {
     if (!rows.length)
       throw new ConflictException(
         status === 'open'
-          ? 'No hay findings abiertos que aceptar'
-          : 'No hay findings con el riesgo aceptado que reabrir',
+          ? 'There are no open findings to accept'
+          : 'There are no risk-accepted findings to reopen',
       );
     if (rows.length > FINDING_ACCEPT_MAX)
       throw new BadRequestException(
-        `Son ${rows.length} findings: como mucho ${FINDING_ACCEPT_MAX} por operación`,
+        apiError('finding.too_many', 'There are {{rowsLength}} findings: at most {{FINDING_ACCEPT_MAX}} per operation', { rowsLength: rows.length, FINDING_ACCEPT_MAX }),
       );
     return rows.map((r) => r.id);
   }

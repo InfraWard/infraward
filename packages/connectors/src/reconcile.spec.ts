@@ -170,7 +170,7 @@ describe('planReconcile', () => {
     ]);
     expect(p.update).toEqual([]);
     expect(p.create).toEqual([]);
-    expect(p.warnings[0]).toMatch(/dado de baja/);
+    expect(p.warnings[0]).toMatch(/decommissioned/);
   });
 
   it('nodo que se une a un clúster: renombra la clave antigua (conserva el asset)', () => {
@@ -194,7 +194,7 @@ describe('planReconcile', () => {
     ]);
     expect(p.update.map((u) => [u.id, u.rename])).toEqual([['nuevo', null]]);
     expect(p.missing).toEqual(['viejo']);
-    expect(p.warnings[0]).toMatch(/antigua/);
+    expect(p.warnings[0]).toMatch(/an old one/);
   });
 
   it('tipos con listado parcial: nunca pasan a missing, el resto sí', () => {

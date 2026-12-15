@@ -235,7 +235,7 @@ describe('OpenBao: ningún valor ni credencial sale a logs ni errores', () => {
     ]);
     const all = output.join('\n');
     expect(all).toContain('http://');
-    expect(all).toContain('No se pudo renovar el token');
+    expect(all).toContain('Could not renew the OpenBao token');
   });
 
   it('ni la salida ni los errores contienen el valor, los tokens o el secret_id', () => {

@@ -324,7 +324,7 @@ describe('PodmanDiscoverer', () => {
     const { exec, calls } = host({ users: 'P 1000 1 0 1 0 0 alice\n' });
     const listing = await discoverer.discover(PARENT, exec);
     expect(listing.complete).toBe(false);
-    expect(listing.warnings).toEqual([expect.stringContaining('Podman rootless de alice: sin socket activo')]);
+    expect(listing.warnings).toEqual([expect.stringContaining('Rootless Podman of alice: no active socket')]);
     expect(calls.some((c) => c.args[0] === '1000')).toBe(false);
     expect(listing.hostImages?.complete).toBe(false);
   });
@@ -339,7 +339,7 @@ describe('PodmanDiscoverer', () => {
     );
     expect(listing.complete).toBe(false);
     expect(listing.warnings).toEqual([
-      'No se pudo listar Podman de alice: podman (alice) ps falló (código 125): Error: unable to connect to Podman socket',
+      'Could not list Podman of alice: podman (alice) ps failed (code 125): Error: unable to connect to Podman socket',
     ]);
     expect(listing.children.some((c) => c.name === 'web')).toBe(true);
   });
@@ -359,7 +359,7 @@ describe('PodmanDiscoverer', () => {
     );
     expect(listing.complete).toBe(false);
     expect(listing.warnings).toEqual([
-      'no se pudo leer la lista de usuarios de Podman (código 1): algo raro',
+      'could not read the list of Podman users (code 1): algo raro',
     ]);
   });
 
@@ -404,9 +404,9 @@ describe('usuarios de Podman rootless', () => {
         ),
       ),
     ).toEqual([
-      'Podman rootless de bob: sin socket activo, sus contenedores no se ven (vuelve a habilitarlo desde la ficha)',
-      '3 contenedores de Podman rootless de carol sin inventariar: habilítalo desde la ficha («Usuarios de Podman»)',
-      '1 contenedor de Podman rootless de uid 1003 sin inventariar: habilítalo desde la ficha («Usuarios de Podman»)',
+      'Rootless Podman of bob: no active socket, its containers are not visible (enable it again from the asset page)',
+      '3 rootless Podman containers of carol not in the inventory: enable it from the asset page ("Podman users")',
+      '1 rootless Podman container of uid 1003 not in the inventory: enable it from the asset page ("Podman users")',
     ]);
   });
 

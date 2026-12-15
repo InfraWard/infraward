@@ -99,7 +99,7 @@ export class MfaController {
   @UseGuards(MfaThrottlerGuard)
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: SessionInfoDto })
-  @ApiBadRequestResponse({ description: 'Código incorrecto' })
+  @ApiBadRequestResponse({ description: 'Wrong code' })
   @ApiTooManyRequestsResponse()
   async verify(
     @CurrentUser() user: AuthenticatedUser,
@@ -127,8 +127,8 @@ export class MfaController {
   @RecentAuth('mfa.replace', (request) => request.user?.mfaEnabled === true)
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: MfaSetupResponseDto })
-  @ApiConflictResponse({ description: 'Cuenta OIDC (el MFA lo aplica el proveedor)' })
-  @ApiForbiddenResponse({ description: 'Cambio de dispositivo sin reautenticación reciente' })
+  @ApiConflictResponse({ description: 'OIDC account (the provider enforces MFA)' })
+  @ApiForbiddenResponse({ description: 'Device change without recent reauthentication' })
   setup(@CurrentUser() user: AuthenticatedUser): Promise<MfaSetupResponse> {
     return this.mfa.beginSetup(user.id);
   }
@@ -139,8 +139,8 @@ export class MfaController {
   @UseGuards(MfaThrottlerGuard)
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: RecoveryCodesResponseDto })
-  @ApiBadRequestResponse({ description: 'Código incorrecto' })
-  @ApiConflictResponse({ description: 'No hay un alta en curso' })
+  @ApiBadRequestResponse({ description: 'Wrong code' })
+  @ApiConflictResponse({ description: 'There is no setup in progress' })
   @ApiTooManyRequestsResponse()
   enable(
     @CurrentUser() user: AuthenticatedUser,
@@ -155,7 +155,7 @@ export class MfaController {
   @RecentAuth('mfa.disable')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse()
-  @ApiConflictResponse({ description: 'Admin local: le es obligatoria' })
+  @ApiConflictResponse({ description: 'Local admin: it is mandatory' })
   async disable(
     @CurrentUser() user: AuthenticatedUser,
     @AuditCtx() actor: AuditActor,
@@ -182,9 +182,9 @@ export class MfaController {
   @UseGuards(MfaThrottlerGuard)
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: ReauthResponseDto })
-  @ApiBadRequestResponse({ description: 'Código incorrecto' })
+  @ApiBadRequestResponse({ description: 'Wrong code' })
   @ApiConflictResponse({
-    description: 'Sesión OIDC (se reautentica en el proveedor) o usuario sin TOTP',
+    description: 'OIDC session (reauthenticates at the provider) or user without TOTP',
   })
   @ApiTooManyRequestsResponse()
   reauth(
@@ -207,7 +207,7 @@ export class MfaController {
 @ApiTags('users')
 @ApiCookieAuth()
 @ApiUnauthorizedResponse()
-@ApiForbiddenResponse({ description: 'Requiere users.manage y reautenticación reciente' })
+@ApiForbiddenResponse({ description: 'Requires users.manage and recent reauthentication' })
 @SessionOnly()
 @Can('users.manage')
 @Controller('users')
@@ -222,8 +222,8 @@ export class MfaAdminController {
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: UserSummaryDto })
   @ApiNotFoundResponse()
-  @ApiBadRequestResponse({ description: 'Tu propia cuenta (usa tu perfil)' })
-  @ApiConflictResponse({ description: 'No la tiene activada' })
+  @ApiBadRequestResponse({ description: 'Your own account (use your profile)' })
+  @ApiConflictResponse({ description: 'It is not enabled' })
   async reset(
     @Param('id', new ParseUUIDPipe()) id: string,
     @AuditCtx() actor: AuditActor,

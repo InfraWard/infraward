@@ -192,7 +192,7 @@ export function validateGatewayEnv(config: Record<string, unknown>): GatewayEnvi
   if (forbidden.length > 0) {
     forbidden.sort(byCodeUnit);
     throw new Error(
-      `El gateway no accede al gestor de secretos: quita ${forbidden.join(', ')} de su entorno (pide los certificados a la API)`,
+      `The gateway does not access the secrets manager: remove ${forbidden.join(', ')} from its environment (it asks the API for certificates)`,
     );
   }
   const env = plainToInstance(GatewayEnvironment, config, { enableImplicitConversion: true });
@@ -202,7 +202,7 @@ export function validateGatewayEnv(config: Record<string, unknown>): GatewayEnvi
     const detail = errors
       .map((e) => `  - ${e.property}: ${Object.keys(e.constraints ?? {}).join(', ')}`)
       .join('\n');
-    throw new Error(`Configuración del gateway inválida:\n${detail}`);
+    throw new Error(`Invalid gateway configuration:\n${detail}`);
   }
   resolveRedisPassword(env);
   return env;

@@ -1,3 +1,4 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { Component, computed, input } from '@angular/core';
 import type {
   SnapshotChange,
@@ -54,19 +55,19 @@ export function changeLabel(path: string, section: string): string {
  */
 @Component({
   selector: 'app-snapshot-diff',
-  imports: [TagModule],
+  imports: [TranslocoPipe, TagModule],
   template: `
     @if (!diff()) {
       <p class="muted" data-diff="none">
         @if (first()) {
-          Primer snapshot del asset: no hay nada con lo que compararlo.
+          {{ 'assetDetail.snapshotDiff.primer_snapshot_del_asset' | transloco }}
         } @else {
-          Snapshot anterior al cálculo de cambios: no tiene diff.
+          {{ 'assetDetail.snapshotDiff.snapshot_anterior_al_calculo' | transloco }}
         }
       </p>
     } @else {
       @if (diff()!.truncated) {
-        <p class="muted small">Lista de cambios recortada; los totales sí cuentan todos.</p>
+        <p class="muted small">{{ 'assetDetail.snapshotDiff.lista_de_cambios_recortada' | transloco }}</p>
       }
       @for (s of sections(); track s.key) {
         <section class="section" [attr.data-diff-section]="s.key">
@@ -94,11 +95,11 @@ export function changeLabel(path: string, section: string): string {
             }
           </ul>
           @if (s.changes.length > max) {
-            <p class="muted small">Y {{ s.changes.length - max }} cambios más en esta sección.</p>
+            <p class="muted small">{{ 'assetDetail.snapshotDiff.y_cambios_mas_en' | transloco: { max: (s.changes.length - max) } }}</p>
           }
         </section>
       } @empty {
-        <p class="muted">Sin cambios.</p>
+        <p class="muted">{{ 'assetDetail.snapshotDiff.sin_cambios' | transloco }}</p>
       }
     }
   `,

@@ -1,3 +1,4 @@
+import { apiError } from '../common/api-error.js';
 import {
   BadRequestException,
   ConflictException,
@@ -104,7 +105,7 @@ export class AccessService implements AccessChecker {
         return row;
       });
     } catch (error) {
-      if (isUniqueViolation(error)) throw new ConflictException('Esa regla ya existe');
+      if (isUniqueViolation(error)) throw new ConflictException(apiError('access.rule_exists', 'That rule already exists'));
       throw error;
     }
     const row = await this.db.getRepository(AccessPolicy).findOneOrFail({
@@ -135,7 +136,7 @@ export class AccessService implements AccessChecker {
   /** Quién puede abrir terminal en el asset y por qué regla (la ficha). */
   async assetAccess(assetId: string): Promise<AssetAccess> {
     const context = await this.context(this.db.manager, assetId);
-    if (!context) throw new NotFoundException('El asset no existe');
+    if (!context) throw new NotFoundException(apiError('asset.not_found', 'Asset not found'));
     const rules = await this.list({});
     const ancestors = context.ancestorIds.length
       ? await this.db.getRepository(Asset).find({
@@ -210,23 +211,23 @@ export class AccessService implements AccessChecker {
     let subjectLabel: string;
     if (dto.subjectType === 'user') {
       const user = await m.findOneBy(User, { id: dto.userId! });
-      if (!user) throw new NotFoundException('El usuario no existe');
+      if (!user) throw new NotFoundException(apiError('user.not_found', 'User not found'));
       if (hasPermission(user.role, dto.permission))
-        throw new BadRequestException('Su rol ya tiene ese permiso en todos los assets');
+        throw new BadRequestException(apiError('access.role_already_everywhere', 'Their role already has that permission on all assets'));
       subjectLabel = user.email;
     } else {
       if (hasPermission(dto.role!, dto.permission))
-        throw new BadRequestException('Ese rol ya tiene el permiso en todos los assets');
+        throw new BadRequestException(apiError('access.role_already_everywhere_role', 'That role already has the permission on all assets'));
       subjectLabel = dto.role!;
     }
     let label: string;
     if (dto.scope === 'asset') {
       const asset = await m.findOneBy(Asset, { id: dto.assetId! });
-      if (!asset) throw new NotFoundException('El asset no existe');
+      if (!asset) throw new NotFoundException(apiError('asset.not_found', 'Asset not found'));
       label = asset.displayName ?? asset.name;
     } else if (dto.scope === 'project') {
       const project = await m.findOneBy(Project, { id: dto.projectId! });
-      if (!project) throw new NotFoundException('El proyecto no existe');
+      if (!project) throw new NotFoundException(apiError('project.not_found', 'Project not found'));
       label = project.name;
     } else label = dto.tag!;
     return {

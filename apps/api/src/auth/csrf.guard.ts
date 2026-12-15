@@ -43,15 +43,15 @@ export class CsrfGuard implements CanActivate {
 
     const origin = header(request, 'origin');
     if (origin !== undefined && !this.origins.has(origin))
-      throw forbidden('Origen no permitido');
+      throw forbidden('Origin not allowed');
     if (header(request, 'sec-fetch-site') === 'cross-site')
-      throw forbidden('Petición entre sitios');
+      throw forbidden('Cross-site request');
 
     const session = request.authSession;
     if (!session) return true;
     const sent = header(request, CSRF_HEADER);
     if (!sent || !sameToken(sent, session.csrfToken))
-      throw forbidden('Falta el token CSRF o no es válido');
+      throw forbidden('The CSRF token is missing or invalid');
     return true;
   }
 }

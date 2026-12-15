@@ -124,13 +124,13 @@ describe('decideMachineIdentity', () => {
   it('clave normal distinta: aviso y se conserva', () => {
     const d = decide({ currentKey: 'anterior' });
     expect(d).toMatchObject({ naturalKey: 'anterior' });
-    expect(!d.duplicateOf && d.warnings[0]).toMatch(/distinto del registrado/);
+    expect(!d.duplicateOf && d.warnings[0]).toMatch(/differs from the recorded one/);
   });
 
   it('machine-id de un retirado: aviso y sin clave', () => {
     const d = decide({ candidates: [candidate({ status: 'retired' })] });
     expect(d).toMatchObject({ naturalKey: null, clone: null });
-    expect(!d.duplicateOf && d.warnings[0]).toMatch(/asset retirado \(orig\)/);
+    expect(!d.duplicateOf && d.warnings[0]).toMatch(/retired asset \(orig\)/);
   });
 
   it('un clon retirado no cuenta como dueño', () => {

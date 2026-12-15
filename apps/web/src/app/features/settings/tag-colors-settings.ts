@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { Component, inject, signal } from '@angular/core';
 import { ConfirmationService, MessageService } from '@openng/optimus-ui/api';
 import { ButtonModule } from '@openng/optimus-ui/button';
@@ -16,13 +17,12 @@ import { TagChip } from '../../shared/tag-chip';
  */
 @Component({
   selector: 'app-tag-colors-settings',
-  imports: [ButtonModule, CardModule, ColorSwatches, TagChip, TooltipModule],
+  imports: [TranslocoPipe, ButtonModule, CardModule, ColorSwatches, TagChip, TooltipModule],
   template: `
     <p-card styleClass="block" data-block="tag-colors">
-      <ng-template #title>Tags</ng-template>
+      <ng-template #title>{{ 'settings.tagColorsSettings.tags' | transloco }}</ng-template>
       <p class="text-muted intro">
-        Los tags se ponen y se quitan en el inventario y en la ficha de cada asset; aquí, su color
-        (opcional) en todas las vistas, o borrarlos de todos los assets a la vez.
+        {{ 'settings.tagColorsSettings.los_tags_se_ponen' | transloco }}
       </p>
       @if (store.tags().length) {
         <ul class="tags">
@@ -30,22 +30,22 @@ import { TagChip } from '../../shared/tag-chip';
             <li [attr.data-tag-color]="t.tag">
               <span class="tag">
                 <app-tag-chip [tag]="t.tag" [color]="t.color" />
-                <span class="text-muted small">{{ t.assets }} {{ t.assets === 1 ? 'asset' : 'assets' }}</span>
+                <span class="text-muted small">{{ t.assets }} {{ t.assets === 1 ? ('settings.tagColorsSettings.asset' | transloco) : ('settings.tagColorsSettings.assets' | transloco) }}</span>
               </span>
               @if (auth.can('assets.write')) {
                 <span class="edit" [class.busy]="busy() === t.tag">
                   <app-color-swatches
                     [value]="t.color"
                     (valueChange)="setColor(t.tag, $event)"
-                    [label]="'Color del tag ' + t.tag"
+                    [label]="('settings.tagColorsSettings.color_del_tag' | transloco) + t.tag"
                   />
                   <p-button
                     icon="bi bi-trash"
                     severity="danger"
                     [text]="true"
                     size="small"
-                    [ariaLabel]="'Borrar el tag ' + t.tag"
-                    [pTooltip]="'Borrar ' + t.tag + ' de todos los assets'"
+                    [ariaLabel]="('settings.tagColorsSettings.borrar_el_tag' | transloco) + t.tag"
+                    [pTooltip]="('settings.tagColorsSettings.borrar' | transloco) + t.tag + ('settings.tagColorsSettings.de_todos_los_assets' | transloco)"
                     data-action="delete-tag"
                     (onClick)="remove(t.tag, t.assets)"
                   />
@@ -55,7 +55,7 @@ import { TagChip } from '../../shared/tag-chip';
           }
         </ul>
       } @else {
-        <p class="text-muted">Aún no hay tags.</p>
+        <p class="text-muted">{{ 'settings.tagColorsSettings.aun_no_hay_tags' | transloco }}</p>
       }
     </p-card>
   `,
@@ -110,14 +110,14 @@ export class TagColorsSettings {
 
   protected remove(tag: string, assets: number): void {
     this.confirmation.confirm({
-      header: `Borrar el tag ${tag}`,
+      header: translate('settings.tagColorsSettings.borrar_el_tag_2', { tag }),
       message:
         assets > 0
-          ? `Se quita de ${assets} ${assets === 1 ? 'asset' : 'assets'} (y se olvida su color). Las reglas de política y de acceso por esta etiqueta se conservan: vuelven a valer si se pone otra vez. ¿Borrarlo?`
-          : 'Ningún asset lo lleva: se olvida su color. ¿Borrarlo?',
+          ? translate('settings.tagColorsSettings.se_quita_de_y', { assets, assets1: assets === 1 ? translate('settings.tagColorsSettings.asset') : translate('settings.tagColorsSettings.assets') })
+          : translate('settings.tagColorsSettings.ningun_asset_lo_lleva'),
       icon: 'bi bi-trash',
-      acceptLabel: 'Borrar',
-      rejectLabel: 'Cancelar',
+      acceptLabel: translate('settings.tagColorsSettings.borrar_2'),
+      rejectLabel: translate('settings.tagColorsSettings.cancelar'),
       acceptButtonProps: { severity: 'danger' },
       rejectButtonProps: { severity: 'secondary', text: true },
       accept: () => {
@@ -128,16 +128,16 @@ export class TagColorsSettings {
             this.store.reloadTags();
             this.messages.add({
               severity: 'success',
-              summary: `Tag ${tag} borrado`,
-              detail: `Quitado de ${n} ${n === 1 ? 'asset' : 'assets'}.`,
+              summary: translate('settings.tagColorsSettings.tag_borrado', { tag }),
+              detail: translate('settings.tagColorsSettings.quitado_de', { n, assets: n === 1 ? translate('settings.tagColorsSettings.asset') : translate('settings.tagColorsSettings.assets') }),
             });
           },
           error: (err: unknown) => {
             this.busy.set(null);
             this.messages.add({
               severity: 'error',
-              summary: 'No se pudo borrar el tag',
-              detail: apiErrorMessage(err, 'Inténtalo de nuevo.'),
+              summary: translate('settings.tagColorsSettings.no_se_pudo_borrar'),
+              detail: apiErrorMessage(err, translate('settings.tagColorsSettings.intentalo_de_nuevo')),
             });
           },
         });
@@ -156,8 +156,8 @@ export class TagColorsSettings {
         this.busy.set(null);
         this.messages.add({
           severity: 'error',
-          summary: 'No se pudo cambiar el color',
-          detail: apiErrorMessage(err, 'Inténtalo de nuevo.'),
+          summary: translate('settings.tagColorsSettings.no_se_pudo_cambiar'),
+          detail: apiErrorMessage(err, translate('settings.tagColorsSettings.intentalo_de_nuevo')),
         });
       },
     });

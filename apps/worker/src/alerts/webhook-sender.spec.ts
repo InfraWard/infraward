@@ -84,7 +84,7 @@ describe.skipIf(!lanIp)('sendWebhook', () => {
     await expect(sendWebhook(url(), payload, allowed)).rejects.toThrow('HTTP 500');
     status = 302;
     const before = received.length;
-    await expect(sendWebhook(url(), payload, allowed)).rejects.toThrow(/redirecciones/);
+    await expect(sendWebhook(url(), payload, allowed)).rejects.toThrow(/redirects/);
     expect(received.length).toBe(before + 1);
   });
 
@@ -92,7 +92,7 @@ describe.skipIf(!lanIp)('sendWebhook', () => {
     mode = 'slow';
     const start = Date.now();
     await expect(sendWebhook(url(), payload, { ...allowed, timeoutMs: 1000 })).rejects.toThrow(
-      'Sin respuesta a tiempo',
+      'No response in time',
     );
     expect(Date.now() - start).toBeLessThan(3000);
     // Un cuerpo que no acaba nunca (y que reiniciaría un plazo de inactividad) no retiene el envío.
@@ -108,10 +108,10 @@ describe.skipIf(!lanIp)('sendWebhook', () => {
     await expect(sendWebhook(url(), payload, { timeoutMs: 5000 })).rejects.toThrow(AlertSendError);
     await expect(
       sendWebhook(url(), payload, { allowHttp: true, timeoutMs: 5000 }),
-    ).rejects.toThrow(/privada/);
+    ).rejects.toThrow(/private IP/);
     await expect(
       sendWebhook(`http://127.0.0.1:${port}/`, payload, allowed),
-    ).rejects.toThrow(/no permitida/);
+    ).rejects.toThrow(/not allowed/);
     expect(received.length).toBe(before);
   });
 });

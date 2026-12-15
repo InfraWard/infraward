@@ -17,11 +17,19 @@ import { Project, ProjectMembership, TagStyle } from './project.entity.js';
 import { Sbom } from './sbom.entity.js';
 import { DnsServicePath, NatForward } from './service-path.entity.js';
 import { Snapshot } from './snapshot.entity.js';
+import { CveWatchFeed, EarlyWarningEntity } from './early-warning.entity.js';
+import {
+  AuthEventEntity,
+  AuthKeyFingerprintEntity,
+  AuthKnownSource,
+} from './auth-event.entity.js';
 import { IntelFeed, VulnerabilityIntel } from './vulnerability-intel.entity.js';
 
+export * from './alert-assets.js';
 export * from './alert-channel.entity.js';
 export * from './app-setting.entity.js';
 export * from './asset-relation.entity.js';
+export * from './asset-search-fields.js';
 export * from './asset-graph.js';
 export * from './asset-tree.js';
 export * from './asset.entity.js';
@@ -48,6 +56,9 @@ export * from './snapshot-diff.js';
 export * from './snapshot.entity.js';
 export * from './vulnerability-intel.entity.js';
 export * from './kernel.js';
+export * from './versions.js';
+export * from './early-warning.entity.js';
+export * from './auth-event.entity.js';
 export * from './exposure.js';
 
 /** Entidades del dominio, para registrarlas en el DataSource. */
@@ -76,4 +87,9 @@ export const DOMAIN_ENTITIES = [
   IntelFeed,
   MetricSample,
   AlertChannel,
+  EarlyWarningEntity,
+  CveWatchFeed,
+  AuthEventEntity,
+  AuthKnownSource,
+  AuthKeyFingerprintEntity,
 ];

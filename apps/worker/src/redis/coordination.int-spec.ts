@@ -79,7 +79,7 @@ describe('coordinación entre réplicas (Redis real)', () => {
         slots.acquire('node', 'pve'),
       ).catch((e: unknown) => e as HostBusy);
       expect(error).toBeInstanceOf(HostBusy);
-      expect(error!.message).toBe('Esperando turno en pve (1 jobs en curso, máximo 1)');
+      expect(error!.message).toBe('Waiting for a slot on pve (1 jobs running, maximum 1)');
       expect(error!.delayMs).toBeGreaterThanOrEqual(5000);
     });
 

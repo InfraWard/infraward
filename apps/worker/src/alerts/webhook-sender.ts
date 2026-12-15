@@ -87,7 +87,7 @@ export async function sendWebhook(
       resolve(code);
     });
     const deadline = setTimeout(
-      () => req.destroy(new AlertSendError('Sin respuesta a tiempo')),
+      () => req.destroy(new AlertSendError('No response in time')),
       options.timeoutMs,
     );
     req.on('error', (error: NodeJS.ErrnoException) => {
@@ -95,12 +95,12 @@ export async function sendWebhook(
       reject(
         error instanceof AlertSendError
           ? error
-          : new AlertSendError(`No se pudo conectar (${error.code ?? error.name})`),
+          : new AlertSendError(`Could not connect (${error.code ?? error.name})`),
       );
     });
     req.end(body);
   });
   if (status >= 300 && status < 400)
-    throw new AlertSendError(`HTTP ${status} (no se siguen redirecciones)`);
+    throw new AlertSendError(`HTTP ${status} (redirects are not followed)`);
   if (status < 200 || status >= 300) throw new AlertSendError(`HTTP ${status}`);
 }

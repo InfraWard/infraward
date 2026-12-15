@@ -58,8 +58,8 @@ export class AccessController {
   @Post('access-policies')
   @RecentAuth('access.grant')
   @ApiCreatedResponse({ type: AccessPolicyRuleDto })
-  @ApiNotFoundResponse({ description: 'El usuario, el asset o el proyecto no existen' })
-  @ApiConflictResponse({ description: 'La regla ya existe' })
+  @ApiNotFoundResponse({ description: 'The user, the asset or the project does not exist' })
+  @ApiConflictResponse({ description: 'The rule already exists' })
   create(
     @Body() body: CreateAccessPolicyDto,
     @AuditCtx() actor: AuditActor,

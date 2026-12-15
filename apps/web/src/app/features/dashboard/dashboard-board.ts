@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   afterNextRender,
@@ -52,7 +53,7 @@ const WIDE = '(min-width: 768px)';
  */
 @Component({
   selector: 'app-dashboard-board',
-  imports: [
+  imports: [TranslocoPipe, 
     ButtonModule,
     MessageModule,
     SkeletonModule,
@@ -151,7 +152,7 @@ export class DashboardBoard {
     this.api.get(project).subscribe({
       next: (doc) => this.doc.set(doc),
       error: (err: unknown) =>
-        this.loadError.set(apiErrorMessage(err, 'No se pudo cargar el panel.')),
+        this.loadError.set(apiErrorMessage(err, translate('dashboard.board.no_se_pudo_cargar'))),
     });
   }
 
@@ -168,10 +169,10 @@ export class DashboardBoard {
   protected cancel(): void {
     if (!this.dirty()) return this.stopEdit();
     this.confirm.confirm({
-      header: 'Descartar los cambios',
-      message: 'El panel tiene cambios sin guardar. ¿Descartarlos?',
-      acceptLabel: 'Descartar',
-      rejectLabel: 'Seguir editando',
+      header: translate('dashboard.board.descartar_los_cambios'),
+      message: translate('dashboard.board.el_panel_tiene_cambios'),
+      acceptLabel: translate('dashboard.board.descartar'),
+      rejectLabel: translate('dashboard.board.seguir_editando'),
       acceptButtonProps: { severity: 'danger' },
       accept: () => this.stopEdit(),
     });
@@ -202,14 +203,14 @@ export class DashboardBoard {
         this.saving.set(false);
         this.doc.set(saved);
         this.stopEdit();
-        this.messages.add({ severity: 'success', summary: 'Panel guardado' });
+        this.messages.add({ severity: 'success', summary: translate('dashboard.board.panel_guardado') });
       },
       error: (err: unknown) => {
         this.saving.set(false);
         this.saveError.set(
           err instanceof HttpErrorResponse && err.status === 409
-            ? apiErrorMessage(err, 'Alguien guardó el panel antes.')
-            : apiErrorMessage(err, 'No se pudo guardar el panel.'),
+            ? apiErrorMessage(err, translate('dashboard.board.alguien_guardo_el_panel'))
+            : apiErrorMessage(err, translate('dashboard.board.no_se_pudo_guardar')),
         );
       },
     });
@@ -218,13 +219,13 @@ export class DashboardBoard {
   protected reset(): void {
     this.confirm.confirm({
       header: this.project()
-        ? 'Volver a la plantilla del proyecto'
-        : 'Volver al panel por defecto',
+        ? translate('dashboard.board.volver_a_la_plantilla_2')
+        : translate('dashboard.board.volver_al_panel_por'),
       message: this.project()
-        ? 'Se borra el panel de este proyecto para todos y vuelve la plantilla. ¿Seguro?'
-        : 'Se borra tu panel personalizado y vuelve el de por defecto. ¿Seguro?',
-      acceptLabel: 'Restablecer',
-      rejectLabel: 'Cancelar',
+        ? translate('dashboard.board.se_borra_el_panel')
+        : translate('dashboard.board.se_borra_tu_panel'),
+      acceptLabel: translate('dashboard.board.restablecer'),
+      rejectLabel: translate('dashboard.board.cancelar'),
       acceptButtonProps: { severity: 'danger' },
       accept: () =>
         this.api.reset(this.project()).subscribe({
@@ -233,12 +234,12 @@ export class DashboardBoard {
             this.stopEdit();
             this.messages.add({
               severity: 'success',
-              summary: 'Panel restablecido',
+              summary: translate('dashboard.board.panel_restablecido'),
             });
           },
           error: (err: unknown) =>
             this.saveError.set(
-              apiErrorMessage(err, 'No se pudo restablecer el panel.'),
+              apiErrorMessage(err, translate('dashboard.board.no_se_pudo_restablecer')),
             ),
         }),
     });

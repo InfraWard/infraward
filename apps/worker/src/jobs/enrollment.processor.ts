@@ -13,6 +13,8 @@ import {
   JOB_NAMES,
   type AdminAccess,
   type AdminAccessRequest,
+  type ConnectionVerifyJobData,
+  type ConnectionVerifyJobResult,
   type EnrollmentVerifyJobData,
   type EnrollmentVerifyJobResult,
 } from '@infraward/shared-types';
@@ -68,7 +70,35 @@ export class EnrollmentProcessor {
       return this.verify(
         job as Job<EnrollmentVerifyJobData, EnrollmentVerifyJobResult>,
       );
-    throw new Error(`Job desconocido en la cola ${job.queueName}: ${job.name}`);
+    if (job.name === JOB_NAMES.connectionVerify)
+      return this.scanAddress(job.data as ConnectionVerifyJobData);
+    throw new Error(`Unknown job in queue ${job.queueName}: ${job.name}`);
+  }
+
+  /**
+   * `connection.verify` (issue #9): host keys que ofrece una dirección, sin autenticarse ni
+   * tocar la BD. La API compara con la huella fijada antes de guardar una dirección nueva. Que no
+   * responda es un resultado (lista vacía con su motivo), no un fallo del job.
+   */
+  private async scanAddress(
+    data: ConnectionVerifyJobData,
+  ): Promise<ConnectionVerifyJobResult> {
+    try {
+      const keys = await this.ssh.scanHostKeys(data.host, data.port);
+      return {
+        scanned: keys.map((k) => ({ type: k.type, fingerprint: k.fingerprint })),
+        error: null,
+      };
+    } catch (error) {
+      if (isInterruption(error)) throw error;
+      return {
+        scanned: [],
+        error:
+          error instanceof SshError
+            ? error.message
+            : 'Internal error while reading the host key',
+      };
+    }
   }
 
   private async verify(
@@ -81,17 +111,17 @@ export class EnrollmentProcessor {
     // Cancelado (asset retirado) o ya resuelto por otro job: nada que hacer.
     if (enrollment?.status !== 'confirmed') {
       throw new Error(
-        `El enrolamiento ${enrollmentId} no está pendiente de verificación`,
+        `Enrollment ${enrollmentId} is not pending verification`,
       );
     }
     this.logger.log(
-      `Verificando enrolamiento ${enrollmentId} del asset ${enrollment.assetId}`,
+      `Verifying enrollment ${enrollmentId} of asset ${enrollment.assetId}`,
     );
     try {
       const result = await this.connect(job, enrollment);
       const staticKey = await this.markVerified(enrollment, result);
       if (staticKey) await this.removeStaticKey(result.assetId, staticKey);
-      await reportProgress(job, 100, 'Conexión verificada');
+      await reportProgress(job, 100, 'Connection verified');
       const collectJobId = await this.enqueueCollection(result.assetId, job.id);
       return { ...result, collectJobId };
     } catch (error) {
@@ -103,17 +133,17 @@ export class EnrollmentProcessor {
         error instanceof HostKeyMismatchError ||
         error instanceof SecretError
           ? error.message
-          : 'Error interno al verificar la conexión';
-      if (message.startsWith('Error interno')) {
+          : 'Internal error while verifying the connection';
+      if (message.startsWith('Internal error')) {
         // Tipo y traza, nunca el mensaje: un error ajeno podría llevar datos sensibles.
         const { name, stack } = error as Error;
         const frames = stack?.split('\n').slice(1).join('\n') ?? '';
         this.logger.error(
-          `Verificación de ${enrollmentId}: ${name}\n${frames}`,
+          `Verification of ${enrollmentId}: ${name}\n${frames}`,
         );
       }
       await this.markFailed(enrollmentId, message);
-      await reportProgress(job, 100, `Fallo: ${message}`);
+      await reportProgress(job, 100, `Failed: ${message}`);
       throw new Error(message, { cause: error });
     }
   }
@@ -134,13 +164,13 @@ export class EnrollmentProcessor {
       (!ref && !ca)
     ) {
       throw new VerificationError(
-        'El asset no existe, está retirado o no tiene conexión SSH',
+        'The asset does not exist, is retired or has no SSH connection',
       );
     }
     const target = { ...asset.connection, user: enrollment.sshUser };
     await this.slots?.acquire(asset.id, asset.name);
 
-    await reportProgress(job, 10, `Leyendo la host key de ${target.host}`);
+    await reportProgress(job, 10, `Reading the host key of ${target.host}`);
     const scanned = await this.ssh.scanHostKeys(target.host, target.port);
     const hostKey = selectHostKey(
       scanned,
@@ -151,7 +181,7 @@ export class EnrollmentProcessor {
     await reportProgress(
       job,
       40,
-      `Conectando como ${target.user}${ca ? ' con un certificado de la CA' : ''}`,
+      `Connecting as ${target.user}${ca ? ' with a CA certificate' : ''}`,
     );
     // Con clave estática, sin caché (un borrado en la API se ve al instante). En modo CA, solo
     // el certificado: la verificación tiene que probar justo eso.
@@ -166,10 +196,10 @@ export class EnrollmentProcessor {
       .split('\n')
       .map((l) => l.trim());
     if (!/^\d+$/.test(uidLine ?? ''))
-      throw new VerificationError('Respuesta inesperada del servidor');
+      throw new VerificationError('Unexpected response from the server');
     if (uidLine === '0')
       throw new VerificationError(
-        `El usuario ${target.user} tiene uid 0: InfraWard nunca se conecta como root`,
+        `User ${target.user} has uid 0: InfraWard never connects as root`,
       );
     const version = /^\d{1,6}$/.test(versionLine ?? '')
       ? Number(versionLine)
@@ -179,7 +209,7 @@ export class EnrollmentProcessor {
       : null;
     if (enrollment.adminAccess === 'operator' && adminAccessVersion === null)
       throw new VerificationError(
-        'El servidor no tiene el acceso de administración que pedía el comando: vuelve a ejecutarlo',
+        'The server lacks the administration access the command asked for: run it again',
       );
     return {
       assetId: asset.id,
@@ -213,7 +243,7 @@ export class EnrollmentProcessor {
       );
       if (!affected)
         throw new VerificationError(
-          'El enrolamiento se canceló durante la verificación',
+          'The enrollment was cancelled during the verification',
         );
       await m
         .createQueryBuilder()
@@ -278,11 +308,11 @@ export class EnrollmentProcessor {
     try {
       await this.secrets.remove(base);
       this.logger.log(
-        `Asset ${assetId} en modo CA: clave estática ${base} borrada del proveedor`,
+        `Asset ${assetId} in CA mode: static key ${base} deleted from the provider`,
       );
     } catch (error) {
       this.logger.warn(
-        `Asset ${assetId} en modo CA, pero no se pudo borrar su clave estática ${base}: ${(error as Error).message}`,
+        `Asset ${assetId} in CA mode, but its static key ${base} could not be deleted: ${(error as Error).message}`,
       );
     }
   }
@@ -303,11 +333,11 @@ export class EnrollmentProcessor {
         { jobId: randomUUID(), deduplication: { id: assetId } },
       );
       await recordQueued(this.db, job, parentJobId, this.logger);
-      this.logger.log(`Recolección de ${assetId} encolada (job ${job.id})`);
+      this.logger.log(`Collection of ${assetId} queued (job ${job.id})`);
       return job.id ?? null;
     } catch (error) {
       this.logger.warn(
-        `No se pudo encolar la recolección de ${assetId}: ${(error as Error).name}`,
+        `Could not queue the collection of ${assetId}: ${(error as Error).name}`,
       );
       return null;
     }

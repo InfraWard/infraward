@@ -6,6 +6,7 @@ import {
   PROCESS_PACKAGES_SCRIPT,
   PODMAN_USERS_SCRIPT,
   SSHD_AUTH_SCRIPT,
+  AUTH_LOG_SCRIPT,
   isSudoDenial,
   type CollectTarget,
 } from '@infraward/connectors';
@@ -74,13 +75,15 @@ export class AnsibleRunner {
     identity: SshIdentity,
     hostKey: ScannedHostKey,
     via?: CollectTarget,
+    /** Desde cuándo leer el log de autenticación (v9, segundos); null = no se lee. */
+    authLogSince: number | null = null,
   ): Promise<RawCollection> {
     if (!SAFE_HOST.test(target.host) || !SAFE_USER.test(target.user))
       throw new CollectionError(
-        'Host o usuario de conexión con caracteres no permitidos',
+        'Connection host or user with characters that are not allowed',
       );
     if (via && !(Number.isInteger(via.vmid) && via.vmid >= 100))
-      throw new CollectionError('vmid de CT no válido');
+      throw new CollectionError('Invalid CT vmid');
     return this.ssh.withMaterial(
       target,
       identity,
@@ -138,6 +141,9 @@ export class AnsibleRunner {
               infraward_process_filter: PROCESS_PACKAGES_SCRIPT,
               infraward_sshd_filter: SSHD_AUTH_SCRIPT,
               infraward_podman_users_filter: PODMAN_USERS_SCRIPT,
+              infraward_authlog_filter: AUTH_LOG_SCRIPT,
+              infraward_authlog_since:
+                authLogSince === null ? '' : String(Math.max(0, Math.floor(authLogSince))),
             }),
             join(this.ansibleDir, 'collect', 'collect.yml'),
           ],
@@ -159,16 +165,16 @@ export class AnsibleRunner {
           throw new CollectionError(describeFailure(result, via));
         const size = await stat(output).catch(() => null);
         if (!size)
-          throw new CollectionError('Ansible terminó sin dejar el resultado');
+          throw new CollectionError('Ansible finished without leaving the result');
         if (size.size > MAX_OUTPUT_BYTES)
           throw new CollectionError(
-            'El resultado de la recolección es demasiado grande',
+            'The collection result is too large',
           );
         try {
           return JSON.parse(await readFile(output, 'utf8')) as RawCollection;
         } catch {
           throw new CollectionError(
-            'El resultado de la recolección no es JSON válido',
+            'The collection result is not valid JSON',
           );
         }
       },
@@ -184,7 +190,7 @@ export function describeFailure(
   result: ProcessResult,
   via?: CollectTarget,
 ): string {
-  if (result.code === null) return 'La recolección superó el tiempo máximo';
+  if (result.code === null) return 'The collection exceeded the maximum time';
   const fatal = `${result.stdout}\n${result.stderr}`
     .split('\n')
     .find((l) => /^fatal: \[|^ERROR!?:? /.test(l.trim()));
@@ -207,28 +213,28 @@ export function describeFailure(
       msg,
     )
   )
-    return 'La host key del servidor no coincide con la fijada; posible suplantación';
+    return 'The server host key does not match the pinned one; possible impersonation';
   if (via && /not running/i.test(msg))
-    return `El CT ${via.vmid} no está en marcha`;
+    return `CT ${via.vmid} is not running`;
   if (via && isSudoDenial(msg))
-    return 'El sudoers del nodo no permite pct exec (hace falta el ayudante de la v4): vuelve a ejecutar el script de alta en el nodo';
+    return 'The node sudoers does not allow pct exec (the v4 helper is required): run the enrollment script on the node again';
   if (/python/i.test(msg) && /not found|no such file|no python/i.test(msg))
     return via
-      ? `Ansible necesita python3 dentro del CT ${via.vmid}: instálalo y reintenta`
-      : 'Ansible necesita python3 en el servidor: instálalo y reintenta';
+      ? `Ansible needs python3 inside CT ${via.vmid}: install it and retry`
+      : 'Ansible needs python3 on the server: install it and retry';
   if (/Permission denied \(publickey/i.test(msg))
-    return 'El servidor rechazó la clave de InfraWard (Permission denied)';
+    return 'The server rejected the InfraWard key (Permission denied)';
   if (/UTF-8/.test(msg) && /locale/i.test(msg))
-    return 'Ansible necesita un locale UTF-8 en el worker';
+    return 'Ansible needs a UTF-8 locale on the worker';
   if (/Failed to create temporary directory/i.test(msg))
     // `[target -> localhost]`: la tarea delegada en el worker (el JSON del resultado).
     return /^fatal: \[[^\]]*-> localhost\]/.test(fatal?.trim() ?? '')
-      ? 'El worker no pudo crear el directorio temporal de Ansible (raíz de solo lectura o sin espacio en el tmpfs del job)'
-      : 'Ansible no pudo crear su directorio temporal en el servidor: comprueba que el home del usuario de InfraWard existe y es suyo';
+      ? 'The worker could not create the Ansible temporary directory (read-only root or no space left in the job tmpfs)'
+      : 'Ansible could not create its temporary directory on the server: check that the home of the InfraWard user exists and belongs to it';
   const clean = msg.replace(/\s+/g, ' ').trim();
   return clean
-    ? `Fallo en la recolección: ${clip(clean, MAX_FAILURE_CHARS)}`
-    : `Fallo en la recolección (código ${result.code})`;
+    ? `Collection failed: ${clip(clean, MAX_FAILURE_CHARS)}`
+    : `Collection failed (code ${result.code})`;
 }
 
 /** Tope del mensaje genérico: cabe en el log y en `failedReason` sin volcar la salida entera. */

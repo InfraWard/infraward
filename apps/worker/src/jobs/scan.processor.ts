@@ -135,7 +135,7 @@ export class ScanProcessor {
         return this.imageScan(job as Job<ImageScanJobData, ImageScanJobResult>);
       case JOB_NAMES.hostScan: {
         const { assetId } = job.data as HostScanJobData;
-        return this.guard(job, `SBOM de ${assetId}`, () =>
+        return this.guard(job, `SBOM of ${assetId}`, () =>
           this.hosts.scan(job as Job<HostScanJobData, HostScanJobResult>),
         );
       }
@@ -144,14 +144,14 @@ export class ScanProcessor {
         // manual: así queda en la Actividad y no se solapan dos (deduplicadas).
         if (job.repeatJobKey)
           return { queued: await this.scheduler.enqueueReevaluation() };
-        return this.guard(job, 'Re-evaluación de los SBOMs', () =>
+        return this.guard(job, 'SBOM re-evaluation', () =>
           this.reevaluator.run(
             job as Job<SbomReevaluateJobData, SbomReevaluateJobResult>,
           ),
         );
       default:
         throw new Error(
-          `Job desconocido en la cola ${job.queueName}: ${job.name}`,
+          `Unknown job in queue ${job.queueName}: ${job.name}`,
         );
     }
   }
@@ -174,7 +174,7 @@ export class ScanProcessor {
       const known = KNOWN_SCAN_ERRORS.some((type) => error instanceof type);
       const message = known
         ? (error as Error).message
-        : 'Error interno durante el escaneo';
+        : 'Internal error during the scan';
       if (known) {
         this.logger.warn(`${label}: ${message}`);
       } else {
@@ -184,7 +184,7 @@ export class ScanProcessor {
         this.logger.error(`${label}: ${name}\n${frames}`);
       }
       await onError?.(message).catch(() => undefined);
-      await reportProgress(job, 100, `Fallo: ${message}`);
+      await reportProgress(job, 100, `Failed: ${message}`);
       throw new Error(message, { cause: error });
     }
   }
@@ -197,7 +197,7 @@ export class ScanProcessor {
     try {
       return await this.guard(
         job,
-        `Escaneo de ${imageId}`,
+        `Scan of ${imageId}`,
         () => this.scan(job),
         (message) =>
           IMAGE_ID.test(imageId)
@@ -215,7 +215,7 @@ export class ScanProcessor {
           .afterBackfill(imageId, backfillHostId, job.id)
           .catch((error: unknown) =>
             this.logger.warn(
-              `Relleno de SBOMs tras ${imageId}: ${(error as Error).name}`,
+              `SBOM backfill after ${imageId}: ${(error as Error).name}`,
             ),
           );
     }
@@ -225,7 +225,7 @@ export class ScanProcessor {
     job: Job<ImageScanJobData, ImageScanJobResult>,
   ): Promise<ImageScanJobResult> {
     const { imageId, force = false, backfillHostId } = job.data;
-    if (!IMAGE_ID.test(imageId)) throw new ScanError('Image ID no válido');
+    if (!IMAGE_ID.test(imageId)) throw new ScanError('Invalid image ID');
     const containers = await this.scheduler.containers({ imageId });
     const image = containers.length
       ? await this.scheduler.register(
@@ -233,7 +233,7 @@ export class ScanProcessor {
           containers,
         )
       : await this.db.getRepository(ContainerImage).findOneBy({ imageId });
-    if (!image) throw new ScanError('La imagen no está en el inventario');
+    if (!image) throw new ScanError('The image is not in the inventory');
 
     // Política de inventario (§10): con el escaneo desactivado no se toca nada (ni el estado).
     const asset = await this.db
@@ -241,8 +241,8 @@ export class ScanProcessor {
       .findOneBy({ id: image.assetId });
     if (asset && !policyValues(asset.effectivePolicy).scanEnabled) {
       const reason = scanDisabledReason(asset.effectivePolicy);
-      this.logger.log(`Imagen ${imageId}: ${reason}`);
-      await reportProgress(job, 100, `No escaneada: ${reason}`);
+      this.logger.log(`Image ${imageId}: ${reason}`);
+      await reportProgress(job, 100, `Not scanned: ${reason}`);
       return {
         ...this.result(image, true, containers.length, { created: 0, fixed: 0 }),
         scanReason: reason,
@@ -257,9 +257,9 @@ export class ScanProcessor {
       (await findSbom(this.db, image.assetId))
     ) {
       this.logger.log(
-        `Imagen ${imageId} ya escaneada: no se vuelve a analizar`,
+        `Image ${imageId} already scanned: not analyzed again`,
       );
-      await reportProgress(job, 100, 'Imagen ya escaneada');
+      await reportProgress(job, 100, 'Image already scanned');
       return this.result(image, true, containers.length, {
         created: 0,
         fixed: 0,
@@ -276,7 +276,7 @@ export class ScanProcessor {
           (a, b) => Number(b === backfillHostId) - Number(a === backfillHostId),
         );
       if (hostIds.length === 0)
-        throw new SkipScan('Ningún host del inventario tiene esta imagen');
+        throw new SkipScan('No host in the inventory has this image');
       const size = Math.max(
         0,
         ...containers.map((c) => c.docker.imageSizeBytes ?? 0),
@@ -284,9 +284,9 @@ export class ScanProcessor {
       );
       if (size > this.maxBytes)
         throw new SkipScan(
-          `Supera TRIVY_MAX_IMAGE_SIZE (${gib(size)} > ${gib(this.maxBytes)})`,
+          `Exceeds TRIVY_MAX_IMAGE_SIZE (${gib(size)} > ${gib(this.maxBytes)})`,
         );
-      await reportProgress(job, 5, 'Preparando la base de datos de Trivy');
+      await reportProgress(job, 5, 'Preparing the Trivy database');
       const dbUpdatedAt = await this.trivy.ensureDb();
       const source = await this.source(hostIds, imageId);
       // Prioridad baja frente al límite por host: tope propio para escaneos y rellenos.
@@ -302,11 +302,11 @@ export class ScanProcessor {
       await reportProgress(
         job,
         15,
-        `Descargando la imagen de ${source.host.name} con ${saveCommand(source.saves[0])}`,
+        `Downloading the image from ${source.host.name} with ${saveCommand(source.saves[0])}`,
       );
       await this.save(source, imageId, tar, job.id);
 
-      await reportProgress(job, 55, 'Generando el SBOM con Trivy');
+      await reportProgress(job, 55, 'Generating the SBOM with Trivy');
       const raw = await this.trivy.sbom(
         { image: tar },
         dir,
@@ -318,7 +318,7 @@ export class ScanProcessor {
       const sbomFile = join(dir, 'sbom.json');
       await writeFile(sbomFile, parsed.json, { mode: 0o600 });
 
-      await reportProgress(job, 70, 'Evaluando el SBOM');
+      await reportProgress(job, 70, 'Evaluating the SBOM');
       const scan = await this.trivy.evaluate(
         sbomFile,
         dir,
@@ -329,7 +329,7 @@ export class ScanProcessor {
       await this.verifyIdentity(imageId, configDigest, tar);
       await rm(tar, { force: true });
 
-      await reportProgress(job, 90, 'Guardando el SBOM y los findings');
+      await reportProgress(job, 90, 'Saving the SBOM and the findings');
       const saved = await this.db.transaction(async (m) => {
         await assertFence(m);
         await m.update(
@@ -357,18 +357,18 @@ export class ScanProcessor {
         );
       });
       this.logger.log(
-        `Imagen ${imageId} escaneada: ${parsed.packages.length} paquetes, ${scan.vulnerabilities.length} vulnerabilidades, ${containers.length} contenedores, ${saved.created} findings nuevos`,
+        `Image ${imageId} scanned: ${parsed.packages.length} packages, ${scan.vulnerabilities.length} vulnerabilities, ${containers.length} containers, ${saved.created} new findings`,
       );
-      await reportProgress(job, 100, 'Escaneo completado');
+      await reportProgress(job, 100, 'Scan completed');
       const updated = await this.db
         .getRepository(ContainerImage)
         .findOneByOrFail({ imageId });
       return this.result(updated, false, containers.length, saved);
     } catch (error) {
       if (!(error instanceof SkipScan) || isInterruption(error)) throw error;
-      this.logger.warn(`Imagen ${imageId} no escaneada: ${error.message}`);
+      this.logger.warn(`Image ${imageId} not scanned: ${error.message}`);
       await this.mark(imageId, 'skipped', error.message);
-      await reportProgress(job, 100, `No escaneada: ${error.message}`);
+      await reportProgress(job, 100, `Not scanned: ${error.message}`);
       const skipped = await this.db
         .getRepository(ContainerImage)
         .findOneByOrFail({ imageId });
@@ -412,7 +412,7 @@ export class ScanProcessor {
         continue;
       }
       if (!route.pinned) {
-        reasons.push(`${host.name}: sin host key fijada`);
+        reasons.push(`${host.name}: no pinned host key`);
         continue;
       }
       const version = (
@@ -430,14 +430,14 @@ export class ScanProcessor {
       if (saves.length === 0) {
         const podman = candidates[0]?.name === 'podman-save';
         reasons.push(
-          `${host.name}: sudoers desactualizado (v${version ?? '?'} < v${podman ? PODMAN_SAVE_SUDOERS_VERSION : DOCKER_SAVE_SUDOERS_VERSION}): vuelve a ejecutar el script de alta para permitir ${podman ? 'podman' : 'docker'} save`,
+          `${host.name}: outdated sudoers (v${version ?? '?'} < v${podman ? PODMAN_SAVE_SUDOERS_VERSION : DOCKER_SAVE_SUDOERS_VERSION}): run the enrollment script again to allow ${podman ? 'podman' : 'docker'} save`,
         );
         continue;
       }
       return { host, route: { ...route, pinned: route.pinned }, saves };
     }
     throw new SkipScan(
-      reasons[0] ?? 'Ningún host activo con la imagen desde el que descargarla',
+      reasons[0] ?? 'No active host with the image to download it from',
     );
   }
 
@@ -492,7 +492,7 @@ export class ScanProcessor {
         if (isRootlessSave(query))
           await verifyImageArchive(tar, imageId).catch((error: unknown) => {
             if (!(error instanceof ImageArchiveError)) throw error;
-            throw new ScanError(`${saveCommand(query)}: ${error.message}; no se usa`);
+            throw new ScanError(`${saveCommand(query)}: ${error.message}; not used`);
           });
         return;
       } catch (error) {
@@ -502,7 +502,7 @@ export class ScanProcessor {
         first ??= error;
       }
     }
-    throw first ?? new ScanError(`No se pudo sacar ${imageId} de ${source.host.name}`);
+    throw first ?? new ScanError(`Could not get ${imageId} out of ${source.host.name}`);
   }
 
   /** Una forma de sacar la imagen (`docker save` o `podman save` de un ámbito). */
@@ -533,7 +533,7 @@ export class ScanProcessor {
     );
     if (result.limit === 'size')
       throw new SkipScan(
-        `Supera TRIVY_MAX_IMAGE_SIZE (más de ${gib(this.maxBytes)} transferidos)`,
+        `Exceeds TRIVY_MAX_IMAGE_SIZE (more than ${gib(this.maxBytes)} transferred)`,
       );
     if (result.limit === 'time') throw this.timeout();
     if (result.code !== 0) {
@@ -541,12 +541,11 @@ export class ScanProcessor {
       const command = saveCommand(query);
       if (isSudoDenial(stderr, result.code))
         throw new SkipScan(
-          `sudo no permite ${command} en ${source.host.name}: hace falta el sudoers v${query.name === 'podman-save' ? PODMAN_SAVE_SUDOERS_VERSION : DOCKER_SAVE_SUDOERS_VERSION} (vuelve a ejecutar el script de alta)`,
+          `sudo does not allow ${command} on ${source.host.name}: sudoers v${query.name === 'podman-save' ? PODMAN_SAVE_SUDOERS_VERSION : DOCKER_SAVE_SUDOERS_VERSION} is required (run the enrollment script again)`,
         );
       const line = stderr.split('\n').at(-1)?.slice(0, 300);
-      throw new ScanError(
-        `${command} falló (código ${result.code})${line ? `: ${line}` : ''}`,
-      );
+      const detail = line ? `: ${line}` : '';
+      throw new ScanError(`${command} failed (code ${result.code})${detail}`);
     }
   }
 
@@ -574,7 +573,7 @@ export class ScanProcessor {
     }
     if (index.code !== 0 || !digests.includes(imageId))
       throw new ScanError(
-        'La imagen descargada no coincide con el image ID pedido: no se guarda',
+        'The downloaded image does not match the requested image ID: not saved',
       );
   }
 
@@ -587,7 +586,7 @@ export class ScanProcessor {
 
   private timeout(): SkipScan {
     return new SkipScan(
-      `Tiempo agotado tras ${this.timeoutMs / 1000} s (TRIVY_SCAN_TIMEOUT)`,
+      `Timed out after ${this.timeoutMs / 1000} s (TRIVY_SCAN_TIMEOUT)`,
     );
   }
 
@@ -602,7 +601,7 @@ export class ScanProcessor {
       await repo.update(
         { imageId },
         {
-          scanReason: `Último re-escaneo no completado: ${reason}`.slice(
+          scanReason: `Last rescan not completed: ${reason}`.slice(
             0,
             500,
           ),

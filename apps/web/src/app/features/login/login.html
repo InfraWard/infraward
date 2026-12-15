@@ -6,43 +6,44 @@
     </div>
 
     <div class="pitch">
-      <h2>Tu infraestructura, inventariada y vigilada.</h2>
+      <h2>{{ 'login.tu_infraestructura_inventariada_y' | transloco }}</h2>
       <ul class="features">
         <li>
           <i class="bi bi-diagram-3" aria-hidden="true"></i>
           <div>
-            <strong>Descubrimiento automático</strong>
-            <span>Da de alta un servidor y InfraWard mapea todo lo que contiene: CT, VMs y contenedores, organizados en su jerarquía real y siempre al día.</span>
+            <strong>{{ 'login.descubrimiento_automatico' | transloco }}</strong>
+            <span>{{ 'login.da_de_alta_un' | transloco }}</span>
           </div>
         </li>
         <li>
           <i class="bi bi-shield-check" aria-hidden="true"></i>
           <div>
-            <strong>Seguridad por defecto</strong>
-            <span>Acceso de solo lectura, certificados SSH de vida corta, host keys verificadas y secretos cifrados en OpenBao.</span>
+            <strong>{{ 'login.seguridad_por_defecto' | transloco }}</strong>
+            <span>{{ 'login.acceso_de_solo_lectura' | transloco }}</span>
           </div>
         </li>
         <li>
           <i class="bi bi-shield-exclamation" aria-hidden="true"></i>
           <div>
-            <strong>Vulnerabilidades accionables</strong>
-            <span>Escaneo con Trivy de servidores e imágenes, priorizando lo que ya tiene parche disponible.</span>
+            <strong>{{ 'login.vulnerabilidades_accionables' | transloco }}</strong>
+            <span>{{ 'login.escaneo_con_trivy_de' | transloco }}</span>
           </div>
         </li>
       </ul>
     </div>
 
-    <p class="foot">Inventario inteligente de infraestructura</p>
+    <p class="foot">{{ 'login.inventario_inteligente_de_infraestructur' | transloco }}</p>
   </aside>
 
   <main class="form-panel">
+    <div class="language"><app-language-select inputId="login-language" /></div>
     <section class="card">
       <header>
-        <h1>Entrar</h1>
+        <h1>{{ 'login.entrar' | transloco }}</h1>
         @if (providers()?.oidc && !providers()?.local) {
-          <p>Accede con tu cuenta de {{ providers()!.oidc!.name }}.</p>
+          <p>{{ 'login.accede_con_tu_cuenta' | transloco: { name: providers()!.oidc!.name } }}</p>
         } @else {
-          <p>Accede con tu cuenta de InfraWard.</p>
+          <p>{{ 'login.accede_con_tu_cuenta_2' | transloco }}</p>
         }
       </header>
 
@@ -52,21 +53,21 @@
         </p-message>
       } @else if (loggedOut() && !error()) {
         <p-message severity="info" icon="bi bi-box-arrow-left" styleClass="notice" data-logged-out>
-          Has cerrado la sesión.
+          {{ 'login.has_cerrado_la_sesion' | transloco }}
         </p-message>
       } @else if (mfaFailed() && !error()) {
         <p-message severity="warn" icon="bi bi-shield-exclamation" styleClass="notice" data-mfa-failed>
-          Demasiados códigos incorrectos. Vuelve a entrar.
+          {{ 'login.demasiados_codigos_incorrectos_vuelve' | transloco }}
         </p-message>
       } @else if (expired() && !error()) {
         <p-message severity="warn" icon="bi bi-clock-history" styleClass="notice" data-expired>
-          Tu sesión ha terminado. Vuelve a entrar.
+          {{ 'login.tu_sesion_ha_terminado' | transloco }}
         </p-message>
       }
 
       @if (providers()?.oidc; as oidc) {
         <p-button
-          [label]="'Entrar con ' + oidc.name"
+          [label]="('login.entrar_con' | transloco) + oidc.name"
           icon="bi bi-box-arrow-in-right"
           iconPos="right"
           [severity]="providers()!.local ? 'secondary' : 'primary'"
@@ -77,14 +78,14 @@
           fluid
         />
         @if (showForm()) {
-          <p class="divider" role="separator"><span>o con tu email</span></p>
+          <p class="divider" role="separator"><span>{{ 'login.o_con_tu_email' | transloco }}</span></p>
         }
       }
 
       @if (showForm()) {
       <form [formGroup]="form" (ngSubmit)="submit()" class="form" novalidate>
         <div class="field">
-          <label for="email">Email</label>
+          <label for="email">{{ 'login.email' | transloco }}</label>
           <p-iconfield>
             <p-inputicon styleClass="bi bi-envelope" />
             <input
@@ -93,7 +94,7 @@
               type="email"
               formControlName="email"
               autocomplete="username"
-              placeholder="example@email.com"
+              [placeholder]="'login.example_email_com' | transloco"
               [invalid]="showError('email')"
               [attr.aria-describedby]="showError('email') ? 'email-error' : null"
               fluid
@@ -101,13 +102,13 @@
           </p-iconfield>
           @if (showError('email')) {
             <p-message id="email-error" severity="error" variant="simple" size="small">
-              {{ form.controls.email.hasError('required') ? 'Escribe tu email.' : 'Ese email no es válido.' }}
+              {{ form.controls.email.hasError('required') ? ('login.escribe_tu_email' | transloco) : ('login.ese_email_no_es' | transloco) }}
             </p-message>
           }
         </div>
 
         <div class="field">
-          <label for="password">Contraseña</label>
+          <label for="password">{{ 'login.contrasena' | transloco }}</label>
           <p-password
             inputId="password"
             formControlName="password"
@@ -120,10 +121,10 @@
             fluid
           />
           @if (showError('password')) {
-            <p-message severity="error" variant="simple" size="small">Escribe tu contraseña.</p-message>
+            <p-message severity="error" variant="simple" size="small">{{ 'login.escribe_tu_contrasena' | transloco }}</p-message>
           } @else if (capsLock()) {
             <p-message severity="warn" variant="simple" size="small" icon="bi bi-capslock" data-capslock>
-              Bloq. Mayús está activado.
+              {{ 'login.bloq_mayus_esta_activado' | transloco }}
             </p-message>
           }
         </div>
@@ -134,7 +135,7 @@
 
         <p-button
           type="submit"
-          label="Entrar"
+          [label]="'login.entrar' | transloco"
           icon="bi bi-box-arrow-in-right"
           iconPos="right"
           [loading]="loading()"
@@ -144,7 +145,7 @@
       } @else if (providers() && !providers()!.local) {
         <div class="emergency">
           <p-button
-            label="Acceso de emergencia"
+            [label]="'login.acceso_de_emergencia' | transloco"
             icon="bi bi-life-preserver"
             severity="secondary"
             size="small"
@@ -157,7 +158,7 @@
 
       <p class="session-note">
         <i class="bi bi-info-circle" aria-hidden="true"></i>
-        La sesión se cierra al cerrar el navegador o tras un rato sin actividad.
+        {{ 'login.la_sesion_se_cierra' | transloco }}
       </p>
     </section>
   </main>

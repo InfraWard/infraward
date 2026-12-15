@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { Component, inject, signal, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
@@ -21,20 +22,19 @@ import { apiErrorMessage } from '../../shared/api-errors';
  */
 @Component({
   selector: 'app-expiry-warnings-settings',
-  imports: [FormsModule, ButtonModule, CardModule, InputNumberModule, MessageModule, TagModule],
+  imports: [TranslocoPipe, FormsModule, ButtonModule, CardModule, InputNumberModule, MessageModule, TagModule],
   template: `
     <p-card styleClass="block" data-block="expiry-warnings">
-      <ng-template #title>Avisos de caducidad</ng-template>
+      <ng-template #title>{{ 'settings.expiryWarningsSettings.avisos_de_caducidad' | transloco }}</ng-template>
       <p class="text-muted intro">
-        Días antes de que caduque un dominio o un certificado en los que se avisa. El mayor marca
-        «caduca pronto» en el inventario y el panel; cada umbral cruzado manda una notificación.
+        {{ 'settings.expiryWarningsSettings.dias_antes_de_que' | transloco }}
       </p>
       <div class="days" data-days>
         @for (d of days(); track d) {
-          <p-tag [value]="d + (d === 1 ? ' día' : ' días')" severity="secondary"
+          <p-tag [value]="d + (d === 1 ? ('settings.expiryWarningsSettings.dia' | transloco) : ('settings.expiryWarningsSettings.dias' | transloco))" severity="secondary"
             [attr.data-threshold]="d">
             @if (canEdit) {
-              <button type="button" class="remove" [attr.aria-label]="'Quitar ' + d + ' días'"
+              <button type="button" class="remove" [attr.aria-label]="('settings.expiryWarningsSettings.quitar' | transloco) + d + ('settings.expiryWarningsSettings.dias' | transloco)"
                 (click)="remove(d)" [disabled]="days().length === 1">
                 <i class="bi bi-x" aria-hidden="true"></i>
               </button>
@@ -44,17 +44,17 @@ import { apiErrorMessage } from '../../shared/api-errors';
       </div>
       @if (canEdit) {
         <div class="add">
-          <label for="expiry-add" class="sr-only">Nuevo umbral en días</label>
+          <label for="expiry-add" class="sr-only">{{ 'settings.expiryWarningsSettings.nuevo_umbral_en_dias' | transloco }}</label>
           <!-- onInput: el modelo de p-inputnumber solo cambia al salir del campo. -->
           <p-inputnumber inputId="expiry-add" [(ngModel)]="draft" [min]="1" [max]="maxDays"
-            [showButtons]="false" placeholder="Días" size="small" [inputStyle]="{ width: '6rem' }"
+            [showButtons]="false" [placeholder]="'settings.expiryWarningsSettings.dias_2' | transloco" size="small" [inputStyle]="{ width: '6rem' }"
             (onInput)="draft = toDays($event.value)" (keydown.enter)="add()" />
-          <p-button label="Añadir" icon="bi bi-plus-lg" size="small" severity="secondary"
+          <p-button [label]="'settings.expiryWarningsSettings.anadir' | transloco" icon="bi bi-plus-lg" size="small" severity="secondary"
             [disabled]="!draft || days().length >= maxThresholds" (onClick)="add()" data-action="add-threshold" />
-          <p-button label="Guardar" icon="bi bi-check-lg" size="small" [disabled]="!dirty()"
+          <p-button [label]="'settings.expiryWarningsSettings.guardar' | transloco" icon="bi bi-check-lg" size="small" [disabled]="!dirty()"
             [loading]="busy()" (onClick)="save()" data-action="save-thresholds" />
         </div>
-        <small class="text-muted">Hasta {{ maxThresholds }} umbrales, de 1 a {{ maxDays }} días.</small>
+        <small class="text-muted">{{ 'settings.expiryWarningsSettings.hasta_umbrales_de_1' | transloco: { maxThresholds: maxThresholds, maxDays: maxDays } }}</small>
       }
       @if (error(); as message) {
         <p-message severity="error" icon="bi bi-exclamation-triangle">{{ message }}</p-message>
@@ -116,7 +116,7 @@ export class ExpiryWarningsSettings implements OnInit {
     this.api.expiryWarnings().subscribe({
       next: (s) => this.days.set(s.days),
       error: (err: unknown) =>
-        this.error.set(apiErrorMessage(err, 'No se pudieron leer los umbrales.')),
+        this.error.set(apiErrorMessage(err, translate('settings.expiryWarningsSettings.no_se_pudieron_leer'))),
     });
   }
 
@@ -146,11 +146,11 @@ export class ExpiryWarningsSettings implements OnInit {
         this.days.set(s.days);
         this.dirty.set(false);
         this.error.set(null);
-        this.messages.add({ severity: 'success', summary: 'Umbrales guardados', life: 3000 });
+        this.messages.add({ severity: 'success', summary: translate('settings.expiryWarningsSettings.umbrales_guardados'), life: 3000 });
       },
       error: (err: unknown) => {
         this.busy.set(false);
-        this.error.set(apiErrorMessage(err, 'No se pudieron guardar los umbrales.'));
+        this.error.set(apiErrorMessage(err, translate('settings.expiryWarningsSettings.no_se_pudieron_guardar')));
       },
     });
   }

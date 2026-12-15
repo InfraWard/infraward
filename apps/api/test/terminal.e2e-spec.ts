@@ -392,7 +392,7 @@ describe('Terminal a través del gateway (e2e)', () => {
   it('el gateway no arranca con variables del gestor de secretos', async () => {
     await expect(
       startGateway({ ...gatewayEnv, GATEWAY_PORT: '0', OPENBAO_ADDR: bao.addr }),
-    ).rejects.toThrow(/no accede al gestor de secretos: quita OPENBAO_ADDR/);
+    ).rejects.toThrow(/does not access the secrets manager: remove OPENBAO_ADDR/);
   });
 
   it('shell en el servidor con la cuenta de administración, PTY, redimensionado y key_id en el log', async () => {
@@ -462,7 +462,7 @@ describe('Terminal a través del gateway (e2e)', () => {
 
     const noAdmin = await ticket(adminToken, ids.noAdmin);
     expect(noAdmin.status).toBe(409);
-    expect(JSON.stringify(noAdmin.body)).toMatch(/no tiene el acceso interactivo/);
+    expect(JSON.stringify(noAdmin.body)).toMatch(/does not have the interactive admin access/);
     expect((await ticket(adminToken, ids.domain)).status).toBe(409);
   });
 
@@ -606,14 +606,14 @@ describe('Terminal a través del gateway (e2e)', () => {
     const exited = new Promise((done) => gateway!.child.once('exit', done));
     gateway!.child.kill('SIGTERM');
     await terminal.until((t) => !!t.message('notice'), 'el aviso');
-    expect(terminal.message('notice')!.message).toMatch(/se va a reiniciar.*3 s/);
-    expect(terminal.output).toContain('[InfraWard] El gateway se va a reiniciar');
+    expect(terminal.message('notice')!.message).toMatch(/is about to restart.*3 s/);
+    expect(terminal.output).toContain('[InfraWard] The gateway is about to restart');
     const exit = await terminal.waitExit(15_000);
     expect(exit.reason).toBe('gateway_shutdown');
     expect((await terminal.closed).code).toBe(1001);
     await exited;
     // Parada ordenada completa (Nest vuelve a lanzar la señal al terminar: sale por SIGTERM).
-    expect(gateway!.output.join('')).toContain('Cerrando 1 terminales que siguen abiertas');
+    expect(gateway!.output.join('')).toContain('Closing 1 terminals that are still open');
     expect(gateway!.child.signalCode ?? gateway!.child.exitCode).toMatch(/SIGTERM|^0$/);
     expect(await row(sessionId)).toMatchObject({ state: 'closed', close_reason: 'gateway_shutdown' });
     gatewayLogs.push(gateway!.output.join(''));
@@ -626,7 +626,7 @@ describe('Terminal a través del gateway (e2e)', () => {
     const noCookie = await TestTerminal.open(bare.body.gatewayUrl, bare.body.ticket);
     expect(await noCookie.waitExit()).toMatchObject({
       reason: 'denied',
-      message: expect.stringMatching(/solo se abre desde la sesión de InfraWard que la pidió/),
+      message: expect.stringMatching(/only opens from the InfraWard session that requested it/),
     });
     expect(await row(bare.body.sessionId)).toMatchObject({ state: 'rejected', close_reason: 'denied' });
 
@@ -702,8 +702,8 @@ describe('Terminal a través del gateway (e2e)', () => {
     expect((await asAdmin('DELETE', `/access-policies/${ruleId}`)).statusCode).toBe(204);
     const exit = await terminal.waitExit(10_000);
     expect(exit).toMatchObject({ reason: 'revoked' });
-    expect(exit.message).toMatch(/Ya no tienes permiso para abrir terminales en web-solo-sh/);
-    expect(terminal.output).toContain('[InfraWard] Ya no tienes permiso');
+    expect(exit.message).toMatch(/You are no longer allowed to open terminals on web-solo-sh/);
+    expect(terminal.output).toContain('[InfraWard] You are no longer allowed');
     await waitFor(async () => (await row(sessionId)).state === 'closed', 10_000, () => 'cierre');
     expect(await row(sessionId)).toMatchObject({ close_reason: 'revoked' });
     expect(await auditedActions(sessionId, 'terminal.session_closed', ruleId)).toEqual([
@@ -739,7 +739,7 @@ describe('Terminal a través del gateway (e2e)', () => {
     expect((await asAdmin('POST', `/users/${editorId}/deactivate`)).statusCode).toBe(200);
     const exit = await terminal.waitExit(10_000);
     expect(exit.reason).toBe('revoked');
-    expect(exit.message).toMatch(/cuenta de InfraWard está desactivada|sesión de InfraWard desde la que se abrió/);
+    expect(exit.message).toMatch(/InfraWard account is deactivated|InfraWard session the terminal was opened from/);
     await waitFor(async () => (await row(sessionId)).state === 'closed', 10_000, () => 'cierre');
   }, 150_000);
 
@@ -755,9 +755,9 @@ describe('Terminal a través del gateway (e2e)', () => {
     expect(Date.now() - started).toBeLessThan(3000);
     expect(exit).toMatchObject({
       reason: 'revoked',
-      message: 'Se ha cerrado la sesión de InfraWard desde la que se abrió la terminal',
+      message: 'The InfraWard session the terminal was opened from has been closed',
     });
-    expect(terminal.message('notice')!.message).toMatch(/Se ha cerrado la sesión/);
+    expect(terminal.message('notice')!.message).toMatch(/session the terminal was opened from has been closed/);
     await waitFor(async () => (await row(sessionId)).state === 'closed', 10_000, () => 'cierre');
     expect(await row(sessionId)).toMatchObject({ close_reason: 'revoked' });
   }, 150_000);
@@ -777,7 +777,7 @@ describe('Terminal a través del gateway (e2e)', () => {
     await waitFor(async () => (await row(sessionId)).state === 'closed', 20_000, () => 'barrido');
     expect(await row(sessionId)).toMatchObject({
       close_reason: 'gateway_lost',
-      close_message: expect.stringMatching(/El gateway gateway-\d+ dejó de responder/),
+      close_message: expect.stringMatching(/The gateway gateway-\d+ stopped responding/),
     });
     // La auditoría se escribe justo después del cierre.
     await waitFor(

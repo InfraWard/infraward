@@ -91,7 +91,7 @@ export class TerminalSession {
     private readonly deps: TerminalSessionDeps,
   ) {
     const authTimer = setTimeout(
-      () => this.fail('client', 'No llegó el ticket a tiempo'),
+      () => this.fail('client', 'The ticket did not arrive in time'),
       AUTH_TIMEOUT_MS,
     );
     ws.once('message', (data, isBinary) => {
@@ -158,7 +158,7 @@ export class TerminalSession {
 
   private async start(data: RawData, isBinary: boolean): Promise<void> {
     const auth = isBinary ? null : parseTerminalClientMessage(rawText(data));
-    if (auth?.type !== 'auth') return this.fail('client', 'El primer mensaje debe ser el ticket');
+    if (auth?.type !== 'auth') return this.fail('client', 'The first message must be the ticket');
     if (this.reason) return;
     this.starting = true;
     try {
@@ -177,7 +177,7 @@ export class TerminalSession {
       if (!user.lease)
         throw new SessionFailure(
           'limit',
-          `Ya tienes ${user.running} terminales abiertas (máximo ${this.deps.limits.perUser})`,
+          `You already have ${user.running} open terminals (maximum ${this.deps.limits.perUser})`,
         );
       this.leases.push(user.lease);
       const route = await this.deps.routes.resolve(
@@ -195,7 +195,7 @@ export class TerminalSession {
       if (!host.lease)
         throw new SessionFailure(
           'limit',
-          `${route.host.name} ya tiene ${host.running} terminales abiertas (máximo ${this.deps.limits.perHost})`,
+          `${route.host.name} already has ${host.running} open terminals (maximum ${this.deps.limits.perHost})`,
         );
       this.leases.push(host.lease);
       this.renewTimer = setInterval(
@@ -225,7 +225,7 @@ export class TerminalSession {
         this.deps.hostKeys.forget(address, port, route.pinned);
         throw new SessionFailure(
           'connect_failed',
-          result.connectError ?? `No se pudo conectar por SSH con ${route.host.name}`,
+          result.connectError ?? `Could not connect over SSH to ${route.host.name}`,
         );
       }
       await this.finish(result.exitCode);
@@ -241,7 +241,7 @@ export class TerminalSession {
                   'connect_failed',
                   error instanceof Error && error.name === 'SshError'
                     ? error.message
-                    : 'No se pudo abrir la terminal',
+                    : 'Could not open the terminal',
                 );
       if (!(error instanceof SessionFailure || error instanceof GatewayApiError))
         this.logger.warn(`Terminal ${this.sessionId ?? '(sin ticket)'}: ${failure.message}`);
@@ -300,9 +300,9 @@ export class TerminalSession {
       });
     } catch (error) {
       this.logger.warn(
-        `No se pudo registrar la apertura de ${this.sessionId}: ${(error as Error).message}`,
+        `Could not record the opening of ${this.sessionId}: ${(error as Error).message}`,
       );
-      this.close('connect_failed', 'No se pudo registrar la apertura de la terminal');
+      this.close('connect_failed', 'Could not record the opening of the terminal');
       return false;
     }
     // Se cerró mientras esperaba a la API (el cliente se fue, se revocó o el gateway se para).
@@ -336,7 +336,7 @@ export class TerminalSession {
     const max = this.deps.limits.maxDurationMs;
     this.maxTimers = [
       setTimeout(
-        () => this.notice('La sesión llega a su duración máxima: se cerrará en 1 minuto'),
+        () => this.notice('The session reaches its maximum duration: it will close in 1 minute'),
         Math.max(0, max - WARN_BEFORE_MS),
       ),
       setTimeout(() => this.close('max_duration'), max),
@@ -351,7 +351,7 @@ export class TerminalSession {
     clearTimeout(this.idleWarnTimer);
     const idle = this.deps.limits.idleMs;
     this.idleWarnTimer = setTimeout(
-      () => this.notice('Sin actividad: la sesión se cerrará en 1 minuto'),
+      () => this.notice('No activity: the session will close in 1 minute'),
       Math.max(0, idle - WARN_BEFORE_MS),
     );
     this.idleTimer = setTimeout(() => this.close('idle'), idle);
@@ -359,7 +359,7 @@ export class TerminalSession {
 
   /** Se canceló mientras arrancaba (el cliente se fue o el gateway se para). */
   private check(): void {
-    if (this.reason) throw new SessionFailure(this.reason, this.closeMessage ?? 'Sesión cerrada');
+    if (this.reason) throw new SessionFailure(this.reason, this.closeMessage ?? 'Session closed');
   }
 
   private fail(reason: TerminalCloseReason, message: string): void {
@@ -385,7 +385,7 @@ export class TerminalSession {
       await this.deps.api
         .closed(this.sessionId, { reason, exitCode, message: this.closeMessage })
         .catch((error: Error) =>
-          this.logger.warn(`No se pudo registrar el cierre de ${this.sessionId}: ${error.message}`),
+          this.logger.warn(`Could not record the closing of ${this.sessionId}: ${error.message}`),
         );
     await Promise.all(this.leases.map((l) => l.release().catch(() => undefined)));
     this.resolveDone();

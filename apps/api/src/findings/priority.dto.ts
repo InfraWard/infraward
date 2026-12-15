@@ -31,7 +31,7 @@ export class PriorityInfoDto implements PriorityInfo {
     type: 'array',
     items: { type: 'object', additionalProperties: true },
     description:
-      'Motivos en orden de peso: `{ code, …datos }` (`kev`, `epss`, `port`, `public`, `service`, `container`, `fix`, `no_fix`, `cvss`, `severity`, `unused_image`, `no_process_data` y los de ruido `kernel_other`, `kernel_aux`, `kernel_guest`, `no_fix_planned`). El texto lo pone el cliente (`priorityReasonText`).',
+      'Reasons by weight: `{ code, …data }` (`kev`, `epss`, `port`, `public`, `service`, `container`, `fix`, `no_fix`, `cvss`, `severity`, `unused_image`, `no_process_data` and the noise ones `kernel_other`, `kernel_aux`, `kernel_guest`, `no_fix_planned`). The client sets the text (`priorityReasonText`).',
   })
   reasons: PriorityReason[];
 }
@@ -39,7 +39,7 @@ export class PriorityInfoDto implements PriorityInfo {
 export const NOISE_REASON_PROPERTY = {
   enum: NOISE_REASONS,
   nullable: true,
-  description: 'Por qué sale de la vista principal (null si no es ruido)',
+  description: 'Why it is left out of the main view (null if it is not noise)',
 } as const;
 
 export class HiddenCountsDto implements Partial<Record<HiddenReason, number>> {
@@ -62,7 +62,7 @@ export class HiddenCountsDto implements Partial<Record<HiddenReason, number>> {
 export const HIDDEN_PROPERTY = {
   type: HiddenCountsDto,
   nullable: true,
-  description: `Findings que el filtro deja fuera, por el primer motivo que los oculta (${HIDDEN_REASONS.join(', ')}); null si no oculta nada`,
+  description: `Findings the filter leaves out, by the first reason hiding them (${HIDDEN_REASONS.join(', ')}); null if it hides nothing`,
 } as const;
 
 export class KevEntryDto implements KevEntry {
@@ -73,11 +73,11 @@ export class KevEntryDto implements KevEntry {
     type: String,
     format: 'date',
     nullable: true,
-    description: 'Plazo de CISA',
+    description: 'CISA due date',
   })
   due: string | null;
 
-  @ApiProperty({ description: 'Usado en campañas de ransomware' })
+  @ApiProperty({ description: 'Used in ransomware campaigns' })
   ransomware: boolean;
 
   @ApiProperty({ type: String, nullable: true })
@@ -88,7 +88,7 @@ export class EpssScoreDto implements EpssScore {
   @ApiProperty({
     minimum: 0,
     maximum: 1,
-    description: 'Probabilidad de explotación en 30 días',
+    description: 'Probability of exploitation in 30 days',
   })
   score: number;
 
@@ -100,14 +100,14 @@ export class VulnerabilityEnrichmentDto implements VulnerabilityEnrichment {
   @ApiProperty({
     type: KevEntryDto,
     nullable: true,
-    description: 'null si no está en KEV',
+    description: 'null if not in KEV',
   })
   kev: KevEntry | null;
 
   @ApiProperty({
     type: EpssScoreDto,
     nullable: true,
-    description: 'null sin puntuación',
+    description: 'null without a score',
   })
   epss: EpssScore | null;
 }
@@ -116,7 +116,7 @@ export class IntelFeedStatusDto implements IntelFeedStatus {
   @ApiProperty({ enum: INTEL_SOURCES })
   source: IntelSource;
 
-  @ApiProperty({ description: 'false si su URL está vacía en el worker' })
+  @ApiProperty({ description: 'false if its URL is empty on the worker' })
   enabled: boolean;
 
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
@@ -163,7 +163,7 @@ export class TrivyDbStatusDto implements TrivyDbStatus {
     type: String,
     format: 'date-time',
     nullable: true,
-    description: 'Fecha de la BD de Trivy más reciente con la que se ha evaluado algún SBOM',
+    description: 'Date of the most recent Trivy database some SBOM was evaluated with',
   })
   dbUpdatedAt: string | null;
 
@@ -176,11 +176,11 @@ export class TrivyDbStatusDto implements TrivyDbStatus {
   @ApiProperty({
     type: TrivyDbRunDto,
     nullable: true,
-    description: 'Última re-evaluación de todos los SBOMs',
+    description: 'Last re-evaluation of all SBOMs',
   })
   lastRun: TrivyDbStatus['lastRun'];
 
-  @ApiProperty({ description: 'BD de hace más de TRIVY_STALE_DAYS días o sin ninguna' })
+  @ApiProperty({ description: 'Database older than TRIVY_STALE_DAYS days or none at all' })
   stale: boolean;
 }
 

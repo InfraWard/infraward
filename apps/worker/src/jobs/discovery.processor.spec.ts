@@ -28,7 +28,7 @@ import { ListingReconciler } from '../inventory/listing-reconciler.js';
 import type { InventoryReconciler } from '../inventory/reconciler.js';
 import type { ScanScheduler } from '../scan/scan-scheduler.js';
 import { AssetRoutes } from './asset-routes.js';
-import { DiscoveryProcessor } from './discovery.processor.js';
+import { DiscoveryProcessor, discoveredNameAfterCollect } from './discovery.processor.js';
 import { SshIdentities } from '../ssh/ssh-identity.js';
 
 const FP_GOOD = `SHA256:${'g'.repeat(43)}`;
@@ -283,6 +283,8 @@ describe('DiscoveryProcessor', () => {
       { kind: 'key', privateKey: PRIVATE_KEY },
       hostKey(FP_GOOD),
       undefined,
+      // Sin cursor: el log de autenticación del último día (issue #11).
+      expect.any(Number),
     );
     expect(result).toEqual({
       assetId: 'a1',
@@ -321,19 +323,19 @@ describe('DiscoveryProcessor', () => {
       roles: ['docker-host', 'proxmox-node', 'web'],
       facts,
     });
-    expect(t.events().at(-1)).toBe('Recolección completada');
+    expect(t.events().at(-1)).toBe('Collection completed');
   });
 
   it('host key fijada que ha cambiado: falla sin resolver la clave ni conectar ni escribir', async () => {
     const t = setup({ scanned: [FP_EVIL] });
     await expect(t.processor.process(t.job)).rejects.toThrow(
-      /posible suplantación/,
+      /possible impersonation/,
     );
     expect(t.secrets.resolve).not.toHaveBeenCalled();
     expect(t.ansible.collect).not.toHaveBeenCalled();
     expect(t.transactions()).toBe(0);
     expect(t.events().at(-1)).toMatch(
-      /^Fallo: La host key del servidor ha cambiado/,
+      /^Failed: The server host key has changed/,
     );
   });
 
@@ -349,7 +351,7 @@ describe('DiscoveryProcessor', () => {
       lockedPinned: FP_GOOD,
       scanned: [FP_EVIL],
     });
-    await expect(t.processor.process(t.job)).rejects.toThrow(/cambió durante/);
+    await expect(t.processor.process(t.job)).rejects.toThrow(/changed during/);
     expect(t.saved).toEqual([]);
   });
 
@@ -364,7 +366,7 @@ describe('DiscoveryProcessor', () => {
     expect(t.updated).toEqual([{ id: 'a1', duplicateOfId: 'otro' }]);
     expect(t.queue.add).not.toHaveBeenCalled();
     expect(t.events().at(-1)).toBe(
-      'Duplicado de pve-viejo: no se ha guardado nada',
+      'Duplicate of pve-viejo: nothing was saved',
     );
   });
 
@@ -388,7 +390,7 @@ describe('DiscoveryProcessor', () => {
     // No cuenta como recolección parcial: el aviso va en `machineIdClone`.
     expect(result.warnings).toEqual([]);
     expect(t.events().at(-1)).toBe(
-      'Recolección completada (machine-id clonado: compartido con plantilla)',
+      'Collection completed (cloned machine-id: shared with plantilla)',
     );
     const asset = assetOf(t.saved);
     expect(asset.naturalKey).toBe(`${MACHINE_ID}+${FP_GOOD}`);
@@ -424,13 +426,13 @@ describe('DiscoveryProcessor', () => {
     const result = (await t.processor.process(t.job)) as AssetCollectJobResult;
     expect(result.duplicateOf).toBeNull();
     expect(result.warnings).toEqual([
-      `machine-id ${MACHINE_ID} ya pertenece a un asset retirado (otro): no se asigna como clave natural`,
+      `machine-id ${MACHINE_ID} already belongs to a retired asset (otro): not assigned as the natural key`,
     ]);
     expect(assetOf(t.saved).naturalKey).toBeNull();
     // El aviso queda también en los facts guardados.
     const facts = snapshotOf(t.saved).facts as CollectedFacts;
     expect(facts.infraward.warnings).toEqual(result.warnings);
-    expect(t.events().at(-1)).toBe('Recolección parcial (1 avisos)');
+    expect(t.events().at(-1)).toBe('Partial collection (1 warnings)');
   });
 
   it('sin conflicto, una recolección normal quita la marca de duplicado', async () => {
@@ -444,7 +446,7 @@ describe('DiscoveryProcessor', () => {
   it('machine-id distinto del registrado: aviso y se conserva el anterior', async () => {
     const t = setup({ naturalKey: 'anterior' });
     const result = (await t.processor.process(t.job)) as { warnings: string[] };
-    expect(result.warnings[0]).toMatch(/machine-id distinto del registrado/);
+    expect(result.warnings[0]).toMatch(/machine-id differs from the recorded one/);
     expect(assetOf(t.saved).naturalKey).toBe('anterior');
   });
 
@@ -459,7 +461,7 @@ describe('DiscoveryProcessor', () => {
     async (status) => {
       const t = setup({ status });
       await expect(t.processor.process(t.job)).rejects.toThrow(
-        /solo se recogen assets dados de alta/,
+        /only enrolled or discovered assets are collected/,
       );
       expect(t.ssh.scanHostKeys).not.toHaveBeenCalled();
     },
@@ -467,7 +469,7 @@ describe('DiscoveryProcessor', () => {
 
   it('retirado durante la recolección: no escribe nada', async () => {
     const t = setup({ lockedStatus: 'retired' });
-    await expect(t.processor.process(t.job)).rejects.toThrow(/se retiró/);
+    await expect(t.processor.process(t.job)).rejects.toThrow(/was retired/);
     expect(t.saved).toEqual([]);
   });
 
@@ -481,7 +483,7 @@ describe('DiscoveryProcessor', () => {
     const error = (await t.processor
       .process(t.job)
       .catch((e: unknown) => e)) as Error;
-    expect(error.message).toBe('Error interno durante la recolección');
+    expect(error.message).toBe('Internal error during collection');
     expect(t.events().join('\n')).not.toContain(PRIVATE_KEY);
     expect(JSON.stringify(logged.mock.calls)).not.toContain(PRIVATE_KEY);
     logged.mockRestore();
@@ -535,6 +537,7 @@ describe('DiscoveryProcessor: CT de Proxmox (pct exec desde el nodo)', () => {
       { kind: 'key', privateKey: PRIVATE_KEY },
       hostKey(FP_GOOD),
       { kind: 'pct', vmid: 100 },
+      expect.any(Number),
     );
     expect(result).toMatchObject({ via: 'pct', hostKeyFingerprint: FP_GOOD });
     const saved = assetOf(t.saved);
@@ -554,9 +557,9 @@ describe('DiscoveryProcessor: CT de Proxmox (pct exec desde el nodo)', () => {
     [
       'un CT parado',
       { facts: { proxmox: { vmid: 100, status: 'stopped' } } },
-      /no está en marcha/,
+      /is not running/,
     ],
-    ['una VM', { type: 'vm' }, /VMs solo tienen los datos de Proxmox/],
+    ['una VM', { type: 'vm' }, /VMs only have their Proxmox data/],
   ])('no recoge %s', async (_name, extra, message) => {
     const t = setup({ asset: { ...CT, ...extra }, parent: {} });
     await expect(t.processor.process(t.job)).rejects.toThrow(message);
@@ -565,14 +568,14 @@ describe('DiscoveryProcessor: CT de Proxmox (pct exec desde el nodo)', () => {
   });
 
   it.each([
-    ['sin padre', null, /ni un padre desde el que recogerlo/],
-    ['con un padre sin rol proxmox-node', { roles: ['plesk'] }, /ni un padre/],
+    ['sin padre', null, /nor a parent to collect it from/],
+    ['con un padre sin rol proxmox-node', { roles: ['plesk'] }, /nor a parent/],
     [
       'con un nodo sin huella fijada (sin TOFU a través del nodo)',
       { hostKeyFingerprint: null },
-      /host key fijada/,
+      /pinned host key/,
     ],
-    ['con un nodo retirado', { status: 'retired' }, /no está activo/],
+    ['con un nodo retirado', { status: 'retired' }, /is not active/],
   ])('no recoge un CT %s', async (_name, parent, message) => {
     const t = setup({ asset: CT, parent });
     await expect(t.processor.process(t.job)).rejects.toThrow(message);
@@ -610,7 +613,7 @@ describe('DiscoveryProcessor: CT de Proxmox (pct exec desde el nodo)', () => {
       }),
     });
     await expect(t.processor.process(t.job)).rejects.toThrow(
-      /No se pudo listar Docker/,
+      /Could not list Docker/,
     );
     // Con la conexión, la clave y la huella del nodo.
     expect(t.ssh.session.mock.calls[0][0]).toEqual({
@@ -650,7 +653,7 @@ describe('DiscoveryProcessor: asset.discover', () => {
       pvesh: () => ({ code: 255, stdout: '', stderr: 'ipcc_send_rec failed' }),
     });
     await expect(t.processor.process(t.job)).rejects.toThrow(
-      /No se pudo listar Proxmox.*ipcc_send_rec failed/,
+      /Could not list Proxmox.*ipcc_send_rec failed/,
     );
     expect(t.transactions()).toBe(0);
     expect(t.queue.add).not.toHaveBeenCalled();
@@ -663,7 +666,7 @@ describe('DiscoveryProcessor: asset.discover', () => {
         'pve-cluster-status',
       ],
     ]);
-    expect(t.events().at(-1)).toMatch(/^Fallo: No se pudo listar Proxmox/);
+    expect(t.events().at(-1)).toMatch(/^Failed: Could not list Proxmox/);
   });
 
   it('usa la huella fijada del nodo: si cambia, no conecta', async () => {
@@ -673,7 +676,7 @@ describe('DiscoveryProcessor: asset.discover', () => {
       scanned: [FP_EVIL],
     });
     await expect(t.processor.process(t.job)).rejects.toThrow(
-      /posible suplantación/,
+      /possible impersonation/,
     );
     expect(t.ssh.session).not.toHaveBeenCalled();
     expect(t.secrets.resolve).not.toHaveBeenCalled();
@@ -683,17 +686,17 @@ describe('DiscoveryProcessor: asset.discover', () => {
     [
       'sin rol con descubridor',
       { roles: ['web'] },
-      /ningún rol con descubridor/,
+      /no role with a discoverer/,
     ],
     [
       'sin huella fijada',
       { ...NODE, hostKeyFingerprint: null },
-      /host key fijada/,
+      /pinned host key/,
     ],
     [
       'sin conexión',
       { ...NODE, connection: null },
-      /no tiene conexión SSH propia/,
+      /no SSH connection of its own/,
     ],
   ])('no descubre un asset %s', async (_name, asset, message) => {
     const t = setup({ jobName: 'asset.discover', asset });
@@ -707,6 +710,36 @@ describe('DiscoveryProcessor: asset.discover', () => {
       asset: NODE,
       status: 'missing',
     });
-    await expect(t.processor.process(t.job)).rejects.toThrow(/asset activo/);
+    await expect(t.processor.process(t.job)).rejects.toThrow(/active asset/);
+  });
+});
+
+describe('discoveredNameAfterCollect', () => {
+  const network = (hostname: string | null) => ({ network: { hostname } }) as never;
+  const asset = (discoveredName: string, previous: string | null = null) => ({
+    discoveredName,
+    connection: { host: '192.0.2.20', port: 22, user: 'inventory' },
+    previousConnection: previous ? { host: previous, port: 22, user: 'inventory' } : null,
+  });
+
+  it('dado de alta sin nombre (se llama como su dirección): pasa a su hostname', () => {
+    expect(discoveredNameAfterCollect(asset('192.0.2.20'), network('web-1'))).toBe('web-1');
+  });
+
+  it('también si se llamaba como la dirección anterior', () => {
+    expect(discoveredNameAfterCollect(asset('192.0.2.10', '192.0.2.10'), network('web-1'))).toBe(
+      'web-1',
+    );
+  });
+
+  it('un nombre puesto en el alta no se toca', () => {
+    expect(discoveredNameAfterCollect(asset('produccion'), network('web-1'))).toBe('produccion');
+  });
+
+  it('sin hostname o con localhost, se queda como estaba', () => {
+    expect(discoveredNameAfterCollect(asset('192.0.2.20'), network(null))).toBe('192.0.2.20');
+    expect(discoveredNameAfterCollect(asset('192.0.2.20'), network('localhost.localdomain'))).toBe(
+      '192.0.2.20',
+    );
   });
 });

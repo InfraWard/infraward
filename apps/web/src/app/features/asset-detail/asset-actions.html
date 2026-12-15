@@ -55,7 +55,7 @@
             <p-progressbar [value]="run.progress" [showValue]="false" styleClass="bar" />
           }
         }
-        <a routerLink="/activity" [queryParams]="{ assetId: asset().id }">Ver en Actividad</a>
+        <a routerLink="/activity" [queryParams]="{ assetId: asset().id }">{{ 'assetDetail.actions.ver_en_actividad' | transloco }}</a>
       </div>
     </p-message>
   }
@@ -66,7 +66,7 @@
 }
 
 <p-dialog
-  header="Purgar {{ purgeTarget()?.name }}"
+  [header]="'assetDetail.actions.purgar' | transloco: { name: (purgeTarget()?.name) }"
   [visible]="purgeOpen()"
   (visibleChange)="purgeOpen.set($event)"
   [modal]="true"
@@ -74,10 +74,9 @@
   data-dialog="purge"
 >
   <p>
-    Se borran <strong>para siempre</strong> el asset, todo lo que contiene, sus relaciones,
-    snapshots y findings. Si solo quieres dejar de verlo, dalo de baja.
+    {{ 'assetDetail.actions.se_borran' | transloco }} <strong>{{ 'assetDetail.actions.para_siempre' | transloco }}</strong> {{ 'assetDetail.actions.el_asset_todo_lo' | transloco }}
   </p>
-  <label for="purgeName">Escribe <code>{{ purgeTarget()?.name }}</code> para confirmar:</label>
+  <label for="purgeName">{{ 'assetDetail.actions.escribe' | transloco }} <code>{{ purgeTarget()?.name }}</code> {{ 'assetDetail.actions.para_confirmar' | transloco }}</label>
   <input
     pInputText
     id="purgeName"
@@ -88,9 +87,9 @@
     (keydown.enter)="purge()"
   />
   <ng-template #footer>
-    <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="purgeOpen.set(false)" />
+    <p-button [label]="'assetDetail.actions.cancelar' | transloco" severity="secondary" [text]="true" (onClick)="purgeOpen.set(false)" />
     <p-button
-      label="Purgar"
+      [label]="'assetDetail.actions.purgar_2' | transloco"
       icon="bi bi-trash"
       severity="danger"
       [disabled]="!purgeMatches()"
@@ -101,7 +100,7 @@
 </p-dialog>
 
 <p-dialog
-  header="Quitar el acceso de InfraWard"
+  [header]="'assetDetail.actions.quitar_el_acceso_de' | transloco"
   [visible]="revocations().length > 0"
   (visibleChange)="$event || closeRevocations()"
   [modal]="true"
@@ -109,17 +108,17 @@
   [style]="{ width: 'min(44rem, 95vw)' }"
   data-dialog="revocations"
 >
-  <p>Ejecuta esto en cada servidor para borrar el usuario y la clave de InfraWard:</p>
+  <p>{{ 'assetDetail.actions.ejecuta_esto_en_cada' | transloco }}</p>
   @for (r of revocations(); track r.assetId) {
     <div class="revocation">
       <pre><code>{{ r.command }}</code></pre>
-      <p-button icon="bi bi-clipboard" [text]="true" severity="secondary" ariaLabel="Copiar el comando" (onClick)="copy(r.command)" />
+      <p-button icon="bi bi-clipboard" [text]="true" severity="secondary" [ariaLabel]="'assetDetail.actions.copiar_el_comando' | transloco" (onClick)="copy(r.command)" />
     </div>
     @if (!r.secretRemoved) {
-      <p class="text-muted small">La clave privada no se pudo borrar del proveedor de secretos.</p>
+      <p class="text-muted small">{{ 'assetDetail.actions.la_clave_privada_no' | transloco }}</p>
     }
   }
   <ng-template #footer>
-    <p-button label="Hecho" (onClick)="closeRevocations()" />
+    <p-button [label]="'assetDetail.actions.hecho' | transloco" (onClick)="closeRevocations()" />
   </ng-template>
 </p-dialog>

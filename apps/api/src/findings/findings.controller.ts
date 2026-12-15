@@ -67,10 +67,10 @@ export class FindingsController {
   @Can('findings.accept')
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: FindingAcceptanceResultDto })
-  @ApiBadRequestResponse({ description: 'Motivo o caducidad inválidos' })
-  @ApiForbiddenResponse({ description: 'Sin el permiso necesario para su rol' })
+  @ApiBadRequestResponse({ description: 'Invalid reason or expiry' })
+  @ApiForbiddenResponse({ description: 'Without the permission its role requires' })
   @ApiNotFoundResponse()
-  @ApiConflictResponse({ description: 'Ninguno está abierto' })
+  @ApiConflictResponse({ description: 'None is open' })
   accept(
     @Body() body: AcceptFindingsDto,
     @AuditCtx() actor: AuditActor,
@@ -83,9 +83,9 @@ export class FindingsController {
   @Can('findings.accept')
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: FindingAcceptanceResultDto })
-  @ApiForbiddenResponse({ description: 'Sin el permiso necesario para su rol' })
+  @ApiForbiddenResponse({ description: 'Without the permission its role requires' })
   @ApiNotFoundResponse()
-  @ApiConflictResponse({ description: 'Ninguno tiene el riesgo aceptado' })
+  @ApiConflictResponse({ description: 'None has an accepted risk' })
   reopen(
     @Body() body: ReopenFindingsDto,
     @AuditCtx() actor: AuditActor,
@@ -103,12 +103,12 @@ export class FindingsController {
   @Post('assets/:id/scan')
   @Can('assets.operate')
   @HttpCode(HttpStatus.ACCEPTED)
-  @ApiForbiddenResponse({ description: 'Sin el permiso necesario para su rol' })
+  @ApiForbiddenResponse({ description: 'Without the permission its role requires' })
   @ApiAcceptedResponse({ type: ScanAssetResponseDto })
   @ApiNotFoundResponse()
   @ApiConflictResponse({
     description:
-      'No es un servidor con conexión o CT activo, un contenedor activo, una imagen ni un host Docker con contenedores descubiertos',
+      'Not a server with a connection or active CT, an active container, an image or a Docker host with discovered containers',
   })
   scan(
     @Param('id', ParseUUIDPipe) id: string,

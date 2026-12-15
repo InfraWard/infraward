@@ -15,7 +15,7 @@ import {
   TERMINAL_SOCKET,
   type TerminalView,
 } from './terminal-engine';
-import { LEAVE_QUESTION, TerminalPage } from './terminal-page';
+import { leaveQuestion, TerminalPage } from './terminal-page';
 
 /** WebSocket falso: guarda lo enviado y deja simular lo que llega. */
 class FakeSocket {
@@ -184,7 +184,7 @@ describe('TerminalPage', () => {
     socket.receive(JSON.stringify({ type: 'ready', sessionId: 's1', asset: 'pruebas', account: 'infraward-admin' }));
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     expect(fixture.componentInstance.canLeave()).toBe(false);
-    expect(confirm).toHaveBeenCalledWith(LEAVE_QUESTION);
+    expect(confirm).toHaveBeenCalledWith(leaveQuestion());
     TestBed.inject(AuthService).clear();
     fixture.detectChanges();
     await fixture.whenStable();

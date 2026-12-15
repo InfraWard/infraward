@@ -602,7 +602,7 @@ describe('Priorización de vulnerabilidades (e2e)', () => {
     expect(broken.result?.feeds[1]).toEqual({
       source: 'epss',
       outcome: 'failed',
-      error: 'el fichero de EPSS no se pudo descomprimir',
+      error: 'the EPSS file could not be decompressed',
     });
     status = await get<IntelStatus>('/vulnerabilities/intel');
     expect(status.feeds[0]!.lastError).toBeNull();

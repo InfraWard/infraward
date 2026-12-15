@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { Component, inject, signal, type OnInit } from '@angular/core';
 import type { MfaStatus } from '@infraward/shared-types';
 import { ConfirmationService, MessageService } from '@openng/optimus-ui/api';
@@ -18,56 +19,56 @@ import { RecoveryCodes } from '../mfa/recovery-codes';
  */
 @Component({
   selector: 'app-mfa-card',
-  imports: [ButtonModule, DialogModule, TagModule, MfaSetupFlow, RecoveryCodes],
+  imports: [TranslocoPipe, ButtonModule, DialogModule, TagModule, MfaSetupFlow, RecoveryCodes],
   template: `
     @if (auth.user(); as me) {
       <!-- Fila de «Seguridad» del perfil (los estilos de fila los pone el perfil). -->
       <div class="row mfa" data-block="mfa">
         <i class="bi bi-phone icon" aria-hidden="true"></i>
         <div class="text">
-          <span class="label">Verificación en dos pasos</span>
+          <span class="label">{{ 'settings.mfaCard.verificacion_en_dos_pasos' | transloco }}</span>
           @if (me.origin === 'oidc') {
-            <small class="text-muted" data-mfa-provider>La aplica tu proveedor de identidad.</small>
+            <small class="text-muted" data-mfa-provider>{{ 'settings.mfaCard.la_aplica_tu_proveedor' | transloco }}</small>
           } @else if (status(); as s) {
             <span class="state">
               @if (s.enabled) {
-                <p-tag value="Activada" severity="success" icon="bi bi-shield-check" data-mfa-state="on" />
+                <p-tag [value]="'settings.mfaCard.activada' | transloco" severity="success" icon="bi bi-shield-check" data-mfa-state="on" />
                 <small [class.low]="s.recoveryCodesLeft <= 3" class="text-muted" data-recovery-left>
-                  Te quedan {{ s.recoveryCodesLeft }} códigos de recuperación.
+                  {{ 'settings.mfaCard.te_quedan_codigos_de' | transloco: { recoveryCodesLeft: s.recoveryCodesLeft } }}
                 </small>
               } @else {
-                <p-tag value="Desactivada" severity="secondary" icon="bi bi-shield" data-mfa-state="off" />
-                <small class="text-muted">Además de la contraseña, un código de una app de autenticación.</small>
+                <p-tag [value]="'settings.mfaCard.desactivada' | transloco" severity="secondary" icon="bi bi-shield" data-mfa-state="off" />
+                <small class="text-muted">{{ 'settings.mfaCard.ademas_de_la_contrasena' | transloco }}</small>
               }
             </span>
             @if (s.required) {
-              <small class="text-muted" data-mfa-required>Obligatoria para los administradores.</small>
+              <small class="text-muted" data-mfa-required>{{ 'settings.mfaCard.obligatoria_para_los_administradores' | transloco }}</small>
             }
             @if (me.oidcLinked) {
-              <small class="text-muted">Se pide al entrar con contraseña; con el proveedor, la aplica él.</small>
+              <small class="text-muted">{{ 'settings.mfaCard.se_pide_al_entrar' | transloco }}</small>
             }
           }
         </div>
         @if (me.origin !== 'oidc' && status(); as s) {
           <div class="actions">
             @if (s.enabled) {
-              <p-button label="Cambiar de dispositivo" icon="bi bi-phone" severity="secondary" [outlined]="true" size="small"
+              <p-button [label]="'settings.mfaCard.cambiar_de_dispositivo' | transloco" icon="bi bi-phone" severity="secondary" [outlined]="true" size="small"
                 (onClick)="setupOpen.set(true)" data-action="mfa-replace" />
-              <p-button label="Códigos nuevos" icon="bi bi-arrow-repeat" severity="secondary" [text]="true" size="small"
+              <p-button [label]="'settings.mfaCard.codigos_nuevos' | transloco" icon="bi bi-arrow-repeat" severity="secondary" [text]="true" size="small"
                 [loading]="busy()" (onClick)="regenerate()" data-action="mfa-regenerate" />
               @if (!s.required) {
-                <p-button label="Desactivar" icon="bi bi-shield-x" severity="danger" [text]="true" size="small"
+                <p-button [label]="'settings.mfaCard.desactivar' | transloco" icon="bi bi-shield-x" severity="danger" [text]="true" size="small"
                   (onClick)="disable()" data-action="mfa-disable" />
               }
             } @else {
-              <p-button label="Activar" icon="bi bi-shield-plus" size="small" (onClick)="setupOpen.set(true)"
+              <p-button [label]="'settings.mfaCard.activar' | transloco" icon="bi bi-shield-plus" size="small" (onClick)="setupOpen.set(true)"
                 data-action="mfa-setup" />
             }
           </div>
         }
       </div>
 
-      <p-dialog [header]="status()?.enabled ? 'Cambiar de dispositivo' : 'Activar la verificación en dos pasos'"
+      <p-dialog [header]="status()?.enabled ? ('settings.mfaCard.cambiar_de_dispositivo' | transloco) : ('settings.mfaCard.activar_la_verificacion_en' | transloco)"
         [visible]="setupOpen()" (visibleChange)="!$event && closeSetup()" [modal]="true"
         [style]="{ width: 'min(34rem, 95vw)' }" data-dialog="mfa-setup">
         @if (setupOpen()) {
@@ -75,11 +76,11 @@ import { RecoveryCodes } from '../mfa/recovery-codes';
         }
       </p-dialog>
 
-      <p-dialog header="Códigos de recuperación nuevos" [visible]="!!newCodes()"
+      <p-dialog [header]="'settings.mfaCard.codigos_de_recuperacion_nuevos' | transloco" [visible]="!!newCodes()"
         (visibleChange)="!$event && newCodes.set(null)" [modal]="true" [style]="{ width: 'min(34rem, 95vw)' }"
         data-dialog="recovery-codes">
         @if (newCodes(); as codes) {
-          <p>Los anteriores ya no valen.</p>
+          <p>{{ 'settings.mfaCard.los_anteriores_ya_no' | transloco }}</p>
           <app-recovery-codes [codes]="codes" [account]="me.email" />
         }
       </p-dialog>
@@ -143,11 +144,11 @@ export class MfaCard implements OnInit {
 
   protected regenerate(): void {
     this.confirm.confirm({
-      header: 'Generar códigos nuevos',
-      message: 'Los códigos de recuperación que tienes ahora dejarán de valer.',
+      header: translate('settings.mfaCard.generar_codigos_nuevos'),
+      message: translate('settings.mfaCard.los_codigos_de_recuperacion'),
       icon: 'bi bi-arrow-repeat',
-      acceptLabel: 'Generar',
-      rejectLabel: 'Cancelar',
+      acceptLabel: translate('settings.mfaCard.generar'),
+      rejectLabel: translate('settings.mfaCard.cancelar'),
       rejectButtonProps: { severity: 'secondary', text: true },
       accept: async () => {
         this.busy.set(true);
@@ -156,7 +157,7 @@ export class MfaCard implements OnInit {
           this.newCodes.set(res.recoveryCodes);
           await this.refresh();
         } catch (err) {
-          this.error('No se generaron los códigos', err);
+          this.error(translate('settings.mfaCard.no_se_generaron_los'), err);
         } finally {
           this.busy.set(false);
         }
@@ -166,11 +167,11 @@ export class MfaCard implements OnInit {
 
   protected disable(): void {
     this.confirm.confirm({
-      header: 'Desactivar la verificación en dos pasos',
-      message: 'Volverás a entrar solo con la contraseña y se borrarán tus códigos de recuperación.',
+      header: translate('settings.mfaCard.desactivar_la_verificacion_en'),
+      message: translate('settings.mfaCard.volveras_a_entrar_solo'),
       icon: 'bi bi-shield-x',
-      acceptLabel: 'Desactivar',
-      rejectLabel: 'Cancelar',
+      acceptLabel: translate('settings.mfaCard.desactivar'),
+      rejectLabel: translate('settings.mfaCard.cancelar'),
       acceptButtonProps: { severity: 'danger' },
       rejectButtonProps: { severity: 'secondary', text: true },
       accept: async () => {
@@ -178,9 +179,9 @@ export class MfaCard implements OnInit {
           await firstValueFrom(this.api.disable());
           await this.refresh();
           await this.auth.verify();
-          this.messages.add({ severity: 'success', summary: 'Verificación en dos pasos desactivada', life: 4000 });
+          this.messages.add({ severity: 'success', summary: translate('settings.mfaCard.verificacion_en_dos_pasos_2'), life: 4000 });
         } catch (err) {
-          this.error('No se desactivó', err);
+          this.error(translate('settings.mfaCard.no_se_desactivo'), err);
         }
       },
     });
@@ -190,7 +191,7 @@ export class MfaCard implements OnInit {
     this.messages.add({
       severity: 'error',
       summary,
-      detail: apiErrorMessage(err, 'Inténtalo de nuevo.'),
+      detail: apiErrorMessage(err, translate('settings.mfaCard.intentalo_de_nuevo')),
       life: 6000,
     });
   }

@@ -40,7 +40,7 @@ export class PinnedHostKeys {
       }
     }
     throw new HostKeyMismatchError(
-      `La host key del servidor ha cambiado (se esperaba ${pinned}); posible suplantación`,
+      `The server host key has changed (expected ${pinned}); possible impersonation`,
     );
   }
 

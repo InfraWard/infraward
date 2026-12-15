@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { Component, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { Asset } from '@infraward/shared-types';
@@ -16,7 +17,7 @@ import { ASSET_TYPE_ICONS } from '../../shared/labels';
  */
 @Component({
   selector: 'app-asset-name',
-  imports: [FormsModule, ButtonModule, InputTextModule, TooltipModule],
+  imports: [TranslocoPipe, FormsModule, ButtonModule, InputTextModule, TooltipModule],
   template: `
     @let a = asset();
     @if (editing()) {
@@ -27,21 +28,21 @@ import { ASSET_TYPE_ICONS } from '../../shared/labels';
           id="asset-display-name"
           name="displayName"
           maxlength="255"
-          aria-label="Nombre visible"
+          [attr.aria-label]="'assetDetail.name.nombre_visible' | transloco"
           [ngModel]="draft()"
           (ngModelChange)="draft.set($event)"
           (keydown.escape)="editing.set(false)"
         />
-        <p-button type="submit" icon="bi bi-check-lg" label="Guardar" [loading]="saving()" />
+        <p-button type="submit" icon="bi bi-check-lg" [label]="'assetDetail.name.guardar' | transloco" [loading]="saving()" />
         <p-button
           icon="bi bi-x-lg"
-          label="Cancelar"
+          [label]="'assetDetail.name.cancelar' | transloco"
           severity="secondary"
           [text]="true"
           (onClick)="editing.set(false)"
         />
       </form>
-      <small class="muted">Vacío o igual al descubierto ({{ a.discoveredName }}): vuelve al descubierto.</small>
+      <small class="muted">{{ 'assetDetail.name.vacio_o_igual_al' | transloco: { discoveredName: a.discoveredName } }}</small>
     } @else {
       <h1>
         <i class="bi {{ typeIcons[a.type] }}" aria-hidden="true"></i>
@@ -53,8 +54,8 @@ import { ASSET_TYPE_ICONS } from '../../shared/labels';
             [text]="true"
             [rounded]="true"
             size="small"
-            ariaLabel="Renombrar"
-            pTooltip="Renombrar"
+            [ariaLabel]="'assetDetail.name.renombrar' | transloco"
+            [pTooltip]="'assetDetail.name.renombrar' | transloco"
             (onClick)="start()"
             data-action="rename"
           />
@@ -62,11 +63,11 @@ import { ASSET_TYPE_ICONS } from '../../shared/labels';
       </h1>
       @if (a.displayName) {
         <p class="discovered" data-discovered>
-          Descubierto como <strong>{{ a.discoveredName }}</strong>
+          {{ 'assetDetail.name.descubierto_como' | transloco }} <strong>{{ a.discoveredName }}</strong>
           @if (auth.can('assets.write')) {
             ·
             <button type="button" class="link" [disabled]="saving()" (click)="restore()" data-action="restore-name">
-              Volver al nombre descubierto
+              {{ 'assetDetail.name.volver_al_nombre_descubierto' | transloco }}
             </button>
           }
         </p>
@@ -142,11 +143,11 @@ export class AssetName {
       this.editing.set(false);
       return;
     }
-    this.update(displayName, displayName ? 'Nombre guardado' : 'Vuelve al nombre descubierto');
+    this.update(displayName, displayName ? translate('assetDetail.name.nombre_guardado') : translate('assetDetail.name.vuelve_al_nombre_descubierto'));
   }
 
   restore(): void {
-    this.update(null, 'Vuelve al nombre descubierto');
+    this.update(null, translate('assetDetail.name.vuelve_al_nombre_descubierto'));
   }
 
   private update(displayName: string | null, done: string): void {
@@ -162,8 +163,8 @@ export class AssetName {
         this.saving.set(false);
         this.messages.add({
           severity: 'error',
-          summary: 'No se pudo renombrar',
-          detail: apiErrorMessage(err, 'Inténtalo de nuevo.'),
+          summary: translate('assetDetail.name.no_se_pudo_renombrar'),
+          detail: apiErrorMessage(err, translate('assetDetail.name.intentalo_de_nuevo')),
         });
       },
     });

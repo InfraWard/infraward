@@ -125,6 +125,8 @@ export const SERVICE_CUT_REASONS = [
   'no_route_for_host',
   'unknown_upstream',
   'proxy_unreadable',
+  /** Contenedor de un proxy (Caddy con Caddyfile, HAProxy…) cuyas rutas no se saben leer. */
+  'proxy_no_routes',
   'tunnel_unknown',
   'tunnel_no_config',
   'no_cloudflared',

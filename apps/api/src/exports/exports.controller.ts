@@ -31,7 +31,7 @@ export class ExportsController {
   @Get('assets/export')
   @Header('Cache-Control', 'no-store')
   @ApiProduces('text/csv', 'application/json')
-  @ApiOkResponse({ description: 'Fichero CSV (con BOM) o JSON' })
+  @ApiOkResponse({ description: 'CSV (with BOM) or JSON file' })
   async inventory(
     @Query() query: InventoryExportQueryDto,
     @Res({ passthrough: true }) reply: FastifyReply,
@@ -39,7 +39,7 @@ export class ExportsController {
     return send(
       reply,
       await this.exports.inventory(query),
-      'inventario',
+      'inventory',
       query.format,
     );
   }
@@ -48,15 +48,15 @@ export class ExportsController {
   @Get('vulnerabilities/export')
   @Header('Cache-Control', 'no-store')
   @ApiProduces('text/csv', 'application/json')
-  @ApiOkResponse({ description: 'Fichero CSV (con BOM) o JSON' })
+  @ApiOkResponse({ description: 'CSV (with BOM) or JSON file' })
   async vulnerabilities(
     @Query() query: VulnerabilityExportQueryDto,
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<string> {
     const what =
       query.groupBy === 'asset'
-        ? 'vulnerabilidades-por-asset'
-        : 'vulnerabilidades';
+        ? 'vulnerabilities-by-asset'
+        : 'vulnerabilities';
     return send(
       reply,
       await this.exports.vulnerabilities(query),

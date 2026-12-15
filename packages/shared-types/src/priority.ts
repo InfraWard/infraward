@@ -1,3 +1,4 @@
+import { uiLocale, uiText } from './i18n.js';
 // Prioridad de un finding con contexto (DESIGN §9, sesión 19). Función pura: la calcula el
 // worker; la web, la API y la exportación usan los mismos textos.
 import type { Severity } from './findings.js';
@@ -84,11 +85,21 @@ export const HIDDEN_REASONS = [
 export type HiddenReason = (typeof HIDDEN_REASONS)[number];
 
 export const HIDDEN_REASON_LABELS: Record<HiddenReason, string> = {
-  kernel_not_running: 'kernel no en uso',
-  no_fix_planned: 'sin corrección prevista',
-  unused_image: 'de imágenes sin uso',
-  scan_disabled: 'con el escaneo desactivado',
-  low_priority: 'de prioridad baja',
+  get kernel_not_running() {
+    return uiText('priority.kernel_no_en_uso');
+  },
+  get no_fix_planned() {
+    return uiText('priority.sin_correccion_prevista');
+  },
+  get unused_image() {
+    return uiText('priority.de_imagenes_sin_uso');
+  },
+  get scan_disabled() {
+    return uiText('priority.con_el_escaneo_desactivado');
+  },
+  get low_priority() {
+    return uiText('priority.de_prioridad_baja');
+  },
 };
 
 /**
@@ -226,53 +237,55 @@ function percent(value: number): string {
 export function priorityReasonText(reason: PriorityReason): string {
   switch (reason.code) {
     case 'kev':
-      return reason.ransomware ? 'en KEV (usado por ransomware)' : 'en KEV';
+      return reason.ransomware ? uiText('priority.en_kev_usado_por') : uiText('priority.en_kev');
     case 'epss':
       return `EPSS ${percent(reason.epss)}`;
     case 'port': {
       const ports = reason.ports.slice(0, 4).join(', ');
       const more =
-        reason.ports.length > 4 ? ` y ${reason.ports.length - 4} más` : '';
-      return `expuesto en ${ports}${more}${reason.process ? ` (${reason.process})` : ''}`;
+        reason.ports.length > 4 ? uiText('priority.y_mas', { ports: reason.ports.length - 4 }) : '';
+      const by = reason.process ? ` (${reason.process})` : '';
+      return uiText('priority.expuesto_en', { ports, more, by });
     }
     case 'public': {
       const more = reason.total - reason.domains.length;
-      return `dominio público: ${reason.domains.join(', ')}${more > 0 ? ` y ${more} más` : ''}`;
+      const andMore = more > 0 ? uiText('priority.y_mas_2', { more }) : '';
+      return uiText('priority.dominio_publico', { join: reason.domains.join(', '), andMore });
     }
     case 'service':
       return reason.via === 'exe'
-        ? `${reason.process} en marcha`
-        : `cargado por ${reason.process}`;
+        ? uiText('priority.en_marcha', { process: reason.process })
+        : uiText('priority.cargado_por', { process: reason.process });
     case 'container':
       return plural(
         reason.running,
-        'contenedor en marcha',
-        'contenedores en marcha',
+        uiText('priority.contenedor_en_marcha'),
+        uiText('priority.contenedores_en_marcha'),
       );
     case 'fix':
-      return 'parche disponible';
+      return uiText('priority.parche_disponible');
     case 'no_fix':
-      return 'sin parche aún';
+      return uiText('priority.sin_parche_aun');
     case 'cvss':
-      return `CVSS ${reason.score.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
+      return `CVSS ${reason.score.toLocaleString(uiLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
     case 'severity':
-      return `severidad ${reason.severity} (sin CVSS)`;
+      return uiText('priority.severidad_sin_cvss', { severity: reason.severity });
     case 'unused_image':
-      return 'imagen sin uso';
+      return uiText('priority.imagen_sin_uso');
     case 'no_process_data':
-      return 'sin datos de procesos (sudoers v6)';
+      return uiText('priority.sin_datos_de_procesos');
     case 'kernel_other':
-      return `kernel no en uso (en ejecución: ${reason.running})`;
+      return uiText('priority.kernel_no_en_uso_2', { running: reason.running });
     case 'kernel_aux':
-      return 'kernel no en uso (cabeceras o herramientas, no el kernel en ejecución)';
+      return uiText('priority.kernel_no_en_uso_3');
     case 'kernel_guest':
       return reason.assetType === 'lxc'
-        ? 'kernel no en uso (un CT usa el kernel del nodo)'
-        : 'kernel no en uso (un contenedor usa el kernel del host)';
+        ? uiText('priority.kernel_no_en_uso_4')
+        : uiText('priority.kernel_no_en_uso_5');
     case 'no_fix_planned':
       return reason.fixStatus === 'will_not_fix'
-        ? 'sin corrección prevista (la distribución no lo corregirá)'
-        : 'sin corrección prevista (corrección aplazada)';
+        ? uiText('priority.sin_correccion_prevista_la')
+        : uiText('priority.sin_correccion_prevista_correccion');
   }
 }
 
@@ -293,10 +306,18 @@ export function priorityExplanation(
 }
 
 export const PRIORITY_BAND_LABELS: Record<PriorityBand, string> = {
-  urgent: 'Urgente',
-  high: 'Alta',
-  medium: 'Media',
-  low: 'Baja',
+  get urgent() {
+    return uiText('priority.urgente');
+  },
+  get high() {
+    return uiText('priority.alta');
+  },
+  get medium() {
+    return uiText('priority.media');
+  },
+  get low() {
+    return uiText('priority.baja');
+  },
 };
 
 // --- Inteligencia de vulnerabilidades: CISA KEV y EPSS de FIRST ---

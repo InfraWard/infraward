@@ -44,6 +44,9 @@ import { SshIdentities } from './ssh/ssh-identity.js';
 import { HostScanner } from './scan/host-scanner.js';
 import { SbomReevaluator } from './scan/sbom-reevaluator.js';
 import { ScanScheduler } from './scan/scan-scheduler.js';
+import { CveWatcher } from './intel/cve-watcher.js';
+import { AuthLogIngest } from './security/auth-log-ingest.js';
+import { ConnectionSuggester } from './inventory/connection-suggester.js';
 import { InventoryReconciler } from './inventory/reconciler.js';
 import { ListingReconciler } from './inventory/listing-reconciler.js';
 import { DomainLinker } from './domains/domain-linker.js';
@@ -131,6 +134,9 @@ import { WorkerLifecycle } from './worker.lifecycle.js';
     HostScanner,
     SbomReevaluator,
     InventoryReconciler,
+    ConnectionSuggester,
+    CveWatcher,
+    AuthLogIngest,
     ListingReconciler,
     DomainLinker,
     ServiceLinker,

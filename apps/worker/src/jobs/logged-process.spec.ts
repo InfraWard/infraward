@@ -65,7 +65,7 @@ describe('loggedRunner', () => {
     await inJob(log, () => loggedRunner(inner)('trivy', ['image', 'x'], 5000));
     expect(log.entries.map((e) => [e.level, e.message])).toEqual([
       ['warn', 'trivy image x'],
-      ['error', 'Sin terminar: superó 5 s o se abortó'],
+      ['error', 'Unfinished: exceeded 5 s or was aborted'],
       ['warn', 'conectando'],
       ['warn', 'ERROR token=[censurado] rechazado'],
     ]);
@@ -88,8 +88,8 @@ describe('loggedRunner', () => {
     );
     expect(log.entries.map((e) => e.message)).toEqual([
       'ansible-playbook collect.yml',
-      'Tarea: Facts',
-      'Resumen: target : ok=1 failed=0',
+      'Task: Facts',
+      'Summary: target : ok=1 failed=0',
     ]);
   });
 
@@ -118,7 +118,7 @@ describe('loggedRunner', () => {
     ).rejects.toThrow('spawn ENOENT');
     expect(log.entries[0]).toMatchObject({
       level: 'error',
-      message: 'nmap: no se pudo lanzar (TypeError)',
+      message: 'nmap: could not be started (TypeError)',
     });
   });
 });
@@ -145,7 +145,7 @@ describe('loggedStreamer', () => {
     );
     expect(log.entries.map((e) => [e.level, e.message])).toEqual([
       ['warn', 'ssh u@h docker-save x → 3.0 MiB'],
-      ['error', 'Cortado: superó el tamaño máximo'],
+      ['error', 'Cut: exceeded the maximum size'],
       ['warn', 'cortado'],
     ]);
   });

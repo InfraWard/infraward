@@ -28,11 +28,11 @@ export function parseTrivyReport(json: string): TrivyScan {
   try {
     report = JSON.parse(json);
   } catch {
-    throw new TrivyError('El informe de Trivy no es JSON');
+    throw new TrivyError('The Trivy report is not JSON');
   }
   const r = record(report);
   if (r?.SchemaVersion !== 2 || !Array.isArray(r.Results ?? []))
-    throw new TrivyError('Informe de Trivy no reconocido (SchemaVersion 2)');
+    throw new TrivyError('Unrecognized Trivy report (SchemaVersion 2)');
   const metadata = record(r.Metadata);
   const byFingerprint = new Map<string, ImageVulnerability>();
   for (const result of (r.Results as unknown[] | undefined) ?? []) {

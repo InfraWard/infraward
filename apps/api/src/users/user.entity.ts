@@ -1,3 +1,4 @@
+import type { UiLanguage } from '@infraward/shared-types';
 import {
   USER_ORIGINS,
   USER_ROLES,
@@ -144,6 +145,10 @@ export class User {
     nullable: true,
   })
   notificationsSeenAt: Date | null;
+
+  /** Idioma de la interfaz elegido (issue #6); null = el del navegador. */
+  @Column({ type: 'varchar', length: 8, nullable: true })
+  locale: UiLanguage | null;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;

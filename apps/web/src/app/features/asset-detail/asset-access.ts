@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
@@ -33,19 +34,19 @@ interface SubjectOption {
  */
 @Component({
   selector: 'app-asset-access',
-  imports: [FormsModule, ButtonModule, CardModule, SelectModule, TooltipModule],
+  imports: [TranslocoPipe, FormsModule, ButtonModule, CardModule, SelectModule, TooltipModule],
   template: `
     <p-card styleClass="card" data-section="access">
       <ng-template #title>
-        <i class="bi bi-terminal" aria-hidden="true"></i> Acceso a la terminal
+        <i class="bi bi-terminal" aria-hidden="true"></i> {{ 'assetDetail.access.acceso_a_la_terminal' | transloco }}
       </ng-template>
       @if (data(); as d) {
         <ul class="list">
           @for (role of d.roles; track role) {
             <li data-access-role>
               <i class="bi bi-shield-lock" aria-hidden="true"></i>
-              <span>Rol {{ roleName(role) }}</span>
-              <span class="muted">· siempre</span>
+              <span>{{ 'assetDetail.access.rol' | transloco: { role: roleName(role) } }}</span>
+              <span class="muted">{{ 'assetDetail.access.siempre' | transloco }}</span>
             </li>
           }
           @for (e of d.entries; track e.rule.id) {
@@ -56,12 +57,12 @@ interface SubjectOption {
               @if (e.source.kind === 'own') {
                 <span class="spacer"></span>
                 <p-button
-                  label="Quitar"
+                  [label]="'assetDetail.access.quitar' | transloco"
                   severity="secondary"
                   [text]="true"
                   size="small"
                   [disabled]="busy()"
-                  pTooltip="Sus terminales abiertas aquí se cortan al momento"
+                  [pTooltip]="'assetDetail.access.sus_terminales_abiertas_aqui' | transloco"
                   (onClick)="remove(e)"
                   data-action="revoke-access"
                 />
@@ -77,14 +78,14 @@ interface SubjectOption {
             [ngModel]="choice()"
             (ngModelChange)="choice.set($event)"
             [filter]="true"
-            placeholder="Persona o rol…"
-            ariaLabel="A quién dar acceso"
+            [placeholder]="'assetDetail.access.persona_o_rol' | transloco"
+            [ariaLabel]="'assetDetail.access.a_quien_dar_acceso' | transloco"
             appendTo="body"
             styleClass="pick"
             data-access-pick
           />
           <p-button
-            label="Dar acceso"
+            [label]="'assetDetail.access.dar_acceso' | transloco"
             icon="bi bi-plus-lg"
             size="small"
             [disabled]="!choice() || busy()"
@@ -93,10 +94,10 @@ interface SubjectOption {
           />
         </div>
         <small class="muted">
-          Aquí y en todo lo que contiene. Por etiqueta o proyecto, en Ajustes › Acceso.
+          {{ 'assetDetail.access.aqui_y_en_todo' | transloco }}
         </small>
       } @else if (error()) {
-        <p class="muted">No se pudo cargar quién tiene acceso.</p>
+        <p class="muted">{{ 'assetDetail.access.no_se_pudo_cargar' | transloco }}</p>
       }
     </p-card>
   `,
@@ -150,7 +151,7 @@ export class AssetAccessCard {
   /** Personas activas y roles que no lo tienen ya por su rol. */
   protected readonly subjects = computed<SubjectOption[]>(() => [
     ...USER_ROLES.filter((r) => !hasPermission(r, 'terminal.open')).map((r) => ({
-      label: `Rol ${roleLabel(r)}`,
+      label: translate('assetDetail.access.rol_2', { roleLabel: roleLabel(r) }),
       value: `role:${r}`,
     })),
     ...this.users()
@@ -192,14 +193,14 @@ export class AssetAccessCard {
         }),
       );
       this.choice.set(null);
-      this.messages.add({ severity: 'success', summary: 'Acceso concedido' });
+      this.messages.add({ severity: 'success', summary: translate('assetDetail.access.acceso_concedido') });
     });
   }
 
   protected async remove(e: AssetAccessEntry): Promise<void> {
     await this.act(async () => {
       await firstValueFrom(this.api.revoke(e.rule.id));
-      this.messages.add({ severity: 'success', summary: 'Acceso retirado' });
+      this.messages.add({ severity: 'success', summary: translate('assetDetail.access.acceso_retirado') });
     });
   }
 
@@ -211,7 +212,7 @@ export class AssetAccessCard {
     } catch (err) {
       this.messages.add({
         severity: 'error',
-        summary: apiErrorMessage(err, 'No se pudo cambiar el acceso'),
+        summary: apiErrorMessage(err, translate('assetDetail.access.no_se_pudo_cambiar')),
       });
     } finally {
       this.busy.set(false);

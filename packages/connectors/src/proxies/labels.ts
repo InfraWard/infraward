@@ -126,7 +126,7 @@ function caddyRoutes(pairs: [string, string][]): ProxyRoute[] {
     if (!g.sites || !g.upstream) continue;
     const hosts = g.sites
       .split(/[\s,]+/)
-      .map((s) => s.replace(/^[a-z]+:\/\//, '').replace(/[:/].*$/, '').toLowerCase())
+      .map((s) => beforeHostEnd(s.replace(/^[a-z]+:\/\//, '')).toLowerCase())
       .filter((s) => NAME.test(s))
       .slice(0, PROXY_MAX_HOSTS);
     if (!hosts.length) continue;
@@ -167,6 +167,15 @@ function caddyUpstreams(value: string): ProxyUpstream[] {
     });
   }
   return out.slice(0, 10);
+}
+
+/**
+ * Lo de antes del primer `:` o `/` (quita el puerto y la ruta): lo mismo que
+ * `replace(/[:/].*$/, '')` sobre un trozo sin espacios ni saltos de línea, sin backtracking.
+ */
+function beforeHostEnd(site: string): string {
+  const end = site.search(/[:/]/);
+  return end < 0 ? site : site.slice(0, end);
 }
 
 /** Imágenes de nginx (y derivadas) cuya configuración se lee con `docker exec … nginx -T`. */

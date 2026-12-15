@@ -67,11 +67,13 @@ describe('resolvePolicies', () => {
         reconcileIntervalMinutes: 360,
         scanEnabled: true,
         scanPeriodic: true,
+        authAlerts: true,
       },
       sources: {
         reconcileIntervalMinutes: { kind: 'global' },
         scanEnabled: { kind: 'global' },
         scanPeriodic: { kind: 'global' },
+        authAlerts: { kind: 'global' },
       },
     });
   });
@@ -99,6 +101,7 @@ describe('resolvePolicies', () => {
       reconcileIntervalMinutes: 10,
       scanEnabled: true,
       scanPeriodic: true,
+      authAlerts: true,
     });
     expect(p.get('web1')!.sources.scanPeriodic).toEqual({ kind: 'global' });
     expect(p.get('solo')!.values.scanEnabled).toBe(true);
@@ -135,11 +138,13 @@ describe('resolvePolicies', () => {
       reconcileIntervalMinutes: 60,
       scanEnabled: false,
       scanPeriodic: true,
+      authAlerts: true,
     });
     expect(p.get('ct')!.sources).toEqual({
       reconcileIntervalMinutes: { kind: 'tag', tag: 'lab' },
       scanEnabled: { kind: 'tag', tag: 'lab' },
       scanPeriodic: { kind: 'inherited', assetId: 'pve' },
+      authAlerts: { kind: 'global' },
     });
     // 0 (nunca) es lo más restrictivo
     expect(p.get('x')!.values.reconcileIntervalMinutes).toBe(0);
@@ -419,6 +424,7 @@ describe('policyValues', () => {
       reconcileIntervalMinutes: 360,
       scanEnabled: true,
       scanPeriodic: true,
+      authAlerts: true,
     });
   });
 });

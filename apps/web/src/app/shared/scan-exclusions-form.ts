@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import {
   Component,
   effect,
@@ -32,7 +33,7 @@ import { AssetPicker } from './asset-picker';
  */
 @Component({
   selector: 'app-scan-exclusions-form',
-  imports: [
+  imports: [TranslocoPipe, 
     FormsModule,
     ButtonModule,
     InputTextModule,
@@ -41,13 +42,11 @@ import { AssetPicker } from './asset-picker';
   ],
   template: `
     <fieldset class="exclusions" data-scan-exclusions>
-      <legend>Excluir del escaneo</legend>
+      <legend>{{ 'shared.scanExclusionsForm.excluir_del_escaneo' | transloco }}</legend>
       <p class="hint">
-        Lo excluido sigue en el inventario, pero no se escanea. Se suma a lo que
-        excluyan las demás reglas que lo alcanzan (antepasados, etiquetas,
-        proyectos y la global). Volúmenes y redes no se escanean nunca.
+        {{ 'shared.scanExclusionsForm.lo_excluido_sigue_en' | transloco }}
       </p>
-      <label [for]="id() + '-types'">Tipos</label>
+      <label [for]="id() + '-types'">{{ 'shared.scanExclusionsForm.tipos' | transloco }}</label>
       <p-multiselect
         [inputId]="id() + '-types'"
         [options]="typeOptions"
@@ -56,14 +55,14 @@ import { AssetPicker } from './asset-picker';
         [ngModelOptions]="{ standalone: true }"
         [ngModel]="value()?.types ?? []"
         (ngModelChange)="setTypes($event)"
-        placeholder="Ninguno"
+        [placeholder]="'shared.scanExclusionsForm.ninguno' | transloco"
         [showToggleAll]="false"
         [filter]="false"
         appendTo="body"
         display="chip"
         data-field="excludeTypes"
       />
-      <label [for]="id() + '-pattern'">Nombre (patrón)</label>
+      <label [for]="id() + '-pattern'">{{ 'shared.scanExclusionsForm.nombre_patron' | transloco }}</label>
       <div class="patterns">
         <span class="add">
           <input
@@ -73,12 +72,12 @@ import { AssetPicker } from './asset-picker';
             [ngModel]="draft()"
             (ngModelChange)="draft.set($event); patternError.set(null)"
             (keydown.enter)="$event.preventDefault(); addPattern()"
-            placeholder="bitnami/*  ·  *-test"
+            [placeholder]="'shared.scanExclusionsForm.bitnami_test' | transloco"
             [attr.maxlength]="patternMax"
             data-field="excludePattern"
           />
           <p-button
-            label="Añadir"
+            [label]="'shared.scanExclusionsForm.anadir' | transloco"
             severity="secondary"
             size="small"
             [outlined]="true"
@@ -91,13 +90,13 @@ import { AssetPicker } from './asset-picker';
           <small class="error" role="alert">{{ message }}</small>
         }
         @if (value()?.namePatterns?.length) {
-          <ul class="list" aria-label="Patrones excluidos">
+          <ul class="list" [attr.aria-label]="'shared.scanExclusionsForm.patrones_excluidos' | transloco">
             @for (p of value()!.namePatterns!; track p) {
               <li class="item" data-excluded-pattern>
                 <code>{{ p }}</code>
                 <button
                   type="button"
-                  [attr.aria-label]="'Quitar ' + p"
+                  [attr.aria-label]="('shared.scanExclusionsForm.quitar' | transloco) + p"
                   (click)="removePattern(p)"
                 >
                   <i class="bi bi-x" aria-hidden="true"></i>
@@ -107,23 +106,23 @@ import { AssetPicker } from './asset-picker';
           </ul>
         }
       </div>
-      <label [for]="id() + '-asset'">Assets</label>
+      <label [for]="id() + '-asset'">{{ 'shared.scanExclusionsForm.assets' | transloco }}</label>
       <div class="assets">
         <app-asset-picker
           [inputId]="id() + '-asset'"
           [types]="assetTypes"
-          placeholder="Busca un servidor, CT o imagen"
+          [placeholder]="'shared.scanExclusionsForm.busca_un_servidor_ct' | transloco"
           (picked)="addAsset($event)"
         />
         @if (value()?.assetIds?.length) {
-          <ul class="list" aria-label="Assets excluidos">
+          <ul class="list" [attr.aria-label]="'shared.scanExclusionsForm.assets_excluidos' | transloco">
             @for (assetId of value()!.assetIds!; track assetId) {
               <li class="item" data-excluded-asset>
-                <span>{{ names()[assetId] ?? 'Asset' }}</span>
+                <span>{{ names()[assetId] ?? ('shared.scanExclusionsForm.asset' | transloco) }}</span>
                 <button
                   type="button"
                   [attr.aria-label]="
-                    'Quitar ' + (names()[assetId] ?? 'el asset')
+                    ('shared.scanExclusionsForm.quitar' | transloco) + (names()[assetId] ?? ('shared.scanExclusionsForm.el_asset' | transloco))
                   "
                   (click)="removeAsset(assetId)"
                 >
@@ -262,7 +261,7 @@ export class ScanExclusionsForm {
           error: () =>
             this.names.update((n) => ({
               ...n,
-              [assetId]: 'Asset que ya no existe',
+              [assetId]: translate('shared.scanExclusionsForm.asset_que_ya_no'),
             })),
         });
       }
@@ -285,13 +284,13 @@ export class ScanExclusionsForm {
     const current = this.value()?.namePatterns ?? [];
     if (!SCAN_EXCLUSION_PATTERN.test(pattern)) {
       this.patternError.set(
-        'Solo letras, números, espacios y . _ : @ / - + y los comodines * y ?',
+        translate('shared.scanExclusionsForm.solo_letras_numeros_espacios'),
       );
       return;
     }
     if (current.length >= SCAN_EXCLUSION_PATTERNS_MAX) {
       this.patternError.set(
-        `Como mucho ${SCAN_EXCLUSION_PATTERNS_MAX} patrones`,
+        translate('shared.scanExclusionsForm.como_mucho_patrones', { SCAN_EXCLUSION_PATTERNS_MAX }),
       );
       return;
     }

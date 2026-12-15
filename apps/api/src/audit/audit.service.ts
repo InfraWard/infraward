@@ -1,3 +1,4 @@
+import { apiError } from '../common/api-error.js';
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import type {
@@ -105,7 +106,8 @@ export class AuditService {
     if (query.from) qb.andWhere('e.occurred_at >= :from', { from: query.from });
     if (query.to) qb.andWhere('e.occurred_at <= :to', { to: query.to });
     if (query.q?.trim()) {
-      const like = `%${query.q.trim().replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+      const escaped = query.q.trim().replace(/[\\%_]/g, (c) => `\\${c}`);
+      const like = `%${escaped}%`;
       qb.andWhere(
         new Brackets((w) =>
           w
@@ -160,6 +162,6 @@ export function decodeCursor(cursor: string): { at: string; id: string } {
     Number.isNaN(Date.parse(at)) ||
     !/^[0-9a-f-]{36}$/i.test(id)
   )
-    throw new BadRequestException('Cursor no válido');
+    throw new BadRequestException(apiError('audit.invalid_cursor', 'Invalid cursor'));
   return { at, id };
 }

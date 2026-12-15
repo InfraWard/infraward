@@ -1,3 +1,4 @@
+import { apiError } from '../common/api-error.js';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { Asset, AssetRelation } from '@infraward/domain';
@@ -53,7 +54,8 @@ export class SbomsService {
     const where = ['asset_id = $1'];
     const params: unknown[] = [owner];
     if (query.q) {
-      params.push(`%${query.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`);
+      const escaped = query.q.replace(/[\\%_]/g, (c) => `\\${c}`);
+      params.push(`%${escaped}%`);
       where.push(`name ILIKE $${params.length}`);
     }
     if (query.ecosystem) {
@@ -106,7 +108,7 @@ export class SbomsService {
           owner,
         ])
       : [];
-    if (!row) throw new NotFoundException('El asset no tiene SBOM');
+    if (!row) throw new NotFoundException(apiError('sbom.not_found', 'The asset has no SBOM'));
     return gunzipSync(row.content).toString('utf8');
   }
 
@@ -128,7 +130,7 @@ export class SbomsService {
     const asset = await this.db
       .getRepository(Asset)
       .findOne({ where: { id: assetId }, select: { id: true, type: true } });
-    if (!asset) throw new NotFoundException('Asset no encontrado');
+    if (!asset) throw new NotFoundException(apiError('asset.not_found', 'Asset not found'));
     if (asset.type !== 'container') return asset.id;
     const rel = await this.db
       .getRepository(AssetRelation)

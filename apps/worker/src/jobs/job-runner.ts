@@ -114,11 +114,12 @@ export class JobRunner {
           (error: unknown) => {
             // Tipo y código al log (nunca el mensaje de un error ajeno); el job, uno genérico.
             const code = (error as { code?: string }).code;
+            const detail = code ? ` (${code})` : '';
             this.logger.error(
-              `${job.name} ${id}: no se pudo registrar el inicio: ${(error as Error).name}${code ? ` (${code})` : ''}`,
+              `${job.name} ${id}: could not record the start: ${(error as Error).name}${detail}`,
             );
             throw new Error(
-              'No se pudo registrar el job en la Actividad (base de datos no disponible o sin migrar)',
+              'Could not record the job in Activity (database unavailable or not migrated)',
             );
           },
         );
@@ -143,7 +144,7 @@ export class JobRunner {
       if (reason === 'shutdown' || error instanceof HostBusy) {
         const busy = error instanceof HostBusy ? error : null;
         const message =
-          busy?.message ?? `Devuelto a la cola al parar ${this.worker}`;
+          busy?.message ?? `Returned to the queue when ${this.worker} stopped`;
         await job.moveToDelayed(Date.now() + (busy?.delayMs ?? 0), token);
         await this.runs.track(job, { state: 'queued', message });
         if (!busy) this.logger.log(`${job.name} ${id}: ${message}`);
@@ -193,15 +194,15 @@ export class JobRunner {
         if (!this.logs || context.attempt === null) return;
         context.log = new RunLog(this.logMaxBytes, schedule);
         context.log.info(
-          `${job.name} en ${this.worker} (intento ${context.attempt})`,
+          `${job.name} on ${this.worker} (attempt ${context.attempt})`,
         );
       },
       finished: (result: unknown) => {
         const log = context.log;
         if (!log) return;
         for (const warning of resultWarnings(result))
-          log.add('warn', 'result', `Aviso: ${warning}`);
-        log.add('info', 'result', `Terminado: ${summarizeResult(result)}`, {
+          log.add('warn', 'result', `Warning: ${warning}`);
+        log.add('info', 'result', `Finished: ${summarizeResult(result)}`, {
           durationMs: elapsed(),
         });
       },
@@ -221,11 +222,11 @@ export class JobRunner {
           error instanceof HostBusy ||
           error instanceof SupersededError
         )
-          log.add('warn', 'result', `Interrumpido: ${message}`, {
+          log.add('warn', 'result', `Interrupted: ${message}`, {
             durationMs: elapsed(),
           });
         else
-          log.add('error', 'result', `Fallido: ${message}`, {
+          log.add('error', 'result', `Failed: ${message}`, {
             durationMs: elapsed(),
           });
       },
@@ -247,7 +248,7 @@ export class JobRunner {
     const lock = await this.locks.tryAcquire(`op:${key}`, LOCK_TTL_MS);
     if (!lock)
       throw new HostBusy(
-        'Otra ejecución de esta operación sobre el mismo objeto sigue en curso',
+        'Another run of this operation on the same object is still running',
         SAME_OPERATION_DELAY_MS,
       );
     context.leases.push({
@@ -273,7 +274,7 @@ export function resultWarnings(result: unknown): string[] {
  * la API lo devuelve), pero pasa igualmente por la censura al añadirse.
  */
 export function summarizeResult(result: unknown): string {
-  if (result === undefined || result === null) return 'sin resultado';
+  if (result === undefined || result === null) return 'no result';
   if (typeof result !== 'object') return clipText(String(result), 500);
   const parts: string[] = [];
   for (const [key, value] of Object.entries(
@@ -296,5 +297,5 @@ export function summarizeResult(result: unknown): string {
       parts.push(`${key}: ${typeof name === 'string' ? name : '{…}'}`);
     }
   }
-  return clipText(parts.join(', ') || 'sin datos', 2000);
+  return clipText(parts.join(', ') || 'no data', 2000);
 }

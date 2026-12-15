@@ -76,7 +76,7 @@ export class WorkerPool {
     });
     if (this.config.get('SCAN_CONCURRENCY', { infer: true }) !== undefined)
       this.logger.warn(
-        'SCAN_CONCURRENCY está obsoleta: usa IMAGE_SCAN_CONCURRENCY y HOST_SCAN_CONCURRENCY',
+        'SCAN_CONCURRENCY is deprecated: use IMAGE_SCAN_CONCURRENCY and HOST_SCAN_CONCURRENCY',
       );
     this.runner.setWorkerName(name);
     const connection = {
@@ -109,15 +109,15 @@ export class WorkerPool {
       );
       // Sin poder renovar el lock, el job ya no es de esta réplica: se aborta (otra lo retomará).
       worker.on('lockRenewalFailed', (ids: string[]) => {
-        this.logger.warn(`Lock perdido de los jobs ${ids.join(', ')}: se abortan`);
+        this.logger.warn(`Lock lost for jobs ${ids.join(', ')}: aborting them`);
         this.runner.abort('lock-lost', ids);
       });
       worker.on('error', (error: Error) =>
-        this.logger.warn(`Worker de la cola ${queue}: ${error.name}: ${error.message}`),
+        this.logger.warn(`Worker of queue ${queue}: ${error.name}: ${error.message}`),
       );
       worker.run().catch((error: unknown) =>
         this.logger.error(
-          `El worker de la cola ${queue} se detuvo: ${(error as Error).name}`,
+          `The worker of queue ${queue} stopped: ${(error as Error).name}`,
         ),
       );
       this.workers.push(worker);
@@ -137,7 +137,7 @@ export class WorkerPool {
     const running = this.runner.active;
     if (running)
       this.logger.log(
-        `Esperando a ${running} jobs en curso (como mucho ${Math.round(graceMs / 1000)} s)`,
+        `Waiting for ${running} running jobs (at most ${Math.round(graceMs / 1000)} s)`,
       );
     const closing = Promise.allSettled(workers.map((w) => w.close()));
     let timer: NodeJS.Timeout | undefined;
@@ -146,7 +146,7 @@ export class WorkerPool {
     });
     if ((await Promise.race([closing, expired])) === 'expired') {
       this.logger.warn(
-        `${this.runner.active} jobs siguen en curso tras ${Math.round(graceMs / 1000)} s: se abortan y vuelven a la cola`,
+        `${this.runner.active} jobs still running after ${Math.round(graceMs / 1000)} s: aborting them and returning them to the queue`,
       );
       this.runner.abort('shutdown');
       await closing;

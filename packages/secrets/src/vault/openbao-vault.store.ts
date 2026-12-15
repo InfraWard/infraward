@@ -35,14 +35,14 @@ export class OpenBaoVaultStore implements VaultStore {
     this.tokens = new OpenBaoTokenManager(config, this.http);
     if (config.insecureTransport) {
       new Logger('OpenBaoVaultStore').warn(
-        'OPENBAO_ADDR usa http:// hacia un host que no es local: las credenciales de la caja fuerte viajan sin cifrar',
+        'OPENBAO_ADDR uses http:// to a host that is not local: the vault credentials travel unencrypted',
       );
     }
   }
 
   async put(path: string, value: string): Promise<number> {
     if (typeof value !== 'string' || value === '') {
-      throw new TypeError('El secreto es un texto no vacío');
+      throw new TypeError('The secret is a non-empty text');
     }
     const meta = await this.call('POST', this.kv('metadata', path), path, {
       max_versions: this.maxVersions,
@@ -54,7 +54,7 @@ export class OpenBaoVaultStore implements VaultStore {
     this.expect(res, [200, 204], path);
     const version = (res.body?.data as Record<string, unknown> | undefined)?.version;
     if (typeof version !== 'number') {
-      throw new SecretProviderError(PROVIDER, path, 'respuesta sin versión');
+      throw new SecretProviderError(PROVIDER, path, 'response without a version');
     }
     return version;
   }
@@ -75,7 +75,7 @@ export class OpenBaoVaultStore implements VaultStore {
     if (typeof value !== 'string') throw new SecretNotFoundError(PROVIDER, path);
     const got = typeof meta?.version === 'number' ? meta.version : version;
     if (typeof got !== 'number') {
-      throw new SecretProviderError(PROVIDER, path, 'respuesta sin versión');
+      throw new SecretProviderError(PROVIDER, path, 'response without a version');
     }
     return { value, version: got };
   }
@@ -153,10 +153,10 @@ export class OpenBaoVaultStore implements VaultStore {
       PROVIDER,
       path,
       res.status === 403
-        ? 'permiso denegado (revisa la política infraward-vault)'
+        ? 'permission denied (check the infraward-vault policy)'
         : res.status === 503
-          ? 'OpenBao sellado o no disponible (HTTP 503)'
-          : `respuesta inesperada (HTTP ${res.status})`,
+          ? 'OpenBao sealed or unavailable (HTTP 503)'
+          : `unexpected response (HTTP ${res.status})`,
     );
   }
 

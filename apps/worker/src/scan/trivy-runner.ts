@@ -139,9 +139,9 @@ export class TrivyRunner {
     );
     if (result.code === null) return 'timeout';
     if (result.code !== 0)
-      throw new TrivyError(`Trivy falló al generar el SBOM${lastLine(result)}`);
+      throw new TrivyError(`Trivy failed to generate the SBOM${lastLine(result)}`);
     if ((await stat(output)).size > MAX_SBOM_BYTES)
-      throw new TrivyError('SBOM demasiado grande: no se guarda');
+      throw new TrivyError('SBOM too large: not saved');
     return readFile(output, 'utf8');
   }
 
@@ -174,7 +174,7 @@ export class TrivyRunner {
     );
     if (result.code === null) return 'timeout';
     if (result.code !== 0)
-      throw new TrivyError(`Trivy falló${lastLine(result)}`);
+      throw new TrivyError(`Trivy failed${lastLine(result)}`);
     return parseTrivyReport(await readFile(report, 'utf8'));
   }
 
@@ -271,7 +271,7 @@ export class TrivyRunner {
     throwIfAborted();
     if (!lock)
       throw new TrivyError(
-        'Otra réplica lleva demasiado tiempo descargando la base de datos de Trivy',
+        'Another replica has been downloading the Trivy database for too long',
       );
     const generation = join(
       this.cacheDir,
@@ -289,7 +289,7 @@ export class TrivyRunner {
       )
         return;
       this.logger.log(
-        `Descargando las bases de datos de Trivy en ${generation}`,
+        `Downloading the Trivy databases into ${generation}`,
       );
       await mkdir(generation, { mode: 0o700 });
       for (const flag of ['--download-db-only', '--download-java-db-only']) {
@@ -302,16 +302,16 @@ export class TrivyRunner {
         throwIfAborted();
         if (result.code !== 0)
           throw new TrivyError(
-            `No se pudo descargar la base de datos de Trivy${lastLine(result)}`,
+            `Could not download the Trivy database${lastLine(result)}`,
           );
       }
       if (!(await this.fresh(generation)))
         throw new TrivyError(
-          'La descarga de la base de datos de Trivy no dejó sus metadatos',
+          'The Trivy database download did not leave its metadata',
         );
       if (lock.lost.aborted)
         throw new TrivyError(
-          'Se perdió el lock de la descarga de la BD de Trivy: no se publica',
+          'The lock of the Trivy database download was lost: not published',
         );
       const previous = await this.currentGeneration();
       // rename atómico sobre el enlace: quien resuelva `current` ve la vieja o la nueva, entera.
@@ -321,7 +321,7 @@ export class TrivyRunner {
       published = true;
       if (previous && previous !== generation)
         await writeFile(join(previous, SUPERSEDED), '', { mode: 0o600 });
-      this.logger.log(`Bases de datos de Trivy publicadas: ${basename(generation)}`);
+      this.logger.log(`Trivy databases published: ${basename(generation)}`);
       await this.cleanup(generation);
     } finally {
       if (!published) await rm(generation, { recursive: true, force: true });
@@ -356,7 +356,7 @@ export class TrivyRunner {
       }
       // Sin marca y sin ser la vigente: una descarga a medias (con el lock nadie más descarga).
       await rm(path, { recursive: true, force: true });
-      this.logger.log(`Generación de la BD de Trivy borrada: ${entry.name}`);
+      this.logger.log(`Trivy database generation deleted: ${entry.name}`);
     }
   }
 
@@ -371,10 +371,11 @@ export class TrivyRunner {
 }
 
 function lastLine(result: ProcessResult): string {
-  if (result.code === null) return ' (tiempo agotado)';
+  if (result.code === null) return ' (timed out)';
   const line = result.stderr
     .split('\n')
     .map((l) => l.trim())
     .findLast(Boolean);
-  return ` (código ${result.code})${line ? `: ${line.slice(0, 300)}` : ''}`;
+  const detail = line ? `: ${line.slice(0, 300)}` : '';
+  return ` (code ${result.code})${detail}`;
 }

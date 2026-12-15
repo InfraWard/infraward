@@ -87,7 +87,7 @@ export function decideMachineIdentity(input: IdentityInput): IdentityDecision {
       naturalKey: currentKey,
       clone: null,
       warnings: [
-        `machine-id distinto del registrado (${currentKey} → ${machineId}): ¿reinstalado o es otra máquina?`,
+        `machine-id differs from the recorded one (${currentKey} → ${machineId}): reinstalled, or another machine?`,
       ],
     };
 
@@ -108,7 +108,7 @@ export function decideMachineIdentity(input: IdentityInput): IdentityDecision {
       naturalKey: currentKey,
       clone: null,
       warnings: [
-        `machine-id ${machineId} ya pertenece a un asset retirado (${retired.id}): no se asigna como clave natural`,
+        `machine-id ${machineId} already belongs to a retired asset (${retired.id}): not assigned as the natural key`,
       ],
     };
   return { naturalKey: machineId, clone: null, warnings: [] };

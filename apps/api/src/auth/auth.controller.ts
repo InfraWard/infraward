@@ -79,9 +79,9 @@ export class AuthController {
   @UseGuards(ThrottlerGuard)
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: SessionInfoDto })
-  @ApiUnauthorizedResponse({ description: 'Credenciales inválidas' })
+  @ApiUnauthorizedResponse({ description: 'Invalid credentials' })
   @ApiTooManyRequestsResponse({
-    description: 'Demasiados intentos; reintentar tras Retry-After',
+    description: 'Too many attempts; retry after Retry-After',
   })
   async login(
     @Body() body: LoginDto,
@@ -162,7 +162,7 @@ export class AuthController {
     @Body() body: UpdateProfileDto,
     @AuditCtx() actor: AuditActor,
   ): Promise<UserProfile> {
-    return this.auth.updateProfile(user.id, body.name, actor);
+    return this.auth.updateProfile(user.id, body, actor);
   }
 
   /**
@@ -176,17 +176,17 @@ export class AuthController {
   @ApiCookieAuth()
   @ApiOkResponse({ type: UserProfileDto })
   @ApiBadRequestResponse({
-    description: 'Email no válido o contraseña actual incorrecta',
+    description: 'Invalid email or wrong current password',
   })
   @ApiConflictResponse({
     description:
-      'Ya existe un usuario con ese email, OIDC configurado, cuenta OIDC/enlazada o admin de emergencia',
+      'A user with that email already exists, OIDC is configured, OIDC/linked account or emergency admin',
   })
   @ApiTooManyRequestsResponse({
-    description: 'Demasiados intentos; reintentar tras Retry-After',
+    description: 'Too many attempts; retry after Retry-After',
   })
   @ApiUnauthorizedResponse()
-  @ApiForbiddenResponse({ description: 'Falta el token CSRF' })
+  @ApiForbiddenResponse({ description: 'The CSRF token is missing' })
   changeEmail(
     @CurrentUser() user: AuthenticatedUser,
     @Body() body: ChangeEmailDto,
@@ -215,13 +215,13 @@ export class AuthController {
   @ApiOkResponse({ type: SessionInfoDto })
   @ApiBadRequestResponse({
     description:
-      'Contraseña actual incorrecta o nueva que no cumple la política',
+      'Wrong current password or new one that does not meet the policy',
   })
   @ApiTooManyRequestsResponse({
-    description: 'Demasiados intentos; reintentar tras Retry-After',
+    description: 'Too many attempts; retry after Retry-After',
   })
   @ApiUnauthorizedResponse()
-  @ApiForbiddenResponse({ description: 'Falta el token CSRF' })
+  @ApiForbiddenResponse({ description: 'The CSRF token is missing' })
   async changePassword(
     @CurrentUser() user: AuthenticatedUser,
     @CurrentSession() session: RequestSession,

@@ -22,6 +22,7 @@ import {
   type InventoryPolicySource,
   type InventoryPolicyValues,
   type Notification,
+  type UiMessage,
   type NotificationItem,
   type NotificationKind,
   type NotificationPage,
@@ -68,27 +69,30 @@ class ReconcileIntervalConstraint implements ValidatorConstraintInterface {
     );
   }
   defaultMessage(args: ValidationArguments): string {
-    return `${args.property} debe ser 0 (nunca) o estar entre ${RECONCILE_INTERVAL_MIN} y ${RECONCILE_INTERVAL_MAX} minutos`;
+    return `${args.property} must be 0 (never) or between ${RECONCILE_INTERVAL_MIN} and ${RECONCILE_INTERVAL_MAX} minutes`;
   }
 }
 
 const INTERVAL_DOC = {
   type: Number,
   nullable: true,
-  description: `Minutos entre reconciliaciones de un nodo raíz: 0 = nunca, ${RECONCILE_INTERVAL_MIN}–${RECONCILE_INTERVAL_MAX}; null = no lo fija (se hereda)`,
+  description: `Minutes between reconciliations of a root node: 0 = never, ${RECONCILE_INTERVAL_MIN}–${RECONCILE_INTERVAL_MAX}; null = not set (inherited)`,
 } as const;
 
 export class InventoryPolicyValuesDto implements InventoryPolicyValues {
-  @ApiProperty({ description: 'Minutos entre reconciliaciones (0 = nunca)' })
+  @ApiProperty({ description: 'Minutes between reconciliations (0 = never)' })
   reconcileIntervalMinutes: number;
 
-  @ApiProperty({ description: 'Escanear vulnerabilidades (SBOM y Trivy)' })
+  @ApiProperty({ description: 'Scan for vulnerabilities (SBOM and Trivy)' })
   scanEnabled: boolean;
 
   @ApiProperty({
-    description: 'Escaneos automáticos; desactivado = solo bajo demanda',
+    description: 'Automatic scans; disabled = on demand only',
   })
   scanPeriodic: boolean;
+
+  @ApiProperty({ description: 'Access alerts (authentication log, issue #11)' })
+  authAlerts: boolean;
 }
 
 /** Lo que una regla excluye del escaneo (QoL-6b). */
@@ -97,7 +101,7 @@ export class ScanExclusionsDto implements ScanExclusions {
     enum: SCAN_EXCLUDABLE_TYPES,
     isArray: true,
     description:
-      'Tipos que no se escanean (los únicos que se escanean: imágenes, servidores y CT)',
+      'Types that are not scanned (the only scanned ones: images, servers and CTs)',
   })
   @IsOptional()
   @IsArray()
@@ -109,7 +113,7 @@ export class ScanExclusionsDto implements ScanExclusions {
     type: [String],
     maxItems: SCAN_EXCLUSION_PATTERNS_MAX,
     description:
-      'Patrones glob (`*`, `?`) sobre el nombre visible o el descubierto, sin mayúsculas',
+      'Glob patterns (`*`, `?`) on the display or discovered name, case-insensitive',
     example: ['bitnami/*', '*-test'],
   })
   @IsOptional()
@@ -124,7 +128,7 @@ export class ScanExclusionsDto implements ScanExclusions {
     type: [String],
     format: 'uuid',
     maxItems: SCAN_EXCLUSION_ASSETS_MAX,
-    description: 'Assets concretos',
+    description: 'Specific assets',
   })
   @IsOptional()
   @IsArray()
@@ -141,45 +145,45 @@ export class InventoryPolicySourceDto {
 
   @ApiPropertyOptional({
     description:
-      'excluded: regla que lo excluye (`kind` own, inherited, tag, project o global, con su id)',
+      'excluded: rule that excludes it (`kind` own, inherited, tag, project or global, with its id)',
   })
   by?: Record<string, string>;
 
   @ApiPropertyOptional({
     description:
-      'excluded: por qué (`kind` type, pattern o asset, con el tipo, el patrón o el asset)',
+      'excluded: why (`kind` type, pattern or asset, with the type, the pattern or the asset)',
   })
   match?: Record<string, string>;
 
   @ApiPropertyOptional({
     format: 'uuid',
     description:
-      'excluded, en una imagen: el host o contenedor que la usa por cuya regla queda fuera',
+      'excluded, for an image: the host or container using it whose rule leaves it out',
   })
   holderId?: string;
 
-  @ApiPropertyOptional({ description: 'excluded: nombre de ese holder' })
+  @ApiPropertyOptional({ description: 'excluded: name of that holder' })
   holderName?: string;
 
   @ApiPropertyOptional({
     format: 'uuid',
-    description: 'inherited: antepasado con la regla',
+    description: 'inherited: ancestor with the rule',
   })
   assetId?: string;
 
-  @ApiPropertyOptional({ description: 'inherited: nombre del antepasado' })
+  @ApiPropertyOptional({ description: 'inherited: name of the ancestor' })
   assetName?: string;
 
-  @ApiPropertyOptional({ description: 'tag: etiqueta con la regla' })
+  @ApiPropertyOptional({ description: 'tag: tag with the rule' })
   tag?: string;
 
   @ApiPropertyOptional({
     format: 'uuid',
-    description: 'project: proyecto con la regla',
+    description: 'project: project with the rule',
   })
   projectId?: string;
 
-  @ApiPropertyOptional({ description: 'project: nombre del proyecto' })
+  @ApiPropertyOptional({ description: 'project: name of the project' })
   projectName?: string;
 }
 
@@ -192,6 +196,9 @@ export class InventoryPolicySourcesDto {
 
   @ApiProperty({ type: InventoryPolicySourceDto })
   scanPeriodic: InventoryPolicySourceDto;
+
+  @ApiProperty({ type: InventoryPolicySourceDto })
+  authAlerts: InventoryPolicySourceDto;
 }
 
 export class EffectiveInventoryPolicyDto implements EffectiveInventoryPolicy {
@@ -233,6 +240,9 @@ export class InventoryPolicyRuleDto implements InventoryPolicyRule {
   @ApiProperty({ type: Boolean, nullable: true })
   scanPeriodic: boolean | null;
 
+  @ApiProperty({ type: Boolean, nullable: true })
+  authAlerts: boolean | null;
+
   @ApiProperty({ type: ScanExclusionsDto, nullable: true })
   scanExclusions: ScanExclusions | null;
 
@@ -256,7 +266,7 @@ export class InventoryPolicyFieldsDto implements UpdateInventoryPolicyRequest {
   @ApiPropertyOptional({
     type: ScanExclusionsDto,
     nullable: true,
-    description: 'Lo que excluye del escaneo (null o vacío = nada)',
+    description: 'What it excludes from scanning (null or empty = nothing)',
   })
   @ValidateIf((_o, v) => v !== null)
   @IsOptional()
@@ -280,6 +290,12 @@ export class InventoryPolicyFieldsDto implements UpdateInventoryPolicyRequest {
   @IsOptional()
   @IsBoolean()
   scanPeriodic?: boolean | null;
+
+  @ApiPropertyOptional({ type: Boolean, nullable: true })
+  @ValidateIf((_o, v) => v !== null)
+  @IsOptional()
+  @IsBoolean()
+  authAlerts?: boolean | null;
 }
 
 export class CreateInventoryPolicyDto
@@ -290,19 +306,19 @@ export class CreateInventoryPolicyDto
   @IsIn(['asset', 'tag', 'project'])
   scope: 'asset' | 'tag' | 'project';
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Solo scope=asset' })
+  @ApiPropertyOptional({ format: 'uuid', description: 'Only scope=asset' })
   @ValidateIf((o: CreateInventoryPolicyDto) => o.scope === 'asset')
   @IsUUID()
   assetId?: string;
 
-  @ApiPropertyOptional({ description: 'Solo scope=tag' })
+  @ApiPropertyOptional({ description: 'Only scope=tag' })
   @ValidateIf((o: CreateInventoryPolicyDto) => o.scope === 'tag')
   @IsString()
   @MaxLength(64)
   @Matches(LABEL)
   tag?: string;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Solo scope=project' })
+  @ApiPropertyOptional({ format: 'uuid', description: 'Only scope=project' })
   @ValidateIf((o: CreateInventoryPolicyDto) => o.scope === 'project')
   @IsUUID()
   projectId?: string;
@@ -311,7 +327,7 @@ export class CreateInventoryPolicyDto
 /** La global fija siempre los tres campos. */
 export class UpdateGlobalPolicyDto implements Partial<InventoryPolicyValues> {
   @ApiPropertyOptional({
-    description: `0 (nunca) o ${RECONCILE_INTERVAL_MIN}–${RECONCILE_INTERVAL_MAX} minutos`,
+    description: `0 (never) or ${RECONCILE_INTERVAL_MIN}–${RECONCILE_INTERVAL_MAX} minutes`,
   })
   @IsOptional()
   @IsInt()
@@ -328,10 +344,15 @@ export class UpdateGlobalPolicyDto implements Partial<InventoryPolicyValues> {
   @IsBoolean()
   scanPeriodic?: boolean;
 
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  authAlerts?: boolean;
+
   @ApiPropertyOptional({
     type: ScanExclusionsDto,
     nullable: true,
-    description: 'Lo que se excluye del escaneo en todo el inventario',
+    description: 'What is excluded from scanning in the whole inventory',
   })
   @ValidateIf((_o, v) => v !== null)
   @IsOptional()
@@ -358,7 +379,7 @@ export class AssetPolicyDto implements AssetPolicy {
   @ApiProperty({
     type: AssetRefDto,
     nullable: true,
-    description: 'Nodo raíz que lo reconcilia (él mismo si es raíz)',
+    description: 'Root node that reconciles it (itself if it is a root)',
   })
   reconcileRoot: AssetRefDto | null;
 
@@ -369,7 +390,7 @@ export class AssetPolicyDto implements AssetPolicy {
     type: String,
     format: 'date-time',
     nullable: true,
-    description: 'Solo raíces con intervalo: la siguiente prevista',
+    description: 'Only roots with an interval: the next one planned',
   })
   nextReconcileAt: string | null;
 }
@@ -377,7 +398,7 @@ export class AssetPolicyDto implements AssetPolicy {
 export class ReconcileRequestDto implements ReconcileRequest {
   @ApiPropertyOptional({
     format: 'uuid',
-    description: 'Solo este nodo raíz (sin mirar el intervalo)',
+    description: 'Only this root node (ignoring the interval)',
   })
   @IsOptional()
   @IsUUID()
@@ -393,7 +414,7 @@ export class SnapshotChangeDto implements SnapshotChange {
   @ApiProperty({ enum: ['added', 'removed', 'changed'] })
   kind: SnapshotChangeKind;
 
-  @ApiPropertyOptional({ description: 'Valor anterior (JSON)' })
+  @ApiPropertyOptional({ description: 'Previous value (JSON)' })
   before?: unknown;
 
   @ApiPropertyOptional({ description: 'Valor nuevo (JSON)' })
@@ -421,13 +442,13 @@ export class SnapshotDiffDto implements SnapshotDiff {
   @ApiProperty({ type: [SnapshotChangeSummaryDto] })
   summary: SnapshotChangeSummaryDto[];
 
-  @ApiProperty({ description: 'La lista de cambios se cortó' })
+  @ApiProperty({ description: 'The list of changes was cut' })
   truncated: boolean;
 }
 
 export const SNAPSHOT_SOURCE_DOC = {
   enum: SNAPSHOT_SOURCES,
-  description: 'Recolección (Ansible) o descubrimiento',
+  description: 'Collection (Ansible) or discovery',
 } as const;
 
 // --- Notificaciones ---
@@ -456,19 +477,27 @@ export class NotificationDto implements Notification {
   @ApiProperty({ type: String, nullable: true })
   assetName: string | null;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'In English (alert channels and fallback)' })
   message: string;
+
+  @ApiProperty({
+    type: 'object',
+    nullable: true,
+    additionalProperties: true,
+    description: 'The same text as a shared-types key and its params, to render it in the reader\'s language',
+  })
+  text: UiMessage | null;
 
   @ApiProperty({ type: [NotificationItemDto] })
   items: NotificationItemDto[];
 
-  @ApiProperty({ description: 'Assets afectados en total' })
+  @ApiProperty({ description: 'Total affected assets' })
   total: number;
 
   @ApiProperty({ format: 'date-time' })
   createdAt: string;
 
-  @ApiProperty({ description: 'Posterior al último «Marcar como leídas»' })
+  @ApiProperty({ description: 'After the last "Mark as read"' })
   unread: boolean;
 }
 

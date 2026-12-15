@@ -62,7 +62,7 @@ export class LocalVaultStore implements VaultStore {
 
   put(path: string, value: string): Promise<number> {
     if (typeof value !== 'string' || value === '') {
-      throw new TypeError('El secreto es un texto no vacío');
+      throw new TypeError('The secret is a non-empty text');
     }
     return this.rows.append(
       path,

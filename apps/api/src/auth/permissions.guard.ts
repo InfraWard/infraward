@@ -46,7 +46,7 @@ export class PermissionsGuard implements CanActivate {
       throw new ForbiddenException({
         statusCode: 403,
         code: API_TOKEN_READ_ONLY,
-        message: 'El token es de solo lectura',
+        message: 'The token is read-only',
       });
     const required = this.reflector.getAllAndOverride<Permission[] | undefined>(
       PERMISSIONS_KEY,

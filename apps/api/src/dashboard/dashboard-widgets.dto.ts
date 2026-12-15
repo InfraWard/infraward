@@ -65,7 +65,7 @@ function choices(type: WidgetType, option: string): string[] {
 export class WidgetScopeQueryDto implements WidgetDataQuery {
   @ApiPropertyOptional({
     format: 'uuid',
-    description: 'Solo lo del proyecto (heredado incluido)',
+    description: 'Only what belongs to the project (inherited included)',
   })
   @IsOptional()
   @IsUUID()
@@ -73,7 +73,7 @@ export class WidgetScopeQueryDto implements WidgetDataQuery {
 
   @ApiPropertyOptional({
     type: [String],
-    description: 'Alguno de estos tags (se repite: `tag=a&tag=b`)',
+    description: 'Any of these tags (repeated: `tag=a&tag=b`)',
   })
   @IsOptional()
   @Transform(toArray)
@@ -85,7 +85,7 @@ export class WidgetScopeQueryDto implements WidgetDataQuery {
   @ApiPropertyOptional({
     type: [String],
     enum: ASSET_TYPES,
-    description: 'Alguno de estos tipos de asset (se repite)',
+    description: 'Any of these asset types (repeated)',
   })
   @IsOptional()
   @Transform(toArray)
@@ -133,7 +133,7 @@ export class NewVulnerabilitiesQueryDto extends WidgetScopeQueryDto {
   @ApiPropertyOptional({
     enum: choices('new-vulnerabilities', 'since'),
     default: 'lastVisit',
-    description: '`lastVisit`: desde «Marcar como vistos» del usuario',
+    description: '`lastVisit`: since the user "Mark as seen"',
   })
   @IsOptional()
   @IsIn(choices('new-vulnerabilities', 'since'))
@@ -152,7 +152,7 @@ export class AttentionQueryDto extends WidgetScopeQueryDto {
   @ApiPropertyOptional({
     type: [String],
     enum: ATTENTION_KINDS,
-    description: 'Qué avisos (se repite; por defecto todos)',
+    description: 'Which warnings (repeated; all by default)',
   })
   @IsOptional()
   @Transform(toArray)
@@ -166,7 +166,7 @@ export class ExpirationsQueryDto extends WidgetScopeQueryDto {
   @ApiPropertyOptional({
     type: [String],
     enum: ['domain', 'certificate'],
-    description: 'Qué (se repite; por defecto los dos)',
+    description: 'Which (repeated; both by default)',
   })
   @IsOptional()
   @Transform(toArray)
@@ -179,7 +179,7 @@ export class ExpirationsQueryDto extends WidgetScopeQueryDto {
     minimum: 1,
     maximum: 730,
     description:
-      'Que caduquen en menos de estos días (por defecto, el umbral mayor de los avisos)',
+      'Expiring in fewer than these days (by default, the largest warning threshold)',
   })
   @IsOptional()
   @Type(() => Number)
@@ -233,35 +233,35 @@ export class FixableVulnerabilitiesDataDto implements FixableVulnerabilitiesData
       SEVERITIES.map((s) => [s, { type: 'integer' }]),
     ),
     description:
-      'Hallazgos abiertos por severidad (dueños no retirados que escanean)',
+      'Open findings by severity (non-retired owners that scan)',
   })
   openFindings: Record<Severity, number>;
 
   @ApiProperty({
     type: 'object',
     properties: { CRITICAL: { type: 'integer' }, HIGH: { type: 'integer' } },
-    description: 'Hallazgos abiertos críticos y altos con parche',
+    description: 'Open critical and high findings with a patch',
   })
   fixableFindings: Record<'CRITICAL' | 'HIGH', number>;
 
-  @ApiProperty({ description: 'CVE distintos con algún hallazgo abierto' })
+  @ApiProperty({ description: 'Distinct CVEs with some open finding' })
   openVulnerabilities: number;
 }
 
 export class VulnerabilityCountsDataDto implements VulnerabilityCountsData {
-  @ApiProperty({ description: 'CVE de prioridad urgente' })
+  @ApiProperty({ description: 'Urgent priority CVEs' })
   urgent: number;
 
-  @ApiProperty({ description: 'CVE de prioridad alta' })
+  @ApiProperty({ description: 'High priority CVEs' })
   high: number;
 
-  @ApiProperty({ description: 'CVE de prioridad media' })
+  @ApiProperty({ description: 'Medium priority CVEs' })
   medium: number;
 
-  @ApiProperty({ description: 'CVE en el catálogo KEV' })
+  @ApiProperty({ description: 'CVEs in the KEV catalog' })
   kev: number;
 
-  @ApiProperty({ description: 'CVE distintos (prioridad ≥ media)' })
+  @ApiProperty({ description: 'Distinct CVEs (priority ≥ medium)' })
   cves: number;
 }
 
@@ -272,7 +272,7 @@ export class AssetCountsDataDto implements AssetCountsData {
   @ApiProperty({
     type: 'object',
     additionalProperties: { type: 'integer' },
-    description: `Por tipo (${ASSET_TYPES.join(', ')}; sin retirados) o por estado (${ASSET_STATUSES.join(', ')})`,
+    description: `By type (${ASSET_TYPES.join(', ')}; without retired) or by status (${ASSET_STATUSES.join(', ')})`,
   })
   counts: AssetCountsData['counts'];
 
@@ -289,12 +289,12 @@ export class PendingEnrollmentDataDto implements PendingEnrollmentData {
 }
 
 export class RunningJobsDataDto implements RunningJobsData {
-  @ApiProperty({ description: 'Jobs en cola o en curso' })
+  @ApiProperty({ description: 'Queued or running jobs' })
   count: number;
 }
 
 export class TopVulnerabilitiesDataDto implements TopVulnerabilitiesData {
-  @ApiProperty({ description: 'CVE que cumplen el filtro' })
+  @ApiProperty({ description: 'CVEs matching the filter' })
   total: number;
 
   @ApiProperty({ type: [DashboardVulnerabilityDto] })
@@ -305,10 +305,10 @@ export class NewVulnerabilitiesDataDto
   extends TopVulnerabilitiesDataDto
   implements NewVulnerabilitiesData
 {
-  @ApiProperty({ format: 'date-time', description: 'Desde cuándo cuenta' })
+  @ApiProperty({ format: 'date-time', description: 'Since when it counts' })
   since: string;
 
-  @ApiProperty({ description: 'De los nuevos, cuántos están en KEV' })
+  @ApiProperty({ description: 'Of the new ones, how many are in KEV' })
   kev: number;
 }
 
@@ -319,20 +319,20 @@ export class AttentionItemDto implements AttentionItem {
   @ApiProperty()
   count: number;
 
-  @ApiProperty({ type: [AssetSummaryDto], description: 'Como mucho 5' })
+  @ApiProperty({ type: [AssetSummaryDto], description: 'At most 5' })
   assets: AssetSummaryDto[];
 }
 
 export class AttentionDataDto implements AttentionData {
   @ApiProperty({
     type: [AttentionItemDto],
-    description: 'Solo los que tienen algo',
+    description: 'Only those that have something',
   })
   items: AttentionItemDto[];
 
   @ApiProperty({
     type: [Number],
-    description: 'Umbrales de aviso de caducidad (días)',
+    description: 'Expiry warning thresholds (days)',
   })
   expiryWarningDays: number[];
 }
@@ -347,7 +347,7 @@ export class ExpirationItemDto implements ExpirationItem {
   @ApiProperty({ format: 'date-time' })
   expiresAt: string;
 
-  @ApiProperty({ description: 'Negativo si ya caducó' })
+  @ApiProperty({ description: 'Negative if it already expired' })
   daysLeft: number;
 }
 
@@ -369,7 +369,7 @@ export class RecentActivityDataDto implements RecentActivityData {
   @ApiProperty({ type: [JobRunSummaryDto] })
   items: JobRunSummaryDto[];
 
-  @ApiProperty({ description: 'Jobs en cola o en curso' })
+  @ApiProperty({ description: 'Queued or running jobs' })
   running: number;
 }
 
@@ -404,18 +404,18 @@ export class TrendDataDto implements TrendData {
 
   @ApiProperty({
     description:
-      'Reconstruido de opened_at/fixed_at: un finding reabierto pierde sus ciclos anteriores y los de assets purgados no están',
+      'Rebuilt from opened_at/fixed_at: a reopened finding loses its earlier cycles and those of purged assets are missing',
   })
   approximate: boolean;
 
   @ApiProperty({
     type: String,
     nullable: true,
-    description: 'Desde cuándo hay datos',
+    description: 'Since when there are data',
   })
   since: string | null;
 
-  @ApiProperty({ description: 'Tiene tags o tipos que esta métrica no aplica' })
+  @ApiProperty({ description: 'Has tags or types this metric does not apply' })
   ignoredFilters: boolean;
 
   @ApiProperty({ type: [TrendSeriesDto] })

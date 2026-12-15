@@ -1,3 +1,4 @@
+import { uiText } from './i18n.js';
 // Inventario de dominios (DESIGN §13, QoL-5): conectores, facts, comprobaciones y caducidades.
 import type { AssetStatus, AssetSummary, AssetType } from './assets.js';
 import type { CloudflareTunnel } from './service-paths.js';
@@ -38,9 +39,15 @@ export const DOMAIN_PROVIDERS: Record<DomainProviderKind, DomainProviderInfo> = 
     kind: 'cloudflare',
     label: 'Cloudflare',
     icon: 'bi-cloud',
-    description: 'Zonas y registros DNS de una cuenta (o de las zonas que permita el token).',
-    credentialLabel: 'API token',
-    credentialWhere: 'Mi perfil › API Tokens › Create Custom Token',
+    get description() {
+    return uiText('domains.zonas_y_registros_dns');
+  },
+    get credentialLabel() {
+    return uiText('domains.api_token');
+  },
+    get credentialWhere() {
+    return uiText('domains.mi_perfil_api_tokens');
+  },
     permissions: ['Zone · Zone · Read', 'Zone · DNS · Read'],
     optionalPermissions: [
       'Account · Cloudflare Tunnel · Read (qué servicio sirve los nombres de un túnel)',

@@ -18,11 +18,11 @@ describe('parseWebhookUrl', () => {
     expect(() => parseWebhookUrl('http://hooks.example.com/x')).toThrow(/https/);
     expect(parseWebhookUrl('http://ntfy.lan/x', { allowHttp: true }).protocol).toBe('http:');
     expect(() => parseWebhookUrl('ftp://x/y', { allowHttp: true })).toThrow(WebhookTargetError);
-    expect(() => parseWebhookUrl('no es una url')).toThrow(/no válida/);
+    expect(() => parseWebhookUrl('no es una url')).toThrow(/Invalid URL/);
   });
 
   it('sin credenciales en la URL', () => {
-    expect(() => parseWebhookUrl('https://u:p@hooks.example.com/')).toThrow(/usuario/);
+    expect(() => parseWebhookUrl('https://u:p@hooks.example.com/')).toThrow(/user or password/);
   });
 });
 
@@ -64,7 +64,7 @@ describe('isForbiddenWebhookIp', () => {
   it('una URL con una IPv6 que esconde 127.0.0.1 no pasa', async () => {
     const url = parseWebhookUrl('https://[::127.0.0.1]/x');
     expect(url.hostname).toBe('[::7f00:1]');
-    await expect(resolveWebhookTarget(url)).rejects.toThrow(/no permitida/);
+    await expect(resolveWebhookTarget(url)).rejects.toThrow(/not allowed/);
   });
 });
 
@@ -90,7 +90,7 @@ describe('resolveWebhookTarget', () => {
   it('privadas solo si se permiten', async () => {
     const url = new URL('https://ntfy.lan/x');
     await expect(resolveWebhookTarget(url, {}, resolvesTo('192.168.1.10'))).rejects.toThrow(
-      /privada/,
+      /private IP/,
     );
     await expect(
       resolveWebhookTarget(url, { allowPrivate: true }, resolvesTo('192.168.1.10')),
@@ -101,7 +101,7 @@ describe('resolveWebhookTarget', () => {
     for (const ip of ['127.0.0.1', '169.254.169.254', '::1'])
       await expect(
         resolveWebhookTarget(new URL('https://x.example/'), { allowPrivate: true }, resolvesTo(ip)),
-      ).rejects.toThrow(/no permitida/);
+      ).rejects.toThrow(/not allowed/);
   });
 
   it('basta una dirección prohibida entre varias', async () => {
@@ -111,7 +111,7 @@ describe('resolveWebhookTarget', () => {
         {},
         resolvesTo('203.0.113.7', '10.0.0.1'),
       ),
-    ).rejects.toThrow(/privada/);
+    ).rejects.toThrow(/private IP/);
   });
 
   it('IPs literales sin resolver', async () => {
@@ -120,7 +120,7 @@ describe('resolveWebhookTarget', () => {
     };
     await expect(
       resolveWebhookTarget(new URL('https://[::ffff:127.0.0.1]/'), {}, never),
-    ).rejects.toThrow(/no permitida/);
+    ).rejects.toThrow(/not allowed/);
     await expect(
       resolveWebhookTarget(new URL('https://203.0.113.9/'), {}, never),
     ).resolves.toEqual({ address: '203.0.113.9', family: 4 });
@@ -131,7 +131,7 @@ describe('resolveWebhookTarget', () => {
       throw new Error('ENOTFOUND');
     };
     await expect(resolveWebhookTarget(new URL('https://nope.example/'), {}, fail)).rejects.toThrow(
-      /resolver/,
+      /resolve/,
     );
   });
 });

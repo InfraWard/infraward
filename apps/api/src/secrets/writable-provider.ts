@@ -1,3 +1,4 @@
+import { apiError } from '../common/api-error.js';
 import { ConflictException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import type { SecretsService } from '@infraward/secrets';
@@ -16,7 +17,7 @@ export function writableSecretsProvider(
   ).find((p) => secrets.provider(p).set);
   if (!id)
     throw new ConflictException(
-      'Ningún proveedor de secretos activo admite escritura',
+      apiError('secrets.no_writable_provider', 'No active secrets provider supports writing'),
     );
   return id;
 }

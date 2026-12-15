@@ -12,6 +12,7 @@ import {
 } from '@nestjs/swagger';
 import { apiReference } from '@scalar/nestjs-api-reference';
 import { AppModule } from './app.module.js';
+import { ApiExceptionFilter } from './common/api-error.js';
 import { sessionCookieName } from './auth/session-cookie.js';
 import { docsPublic, trustProxySetting } from './config/env.validation.js';
 
@@ -37,6 +38,8 @@ export async function createApp(): Promise<NestFastifyApplication> {
       transform: true,
     }),
   );
+  // Errores con `code` estable y mensaje en inglés (issue #6).
+  app.useGlobalFilters(new ApiExceptionFilter());
   securityHeaders(app);
   // Referencia pública de la API solo donde se permite (DOCS_PUBLIC; apagada en producción).
   if (docsPublic(process.env)) setupDocs(app);
@@ -84,12 +87,12 @@ function setupDocs(app: NestFastifyApplication): void {
   const config = new DocumentBuilder()
     .setTitle('InfraWard API')
     .setDescription(
-      'Inventario inteligente de infraestructura. Sesión con cookie httpOnly (POST /auth/login) y cabecera X-CSRF-Token en las peticiones que modifican datos, o un token de API personal (Ajustes › Tokens de API) en `Authorization: Bearer iwt_…`: los de solo lectura solo valen para GET.',
+      'Smart infrastructure inventory. Session with an httpOnly cookie (POST /auth/login) and the X-CSRF-Token header on requests that modify data, or a personal API token (Settings › API tokens) in `Authorization: Bearer iwt_…`: read-only ones only work for GET.',
     )
     .setVersion(process.env.npm_package_version ?? '0.0.0')
     .addCookieAuth(sessionCookieName(secure))
     .addBearerAuth(
-      { type: 'http', scheme: 'bearer', description: 'Token de API (iwt_…)' },
+      { type: 'http', scheme: 'bearer', description: 'API token (iwt_…)' },
       'bearer',
     )
     .build();

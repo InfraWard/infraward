@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { DecimalPipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -33,7 +34,7 @@ function savedView(): ProjectView {
  */
 @Component({
   selector: 'app-project-list',
-  imports: [
+  imports: [TranslocoPipe, 
     DecimalPipe,
     FormsModule,
     RouterLink,
@@ -50,9 +51,9 @@ function savedView(): ProjectView {
   template: `
     <header class="page-head">
       <div>
-        <h1><i class="bi bi-collection" aria-hidden="true"></i> Proyectos</h1>
+        <h1><i class="bi bi-collection" aria-hidden="true"></i> {{ 'projects.list.proyectos' | transloco }}</h1>
         <p class="muted">
-          Grupos de assets: cada uno entra con todo lo que contiene, salvo excepciones.
+          {{ 'projects.list.grupos_de_assets_cada' | transloco }}
         </p>
       </div>
       <div class="head-actions">
@@ -62,7 +63,7 @@ function savedView(): ProjectView {
           [ngModel]="view()"
           (ngModelChange)="setView($event)"
           [allowEmpty]="false"
-          ariaLabel="Vista"
+          [ariaLabel]="'projects.list.vista' | transloco"
           data-project-view
         >
           <ng-template #item let-o>
@@ -71,7 +72,7 @@ function savedView(): ProjectView {
           </ng-template>
         </p-selectbutton>
         @if (auth.can('projects.write')) {
-          <p-button label="Nuevo proyecto" icon="bi bi-plus-lg" (onClick)="creating.set(true)" data-action="new-project" />
+          <p-button [label]="'projects.list.nuevo_proyecto' | transloco" icon="bi bi-plus-lg" (onClick)="creating.set(true)" data-action="new-project" />
         }
       </div>
     </header>
@@ -83,16 +84,16 @@ function savedView(): ProjectView {
       </div>
     } @else if (!store.projects().length) {
       <p-message severity="info" icon="bi bi-info-circle">
-        Aún no hay proyectos.
+        {{ 'projects.list.aun_no_hay_proyectos' | transloco }}
         @if (auth.can('projects.write')) {
-          Crea uno y añade un nodo: entrará con todo lo que contiene.
+          {{ 'projects.list.crea_uno_y_anade' | transloco }}
         }
       </p-message>
     } @else if (view() === 'grid') {
       <div class="grid" data-project-grid>
         @for (p of store.projects(); track p.id) {
           <article class="card" [style.--project-color]="p.color ?? null" [attr.data-project]="p.name">
-            <a class="cover" [routerLink]="['/projects', p.id]" [attr.aria-label]="'Abrir ' + p.name"></a>
+            <a class="cover" [routerLink]="['/projects', p.id]" [attr.aria-label]="('projects.list.abrir' | transloco) + p.name"></a>
             <header class="card-head">
               <span class="badge" aria-hidden="true">{{ initial(p.name) }}</span>
               <div class="title">
@@ -105,34 +106,34 @@ function savedView(): ProjectView {
             <div class="body">
               <app-severity-ring [stats]="p.stats" />
               <dl class="figures">
-                <div data-kpi="assets"><dt>Assets</dt><dd>{{ p.stats.assets | number }}</dd></div>
-                <div data-kpi="cves"><dt>CVE abiertos</dt><dd>{{ p.stats.openVulnerabilities | number }}</dd></div>
+                <div data-kpi="assets"><dt>{{ 'projects.list.assets' | transloco }}</dt><dd>{{ p.stats.assets | number }}</dd></div>
+                <div data-kpi="cves"><dt>{{ 'projects.list.cve_abiertos' | transloco }}</dt><dd>{{ p.stats.openVulnerabilities | number }}</dd></div>
                 <div data-kpi="critical">
-                  <dt>Críticas</dt>
+                  <dt>{{ 'projects.list.criticas' | transloco }}</dt>
                   <dd [class.danger]="p.stats.openFindings.CRITICAL > 0">{{ p.stats.openFindings.CRITICAL | number }}</dd>
                 </div>
               </dl>
             </div>
             <footer class="card-foot">
               <app-asset-type-chips class="one-line" [stats]="p.stats" [compact]="true" [max]="4" />
-              <nav class="links" [attr.aria-label]="'Ver ' + p.name + ' en'">
-                <a [routerLink]="['/inventory']" [queryParams]="{ project: p.id }" pTooltip="Inventario" tooltipPosition="top" aria-label="Inventario"><i class="bi bi-diagram-3"></i></a>
-                <a [routerLink]="['/vulnerabilities']" [queryParams]="{ project: p.id }" pTooltip="Vulnerabilidades" tooltipPosition="top" aria-label="Vulnerabilidades"><i class="bi bi-shield-exclamation"></i></a>
-                <a [routerLink]="['/projects', p.id]" fragment="panel" pTooltip="Panel" tooltipPosition="top" aria-label="Panel"><i class="bi bi-speedometer2"></i></a>
+              <nav class="links" [attr.aria-label]="('projects.list.ver' | transloco) + p.name + ' en'">
+                <a [routerLink]="['/inventory']" [queryParams]="{ project: p.id }" [pTooltip]="'projects.list.inventario' | transloco" tooltipPosition="top" [attr.aria-label]="'projects.list.inventario' | transloco"><i class="bi bi-diagram-3"></i></a>
+                <a [routerLink]="['/vulnerabilities']" [queryParams]="{ project: p.id }" [pTooltip]="'projects.list.vulnerabilidades' | transloco" tooltipPosition="top" [attr.aria-label]="'projects.list.vulnerabilidades' | transloco"><i class="bi bi-shield-exclamation"></i></a>
+                <a [routerLink]="['/projects', p.id]" fragment="panel" [pTooltip]="'projects.list.panel' | transloco" tooltipPosition="top" [attr.aria-label]="'projects.list.panel' | transloco"><i class="bi bi-speedometer2"></i></a>
               </nav>
             </footer>
           </article>
         }
       </div>
     } @else {
-      <div class="list" role="table" aria-label="Proyectos" data-project-list>
+      <div class="list" role="table" [attr.aria-label]="'projects.list.proyectos' | transloco" data-project-list>
         <div class="list-head" role="row">
-          <span role="columnheader">Proyecto</span>
-          <span role="columnheader" class="num">Assets</span>
+          <span role="columnheader">{{ 'projects.list.proyecto' | transloco }}</span>
+          <span role="columnheader" class="num">{{ 'projects.list.assets' | transloco }}</span>
           <span role="columnheader" class="num">CVE</span>
-          <span role="columnheader">Severidad</span>
-          <span role="columnheader" class="num">Con parche</span>
-          <span role="columnheader" class="sr-only">Ver en</span>
+          <span role="columnheader">{{ 'projects.list.severidad' | transloco }}</span>
+          <span role="columnheader" class="num">{{ 'projects.list.con_parche' | transloco }}</span>
+          <span role="columnheader" class="sr-only">{{ 'projects.list.ver_en' | transloco }}</span>
         </div>
         @for (p of store.projects(); track p.id) {
           <div class="list-row" role="row" [style.--project-color]="p.color ?? null" [attr.data-project]="p.name">
@@ -154,15 +155,15 @@ function savedView(): ProjectView {
             </span>
             <span role="cell" class="num" data-kpi="fixable" data-label="Con parche ">
               @if (fixable(p.stats); as f) {
-                <span class="danger" [pTooltip]="f + ' con parche'">{{ p.stats.fixableFindings.CRITICAL + p.stats.fixableFindings.HIGH | number }}</span>
+                <span class="danger" [pTooltip]="f + ('projects.list.con_parche_2' | transloco)">{{ p.stats.fixableFindings.CRITICAL + p.stats.fixableFindings.HIGH | number }}</span>
               } @else {
-                <i class="bi bi-shield-check ok" aria-label="Ninguno"></i>
+                <i class="bi bi-shield-check ok" [attr.aria-label]="'projects.list.ninguno' | transloco"></i>
               }
             </span>
             <span role="cell" class="links">
-              <a [routerLink]="['/inventory']" [queryParams]="{ project: p.id }" pTooltip="Inventario" aria-label="Inventario"><i class="bi bi-diagram-3"></i></a>
-              <a [routerLink]="['/vulnerabilities']" [queryParams]="{ project: p.id }" pTooltip="Vulnerabilidades" aria-label="Vulnerabilidades"><i class="bi bi-shield-exclamation"></i></a>
-              <a [routerLink]="['/projects', p.id]" fragment="panel" pTooltip="Panel" aria-label="Panel"><i class="bi bi-speedometer2"></i></a>
+              <a [routerLink]="['/inventory']" [queryParams]="{ project: p.id }" [pTooltip]="'projects.list.inventario' | transloco" [attr.aria-label]="'projects.list.inventario' | transloco"><i class="bi bi-diagram-3"></i></a>
+              <a [routerLink]="['/vulnerabilities']" [queryParams]="{ project: p.id }" [pTooltip]="'projects.list.vulnerabilidades' | transloco" [attr.aria-label]="'projects.list.vulnerabilidades' | transloco"><i class="bi bi-shield-exclamation"></i></a>
+              <a [routerLink]="['/projects', p.id]" fragment="panel" [pTooltip]="'projects.list.panel' | transloco" [attr.aria-label]="'projects.list.panel' | transloco"><i class="bi bi-speedometer2"></i></a>
             </span>
           </div>
         }
@@ -441,8 +442,8 @@ export class ProjectList {
   protected readonly fixable = fixableLabel;
   protected readonly view = signal<ProjectView>(savedView());
   protected readonly views = [
-    { value: 'grid', label: 'Cuadrícula', icon: 'bi-grid-3x2-gap' },
-    { value: 'list', label: 'Lista', icon: 'bi-list-ul' },
+    { value: 'grid', label: translate('projects.list.cuadricula'), icon: 'bi-grid-3x2-gap' },
+    { value: 'list', label: translate('projects.list.lista'), icon: 'bi-list-ul' },
   ];
 
   protected setView(view: ProjectView): void {

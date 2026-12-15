@@ -95,6 +95,7 @@ describe('AuthService', () => {
       lastLoginAt: null,
       vulnerabilitiesSeenAt: null,
       notificationsSeenAt: null,
+      locale: null,
       totpSecretRef: null,
       totpPendingRef: null,
       totpEnabledAt: null,
@@ -170,7 +171,7 @@ describe('AuthService', () => {
     '%s → 401 genérico y auditado con su motivo',
     async (_n, email, pwd, reason) => {
       await expect(service.login(email, pwd, client)).rejects.toThrow(
-        new UnauthorizedException('Credenciales inválidas'),
+        'Invalid credentials',
       );
       const [actor, action, options] = lastAudit();
       expect(action).toBe('auth.login_failed');
@@ -190,7 +191,7 @@ describe('AuthService', () => {
     user.disabledAt = new Date();
     await expect(
       service.login(user.email, 'correcta-y-larga', client),
-    ).rejects.toThrow('Credenciales inválidas');
+    ).rejects.toThrow('Invalid credentials');
     expect(lastAudit()[2]).toMatchObject({ details: { reason: 'disabled' } });
   });
 

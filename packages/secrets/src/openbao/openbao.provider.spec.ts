@@ -237,10 +237,10 @@ describe('OpenBaoSecretProvider', () => {
   it('permiso denegado tras reintentar, sellado y sin red ⇒ provider_error', async () => {
     const p = provider(bao);
     bao.kvStatus = 403;
-    await expect(p.get('a')).rejects.toThrow(/permiso denegado/);
+    await expect(p.get('a')).rejects.toThrow(/permission denied/);
     expect(bao.logins).toBe(2);
     bao.kvStatus = 503;
-    await expect(p.get('a')).rejects.toThrow(/sellado/);
+    await expect(p.get('a')).rejects.toThrow(/sealed/);
     bao.kvStatus = undefined;
     bao.down = true;
     expect(await code(p.get('a'))).toBe('provider_error');
@@ -322,7 +322,7 @@ describe('OpenBaoSecretProvider', () => {
       ).rejects.toThrow(TypeError);
       await expect(
         p.signSshKey({ ...request, principal: 'root,inventory' }),
-      ).rejects.toThrow(/Principal/);
+      ).rejects.toThrow(/principal/);
       await expect(
         p.signSshKey({ ...request, keyId: 'id con espacios' }),
       ).rejects.toThrow(/key_id/);

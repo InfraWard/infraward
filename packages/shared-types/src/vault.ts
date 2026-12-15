@@ -1,14 +1,31 @@
+import { uiText } from './i18n.js';
 // Caja fuerte de credenciales (QoL-7, DESIGN §19): credenciales que usa una persona (consola de
 // emergencia, paneles web, IPMI…) y que InfraWard nunca usa para conectarse.
 
 export const VAULT_ENTRY_KINDS = ['console', 'web', 'ipmi', 'other'] as const;
 export type VaultEntryKind = (typeof VAULT_ENTRY_KINDS)[number];
 
+/** Claves de shared-types de cada tipo (para los `UiMessage`). */
+export const VAULT_ENTRY_KIND_KEYS: Record<VaultEntryKind, string> = {
+  console: 'vault.consola',
+  web: 'vault.web',
+  ipmi: 'vault.ipmi_bmc',
+  other: 'vault.otro',
+};
+
 export const VAULT_ENTRY_KIND_LABELS: Record<VaultEntryKind, string> = {
-  console: 'Consola',
-  web: 'Web',
-  ipmi: 'IPMI / BMC',
-  other: 'Otro',
+  get console() {
+    return uiText(VAULT_ENTRY_KIND_KEYS.console);
+  },
+  get web() {
+    return uiText(VAULT_ENTRY_KIND_KEYS.web);
+  },
+  get ipmi() {
+    return uiText(VAULT_ENTRY_KIND_KEYS.ipmi);
+  },
+  get other() {
+    return uiText(VAULT_ENTRY_KIND_KEYS.other);
+  },
 };
 
 /** Estado de la rotación: al día, vencida (supera el plazo) o sin fecha de rotación. */
@@ -261,46 +278,46 @@ export function rotationCommand(
   if (kind === 'console') {
     const user = shellUser(username, 'root');
     return {
-      title: `Cambiar la contraseña de ${user} en el servidor`,
+      title: uiText('vault.cambiar_la_contrasena_de', { user }),
       commands: [user === 'root' ? 'sudo passwd root' : `sudo passwd ${user}`],
-      note: 'Pide la contraseña nueva dos veces: pégala desde el portapapeles.',
+      note: uiText('vault.pide_la_contrasena_nueva'),
     };
   }
   if (kind === 'web' && roles.some((r) => r === 'proxmox-node' || r === 'proxmox')) {
     const raw = shellUser(username, 'root@pam');
     const user = raw.includes('@') ? raw : `${raw}@pam`;
     return {
-      title: `Cambiar la contraseña de ${user} en Proxmox VE`,
+      title: uiText('vault.cambiar_la_contrasena_de_2', { user }),
       commands: [`pveum passwd ${user}`],
       note: user.endsWith('@pam')
-        ? 'Los usuarios @pam son los del sistema: cambia también su contraseña de consola.'
+        ? uiText('vault.los_usuarios_pam_son')
         : undefined,
     };
   }
   if (kind === 'web' && roles.includes('plesk')) {
     return {
-      title: 'Cambiar la contraseña del administrador de Plesk',
+      title: uiText('vault.cambiar_la_contrasena_del'),
       commands: [
         'read -rs PSA_PASSWORD && export PSA_PASSWORD',
         'sudo --preserve-env=PSA_PASSWORD plesk bin admin --set-admin-password -passwd ""',
         'unset PSA_PASSWORD',
       ],
-      note: 'Con -passwd "" Plesk la toma de PSA_PASSWORD: `read -s` la lee sin mostrarla ni guardarla en el historial.',
+      note: uiText('vault.con_passwd_plesk_la'),
     };
   }
   if (kind === 'ipmi') {
     return {
-      title: 'Cambiar la contraseña de un usuario del BMC (IPMI)',
+      title: uiText('vault.cambiar_la_contrasena_de_3'),
       commands: [
         'sudo ipmitool user list 1',
         'sudo ipmitool user set password <id>',
       ],
-      note: 'Busca el id del usuario en la lista; sin la contraseña en la línea, ipmitool la pide.',
+      note: uiText('vault.busca_el_id_del'),
     };
   }
   return {
-    title: 'Aplicar la contraseña nueva',
+    title: uiText('vault.aplicar_la_contrasena_nueva'),
     commands: [],
-    note: 'Cámbiala desde la interfaz del servicio y después marca la entrada como rotada.',
+    note: uiText('vault.cambiala_desde_la_interfaz'),
   };
 }

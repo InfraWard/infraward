@@ -1,3 +1,4 @@
+import { trimChar } from '@infraward/shared-types';
 import type { DataSource } from 'typeorm';
 import { loadMasterKey, type MasterKeySource } from '../local/master-key.js';
 import {
@@ -100,9 +101,7 @@ export function createVaultStore(
   if (config.kvPrefix === '') {
     throw new Error(`${VAULT_ENV.kvPrefix}: no puede estar vacío`);
   }
-  const appPrefix = (source.appOpenbao?.kvPrefix ?? 'infraward')
-    .trim()
-    .replace(/^\/+|\/+$/g, '');
+  const appPrefix = trimChar((source.appOpenbao?.kvPrefix ?? 'infraward').trim(), '/');
   const nested = (a: string, b: string) => a === b || a.startsWith(`${b}/`);
   if (
     appPrefix === '' ||

@@ -1,4 +1,8 @@
-import type { HostKeyFingerprint, HostKeyType } from '@infraward/shared-types';
+import {
+  trimEndChar,
+  type HostKeyFingerprint,
+  type HostKeyType,
+} from '@infraward/shared-types';
 import { createHash } from 'node:crypto';
 
 /** Host key leída con `ssh-keyscan`. */
@@ -28,7 +32,7 @@ export function fingerprintOf(blob: string): string {
   const digest = createHash('sha256')
     .update(Buffer.from(blob, 'base64'))
     .digest('base64');
-  return `SHA256:${digest.replace(/=+$/, '')}`;
+  return `SHA256:${trimEndChar(digest, '=')}`;
 }
 
 /** Interpreta la salida de `ssh-keyscan` (`<host> <tipo> <base64>` por línea). */
@@ -64,14 +68,14 @@ export function selectHostKey(
 ): ScannedHostKey {
   if (scanned.length === 0) {
     throw new HostKeyMismatchError(
-      'El servidor no ofreció ninguna host key compatible',
+      'The server offered no compatible host key',
     );
   }
   if (pinned) {
     const match = scanned.find((k) => k.fingerprint === pinned);
     if (!match)
       throw new HostKeyMismatchError(
-        `La host key del servidor ha cambiado (se esperaba ${pinned}); posible suplantación`,
+        `The server host key has changed (expected ${pinned}); possible impersonation`,
       );
     return match;
   }
@@ -80,7 +84,7 @@ export function selectHostKey(
     const match = preferred(scanned.filter((k) => allowed.has(k.fingerprint)));
     if (!match)
       throw new HostKeyMismatchError(
-        'La host key del servidor no coincide con ninguna de las que reportó el script de alta; posible suplantación',
+        'The server host key matches none of those reported by the enrollment script; possible impersonation',
       );
     return match;
   }

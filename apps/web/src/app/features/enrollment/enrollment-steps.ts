@@ -1,3 +1,4 @@
+import { translate } from '@jsverse/transloco';
 import type {
   EnrollmentJobProgress,
   EnrollmentPhase,
@@ -32,36 +33,94 @@ export function stepOf(phase: EnrollmentPhase): number {
 }
 
 export const JOB_LABELS: Record<JobName, string> = {
-  ping: 'Ping',
-  'enrollment.verify': 'Verificación SSH',
-  'asset.collect': 'Recolección',
-  'asset.discover': 'Descubrimiento',
-  'image.scan': 'Escaneo de imagen',
-  'host.scan': 'SBOM del sistema',
-  'sbom.reevaluate': 'Re-evaluación de SBOMs',
-  'vulnerability.lookup': 'Consulta de un CVE',
-  'inventory.reconcile': 'Reconciliación',
-  'domains.test': 'Prueba de conector',
-  'domains.sync': 'Sincronización de dominios',
-  'services.link': 'Caminos de los dominios',
-  'assets.bulk': 'Operación en lote',
-  'vulnerability.intel': 'Descarga de KEV y EPSS',
-  'findings.prioritize': 'Prioridad de las vulnerabilidades',
-  'metrics.sample': 'Muestra diaria de métricas',
-  'alert.deliver': 'Envío de una alerta',
-  'alert.test': 'Prueba de un canal de alertas',
+  get ping() {
+    return translate('enrollment.steps.ping');
+  },
+  get 'enrollment.verify'() {
+    return translate('enrollment.steps.verificacion_ssh');
+  },
+  get 'connection.verify'() {
+    return translate('enrollment.steps.comprobacion_de_direccion');
+  },
+  get 'asset.collect'() {
+    return translate('enrollment.steps.recoleccion');
+  },
+  get 'asset.discover'() {
+    return translate('enrollment.steps.descubrimiento');
+  },
+  get 'image.scan'() {
+    return translate('enrollment.steps.escaneo_de_imagen');
+  },
+  get 'host.scan'() {
+    return translate('enrollment.steps.sbom_del_sistema');
+  },
+  get 'sbom.reevaluate'() {
+    return translate('enrollment.steps.re_evaluacion_de_sboms');
+  },
+  get 'vulnerability.lookup'() {
+    return translate('enrollment.steps.consulta_de_un_cve');
+  },
+  get 'inventory.reconcile'() {
+    return translate('enrollment.steps.reconciliacion');
+  },
+  get 'domains.test'() {
+    return translate('enrollment.steps.prueba_de_conector');
+  },
+  get 'domains.sync'() {
+    return translate('enrollment.steps.sincronizacion_de_dominios');
+  },
+  get 'services.link'() {
+    return translate('enrollment.steps.caminos_de_los_dominios');
+  },
+  get 'assets.bulk'() {
+    return translate('enrollment.steps.operacion_en_lote');
+  },
+  get 'vulnerability.intel'() {
+    return translate('enrollment.steps.descarga_de_kev_y');
+  },
+  get 'findings.prioritize'() {
+    return translate('enrollment.steps.prioridad_de_las_vulnerabilidades');
+  },
+  get 'metrics.sample'() {
+    return translate('enrollment.steps.muestra_diaria_de_metricas');
+  },
+  get 'alert.deliver'() {
+    return translate('enrollment.steps.envio_de_una_alerta');
+  },
+  get 'alert.test'() {
+    return translate('enrollment.steps.prueba_de_un_canal');
+  },
+  get 'cve.watch'() {
+    return translate('enrollment.steps.vigilancia_de_cves_nuevos');
+  },
 };
 
 export const JOB_STATE_LABELS: Record<EnrollmentJobProgress['state'], string> =
   {
-    waiting: 'En cola',
-    delayed: 'En cola',
-    prioritized: 'En cola',
-    'waiting-children': 'En cola',
-    active: 'En curso',
-    completed: 'Hecho',
-    failed: 'Falló',
-    unknown: 'Caducado',
+    get waiting() {
+    return translate('enrollment.steps.en_cola');
+  },
+    get delayed() {
+    return translate('enrollment.steps.en_cola');
+  },
+    get prioritized() {
+    return translate('enrollment.steps.en_cola');
+  },
+    get 'waiting-children'() {
+    return translate('enrollment.steps.en_cola');
+  },
+    get active() {
+    return translate('enrollment.steps.en_curso');
+  },
+    get completed() {
+    return translate('enrollment.steps.hecho');
+  },
+    get failed() {
+    return translate('enrollment.steps.fallo');
+  },
+    get unknown() {
+    return translate('enrollment.steps.caducado');
+  },
   };
 
 export const JOB_STATE_SEVERITY: Record<
@@ -115,5 +174,5 @@ export function chainFailures(
 ): string[] {
   return jobs
     .filter((j) => j.name !== 'enrollment.verify' && j.state === 'failed')
-    .map((j) => `${JOB_LABELS[j.name]}: ${j.failedReason ?? 'falló'}`);
+    .map((j) => `${JOB_LABELS[j.name]}: ${j.failedReason ?? translate('enrollment.steps.failed')}`);
 }

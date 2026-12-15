@@ -42,7 +42,7 @@ export class AssetGraphQueryDto implements AssetGraphQuery {
     minimum: 1,
     maximum: GRAPH_MAX_DEPTH,
     default: 1,
-    description: 'Saltos desde el asset',
+    description: 'Hops from the asset',
   })
   @IsOptional()
   @Type(() => Number)
@@ -51,7 +51,7 @@ export class AssetGraphQueryDto implements AssetGraphQuery {
   @Max(GRAPH_MAX_DEPTH)
   depth?: number;
 
-  @ApiPropertyOptional({ default: false, description: 'Incluir los retirados' })
+  @ApiPropertyOptional({ default: false, description: 'Include retired ones' })
   @IsOptional()
   @Transform(toBoolean)
   @IsBoolean()
@@ -61,7 +61,7 @@ export class AssetGraphQueryDto implements AssetGraphQuery {
 export class TopologyQueryDto implements TopologyQuery {
   @ApiPropertyOptional({
     format: 'uuid',
-    description: 'Solo los del proyecto (heredados incluidos)',
+    description: 'Only those of the project (inherited included)',
   })
   @IsOptional()
   @IsUUID()
@@ -69,7 +69,7 @@ export class TopologyQueryDto implements TopologyQuery {
 
   @ApiPropertyOptional({
     format: 'uuid',
-    description: 'Solo el asset y lo que contiene',
+    description: 'Only the asset and what it contains',
   })
   @IsOptional()
   @IsUUID()
@@ -78,7 +78,7 @@ export class TopologyQueryDto implements TopologyQuery {
   @ApiPropertyOptional({
     type: [String],
     format: 'uuid',
-    description: 'Assets cuyo contenido se carga (`?expand=a,b`)',
+    description: 'Assets whose content is loaded (`?expand=a,b`)',
   })
   @IsOptional()
   @Transform(toList)
@@ -86,7 +86,7 @@ export class TopologyQueryDto implements TopologyQuery {
   @IsUUID('all', { each: true })
   expand?: string[];
 
-  @ApiPropertyOptional({ default: false, description: 'Incluir los retirados' })
+  @ApiPropertyOptional({ default: false, description: 'Include retired ones' })
   @IsOptional()
   @Transform(toBoolean)
   @IsBoolean()
@@ -102,7 +102,7 @@ export class GraphNodeDto extends AssetSummaryDto implements GraphNode {
 
   @ApiProperty({
     type: 'integer',
-    description: 'Findings CRITICAL abiertos (un contenedor, los de su imagen)',
+    description: 'Open CRITICAL findings (a container, those of its image)',
   })
   critical: number;
 
@@ -114,18 +114,18 @@ export class GraphNodeDto extends AssetSummaryDto implements GraphNode {
     format: 'uuid',
     nullable: true,
     description:
-      'Grupo: padre `contains` presente en el grafo (o el host de una imagen de un solo host)',
+      'Group: `contains` parent present in the graph (or the host of a single-host image)',
   })
   parentId: string | null;
 
   @ApiProperty({
     type: 'integer',
-    description: 'Saltos desde el centro (0 en la topología)',
+    description: 'Hops from the center (0 in the topology)',
   })
   depth: number;
 
   @ApiProperty({
-    description: 'Vecinos o contenido sin cargar, por tipo',
+    description: 'Neighbours or content not loaded, by type',
     type: 'object',
     properties: Object.fromEntries(
       ASSET_TYPES.map((t) => [t, { type: 'integer' }]),
@@ -135,7 +135,7 @@ export class GraphNodeDto extends AssetSummaryDto implements GraphNode {
 
   @ApiProperty({
     type: 'integer',
-    description: 'Topología: CRITICAL abiertos del contenido sin cargar',
+    description: 'Topology: open CRITICAL of the content not loaded',
   })
   hiddenCritical: number;
 }
@@ -143,11 +143,11 @@ export class GraphNodeDto extends AssetSummaryDto implements GraphNode {
 export class GraphEdgeDto implements GraphEdge {
   @ApiProperty({
     description:
-      'Id de la relación o `<origen>:<destino>:<tipo>` si es agregada',
+      'Relation id or `<source>:<target>:<type>` if aggregated',
   })
   id: string;
 
-  @ApiProperty({ format: 'uuid', description: 'Origen (el `parent`)' })
+  @ApiProperty({ format: 'uuid', description: 'Source (the `parent`)' })
   source: string;
 
   @ApiProperty({ format: 'uuid' })
@@ -156,7 +156,7 @@ export class GraphEdgeDto implements GraphEdge {
   @ApiProperty({ enum: ASSET_RELATION_TYPES })
   type: AssetRelationType;
 
-  @ApiProperty({ type: 'integer', description: 'Relaciones reales que agrupa' })
+  @ApiProperty({ type: 'integer', description: 'Real relations it groups' })
   count: number;
 }
 
@@ -170,14 +170,14 @@ export class AssetGraphDto implements AssetGraph {
   @ApiProperty({ type: [GraphEdgeDto] })
   edges: GraphEdgeDto[];
 
-  @ApiProperty({ description: 'Se llegó al tope de nodos' })
+  @ApiProperty({ description: 'The node limit was reached' })
   truncated: boolean;
 
   @ApiProperty({
     type: [String],
     required: false,
     description:
-      'Mapa de un registro DNS: assets de su camino hasta el que lo sirve, en orden (desde el registro)',
+      'Map of a DNS record: assets of its path up to the one serving it, in order (from the record)',
   })
   servicePath?: string[];
 }

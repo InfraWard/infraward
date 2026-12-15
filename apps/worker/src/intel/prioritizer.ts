@@ -6,17 +6,21 @@ import {
   Notification,
 } from '@infraward/domain';
 import {
-  NOTIFICATION_MAX_ITEMS,
-  portExposure,
-  scoreFinding,
+  andMore,
   type CollectedPort,
   type CollectedProcess,
   type DockerPortBinding,
   type FindingsPrioritizeJobResult,
   type NoiseReason,
+  NOTIFICATION_MAX_ITEMS,
+  pluralMessage,
+  portExposure,
   type PriorityInput,
   type PriorityReason,
+  renderUiMessage,
+  scoreFinding,
   type Severity,
+  uiMessage,
 } from '@infraward/shared-types';
 import { DataSource } from 'typeorm';
 
@@ -144,7 +148,7 @@ export function prioritizeFinding(f: FindingRow, a: AssetContext): Prioritized {
       );
     if (users[0])
       service = {
-        process: users[0].p.name || users[0].p.unit || 'proceso',
+        process: users[0].p.name || users[0].p.unit || 'process',
         unit: users[0].p.unit,
         via: users[0].via,
       };
@@ -253,8 +257,11 @@ export class FindingPrioritizer {
       for (const [assetId, list] of kev)
         alerts += await this.alert(assets.get(assetId)!, list);
     }
+    const alertsNote = alerts
+      ? `, ${alerts} ${alerts === 1 ? 'CVE avisado' : 'CVE avisados'} (KEV)`
+      : '';
     this.logger.log(
-      `Prioridad de ${findings} findings: ${updated} cambiados${alerts ? `, ${alerts} ${alerts === 1 ? 'CVE avisado' : 'CVE avisados'} (KEV)` : ''}`,
+      `Priority of ${findings} findings: ${updated} changed${alertsNote}`,
     );
     return { findings, updated, alerts };
   }
@@ -364,12 +371,18 @@ export class FindingPrioritizer {
       const names = cves
         .slice(0, 5)
         .map((r) => `${r.vulnerabilityId} (${r.packageName})`);
-      const more = cves.length > 5 ? ` y ${cves.length - 5} más` : '';
+      const text = uiMessage('messages.kev', {
+        asset: asset.name,
+        summary: pluralMessage('messages.kev_summary', cves.length),
+        names: names.join(', '),
+        more: andMore(cves.length, 5),
+      });
       await m.insert(Notification, {
         kind: 'vulnerability_kev',
         assetId: asset.id,
         assetName: asset.name,
-        message: `${asset.name}: ${cves.length === 1 ? '1 CVE crítico explotado activamente (KEV) y expuesto' : `${cves.length} CVE críticos explotados activamente (KEV) y expuestos`} — ${names.join(', ')}${more}`,
+        message: renderUiMessage(text),
+        text,
         items: cves.slice(0, NOTIFICATION_MAX_ITEMS).map((r) => ({
           id: r.vulnerabilityId,
           name: `${r.vulnerabilityId} (${r.packageName})`,
@@ -378,7 +391,7 @@ export class FindingPrioritizer {
         total: cves.length,
       });
       this.logger.warn(
-        `Aviso de KEV en ${asset.name}: ${cves.map((r) => r.vulnerabilityId).join(', ')}`,
+        `KEV alert on ${asset.name}: ${cves.map((r) => r.vulnerabilityId).join(', ')}`,
       );
       return cves.length;
     });

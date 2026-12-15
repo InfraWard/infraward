@@ -1,3 +1,5 @@
+import { activeLocale } from '../core/i18n/i18n';
+import { translate } from '@jsverse/transloco';
 import {
   SENSITIVE_ACTIONS,
   type AuditAction,
@@ -6,140 +8,403 @@ import {
 } from '@infraward/shared-types';
 
 export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
-  'auth.login': 'Inicio de sesión',
-  'auth.login_failed': 'Inicio de sesión fallido',
-  'auth.logout': 'Cierre de sesión',
-  'auth.password_changed': 'Cambio de contraseña',
-  'auth.mfa_challenge': 'Código de verificación al entrar',
-  'auth.mfa_enabled': 'Verificación en dos pasos activada',
-  'auth.mfa_disabled': 'Verificación en dos pasos desactivada',
-  'auth.mfa_recovery_regenerated': 'Códigos de recuperación nuevos',
-  'auth.reauth': 'Confirmación de identidad',
-  'auth.reauth_required': 'Acción sensible sin confirmar la identidad',
-  'user.created': 'Alta de usuario',
-  'user.updated': 'Cambio de nombre',
-  'user.role_changed': 'Cambio de rol',
-  'user.email_changed': 'Cambio de email',
-  'user.deactivated': 'Usuario desactivado',
-  'user.reactivated': 'Usuario reactivado',
-  'user.password_reset': 'Contraseña restablecida',
-  'user.oidc_linked': 'Enlazado al proveedor OIDC',
-  'user.mfa_reset': 'Verificación en dos pasos restablecida',
-  'api_token.created': 'Token de API creado',
-  'api_token.revoked': 'Token de API revocado',
-  'asset.created': 'Alta de asset',
-  'asset.updated': 'Cambio de asset',
-  'asset.renamed': 'Asset renombrado',
-  'asset.tags_changed': 'Tags cambiados',
-  'asset.notes_changed': 'Notas cambiadas',
-  'tag.style_changed': 'Color de tag',
-  'tag.deleted': 'Tag borrado',
-  'project.created': 'Proyecto creado',
-  'project.updated': 'Proyecto cambiado',
-  'project.deleted': 'Proyecto borrado',
-  'project.member_set': 'Asset en un proyecto',
-  'project.member_removed': 'Asset quitado de un proyecto',
-  'project.dashboard_updated': 'Panel del proyecto guardado',
-  'project.dashboard_reset': 'Panel del proyecto restablecido',
-  'asset.retired': 'Baja de asset',
-  'asset.purged': 'Purga de asset',
-  'asset.bulk_tags': 'Tags en lote',
-  'asset.bulk_project': 'Proyecto en lote',
-  'asset.bulk_collect': 'Recolección en lote',
-  'asset.bulk_scan': 'Escaneo en lote',
-  'asset.bulk_policy': 'Política en lote',
-  'asset.bulk_retire': 'Baja en lote',
-  'enrollment.started': 'Comando de alta',
-  'enrollment.ca_requested': 'Paso a CA',
-  'enrollment.admin_access_requested': 'Acceso de administración en el comando de alta',
-  'policy.global_updated': 'Política global',
-  'policy.rule_created': 'Regla creada',
-  'policy.rule_updated': 'Regla cambiada',
-  'policy.rule_deleted': 'Regla borrada',
-  'policy.asset_set': 'Regla de asset',
-  'policy.asset_cleared': 'Regla de asset quitada',
-  'inventory.reconcile_requested': 'Reconciliación manual',
-  'vulnerabilities.rescan_requested': 'Re-escaneo de afectados',
-  'vulnerabilities.intel_refresh_requested': 'Descarga de KEV y EPSS',
-  'vulnerabilities.reevaluate_requested': 'Re-evaluación de los SBOMs',
-  'connector.created': 'Conector creado',
-  'connector.token_replaced': 'Token de conector reemplazado',
-  'connector.tested': 'Prueba de conector',
-  'connector.sync_requested': 'Sincronización de conector',
-  'connector.deleted': 'Conector dado de baja',
-  'dns.check_accepted': 'Registro DNS marcado como esperado',
-  'dns.check_reopened': 'Aviso de registro DNS reabierto',
-  'settings.expiry_changed': 'Avisos de caducidad',
-  'settings.nat_created': 'Reenvío NAT añadido',
-  'settings.nat_updated': 'Reenvío NAT cambiado',
-  'settings.nat_deleted': 'Reenvío NAT borrado',
-  'service.path_pinned': 'Destino de un dominio fijado a mano',
-  'service.path_unpinned': 'Destino de un dominio sin fijar',
-  'vault.created': 'Credencial guardada en la caja fuerte',
-  'vault.updated': 'Credencial de la caja fuerte cambiada',
-  'vault.secret_replaced': 'Secreto de una credencial sustituido',
-  'vault.rotated': 'Credencial marcada como rotada',
-  'vault.deleted': 'Credencial a la papelera',
-  'vault.restored': 'Credencial recuperada de la papelera',
-  'vault.version_restored': 'Versión anterior de una credencial restaurada',
-  'vault.revealed': 'Credencial revelada',
-  'vault.purged': 'Credencial destruida tras el plazo',
-  'vault.settings_changed': 'Ajustes de la caja fuerte',
-  'terminal.session_requested': 'Terminal pedida',
-  'terminal.session_opened': 'Terminal abierta',
-  'terminal.session_closed': 'Terminal cerrada',
-  'terminal.session_rejected': 'Terminal rechazada',
-  'terminal.session_revoked': 'Terminal cortada',
-  'access.granted': 'Acceso a la terminal concedido',
-  'access.revoked': 'Acceso a la terminal retirado',
-  'finding.accepted': 'Riesgo aceptado',
-  'finding.reopened': 'Riesgo aceptado reabierto',
-  'alerts.channel_created': 'Canal de alertas creado',
-  'alerts.channel_updated': 'Canal de alertas cambiado',
-  'alerts.channel_deleted': 'Canal de alertas borrado',
-  'alerts.channel_tested': 'Prueba de canal de alertas',
+  get 'auth.login'() {
+    return translate('shared.auditLabels.inicio_de_sesion');
+  },
+  get 'auth.login_failed'() {
+    return translate('shared.auditLabels.inicio_de_sesion_fallido');
+  },
+  get 'auth.logout'() {
+    return translate('shared.auditLabels.cierre_de_sesion');
+  },
+  get 'auth.password_changed'() {
+    return translate('shared.auditLabels.cambio_de_contrasena');
+  },
+  get 'auth.mfa_challenge'() {
+    return translate('shared.auditLabels.codigo_de_verificacion_al');
+  },
+  get 'auth.mfa_enabled'() {
+    return translate('shared.auditLabels.verificacion_en_dos_pasos');
+  },
+  get 'auth.mfa_disabled'() {
+    return translate('shared.auditLabels.verificacion_en_dos_pasos_2');
+  },
+  get 'auth.mfa_recovery_regenerated'() {
+    return translate('shared.auditLabels.codigos_de_recuperacion_nuevos');
+  },
+  get 'auth.reauth'() {
+    return translate('shared.auditLabels.confirmacion_de_identidad');
+  },
+  get 'auth.reauth_required'() {
+    return translate('shared.auditLabels.accion_sensible_sin_confirmar');
+  },
+  get 'user.created'() {
+    return translate('shared.auditLabels.alta_de_usuario');
+  },
+  get 'user.updated'() {
+    return translate('shared.auditLabels.cambio_de_nombre');
+  },
+  get 'user.role_changed'() {
+    return translate('shared.auditLabels.cambio_de_rol');
+  },
+  get 'user.email_changed'() {
+    return translate('shared.auditLabels.cambio_de_email');
+  },
+  get 'user.deactivated'() {
+    return translate('shared.auditLabels.usuario_desactivado');
+  },
+  get 'user.reactivated'() {
+    return translate('shared.auditLabels.usuario_reactivado');
+  },
+  get 'user.password_reset'() {
+    return translate('shared.auditLabels.contrasena_restablecida');
+  },
+  get 'user.oidc_linked'() {
+    return translate('shared.auditLabels.enlazado_al_proveedor_oidc');
+  },
+  get 'user.mfa_reset'() {
+    return translate('shared.auditLabels.verificacion_en_dos_pasos_3');
+  },
+  get 'api_token.created'() {
+    return translate('shared.auditLabels.token_de_api_creado');
+  },
+  get 'api_token.revoked'() {
+    return translate('shared.auditLabels.token_de_api_revocado');
+  },
+  get 'asset.created'() {
+    return translate('shared.auditLabels.alta_de_asset');
+  },
+  get 'asset.updated'() {
+    return translate('shared.auditLabels.cambio_de_asset');
+  },
+  get 'asset.renamed'() {
+    return translate('shared.auditLabels.asset_renombrado');
+  },
+  get 'asset.tags_changed'() {
+    return translate('shared.auditLabels.tags_cambiados');
+  },
+  get 'asset.notes_changed'() {
+    return translate('shared.auditLabels.notas_cambiadas');
+  },
+  get 'asset.connection_changed'() {
+    return translate('shared.auditLabels.direccion_cambiada');
+  },
+  get 'asset.duplicate_merged'() {
+    return translate('shared.auditLabels.duplicado_unido');
+  },
+  get 'tag.style_changed'() {
+    return translate('shared.auditLabels.color_de_tag');
+  },
+  get 'tag.deleted'() {
+    return translate('shared.auditLabels.tag_borrado');
+  },
+  get 'project.created'() {
+    return translate('shared.auditLabels.proyecto_creado');
+  },
+  get 'project.updated'() {
+    return translate('shared.auditLabels.proyecto_cambiado');
+  },
+  get 'project.deleted'() {
+    return translate('shared.auditLabels.proyecto_borrado');
+  },
+  get 'project.member_set'() {
+    return translate('shared.auditLabels.asset_en_un_proyecto');
+  },
+  get 'project.member_removed'() {
+    return translate('shared.auditLabels.asset_quitado_de_un');
+  },
+  get 'project.dashboard_updated'() {
+    return translate('shared.auditLabels.panel_del_proyecto_guardado');
+  },
+  get 'project.dashboard_reset'() {
+    return translate('shared.auditLabels.panel_del_proyecto_restablecido');
+  },
+  get 'asset.retired'() {
+    return translate('shared.auditLabels.baja_de_asset');
+  },
+  get 'asset.purged'() {
+    return translate('shared.auditLabels.purga_de_asset');
+  },
+  get 'asset.bulk_tags'() {
+    return translate('shared.auditLabels.tags_en_lote');
+  },
+  get 'asset.bulk_project'() {
+    return translate('shared.auditLabels.proyecto_en_lote');
+  },
+  get 'asset.bulk_collect'() {
+    return translate('shared.auditLabels.recoleccion_en_lote');
+  },
+  get 'asset.bulk_scan'() {
+    return translate('shared.auditLabels.escaneo_en_lote');
+  },
+  get 'asset.bulk_policy'() {
+    return translate('shared.auditLabels.politica_en_lote');
+  },
+  get 'asset.bulk_retire'() {
+    return translate('shared.auditLabels.baja_en_lote');
+  },
+  get 'enrollment.started'() {
+    return translate('shared.auditLabels.comando_de_alta');
+  },
+  get 'enrollment.ca_requested'() {
+    return translate('shared.auditLabels.paso_a_ca');
+  },
+  get 'enrollment.admin_access_requested'() {
+    return translate('shared.auditLabels.acceso_de_administracion_en');
+  },
+  get 'policy.global_updated'() {
+    return translate('shared.auditLabels.politica_global');
+  },
+  get 'policy.rule_created'() {
+    return translate('shared.auditLabels.regla_creada');
+  },
+  get 'policy.rule_updated'() {
+    return translate('shared.auditLabels.regla_cambiada');
+  },
+  get 'policy.rule_deleted'() {
+    return translate('shared.auditLabels.regla_borrada');
+  },
+  get 'policy.asset_set'() {
+    return translate('shared.auditLabels.regla_de_asset');
+  },
+  get 'policy.asset_cleared'() {
+    return translate('shared.auditLabels.regla_de_asset_quitada');
+  },
+  get 'inventory.reconcile_requested'() {
+    return translate('shared.auditLabels.reconciliacion_manual');
+  },
+  get 'vulnerabilities.rescan_requested'() {
+    return translate('shared.auditLabels.re_escaneo_de_afectados');
+  },
+  get 'vulnerabilities.intel_refresh_requested'() {
+    return translate('shared.auditLabels.descarga_de_kev_y');
+  },
+  get 'vulnerabilities.reevaluate_requested'() {
+    return translate('shared.auditLabels.re_evaluacion_de_los');
+  },
+  get 'vulnerabilities.early_warning_dismissed'() {
+    return translate('shared.auditLabels.aviso_temprano_descartado');
+  },
+  get 'connector.created'() {
+    return translate('shared.auditLabels.conector_creado');
+  },
+  get 'connector.token_replaced'() {
+    return translate('shared.auditLabels.token_de_conector_reemplazado');
+  },
+  get 'connector.tested'() {
+    return translate('shared.auditLabels.prueba_de_conector');
+  },
+  get 'connector.sync_requested'() {
+    return translate('shared.auditLabels.sincronizacion_de_conector');
+  },
+  get 'connector.deleted'() {
+    return translate('shared.auditLabels.conector_dado_de_baja');
+  },
+  get 'dns.check_accepted'() {
+    return translate('shared.auditLabels.registro_dns_marcado_como');
+  },
+  get 'dns.check_reopened'() {
+    return translate('shared.auditLabels.aviso_de_registro_dns');
+  },
+  get 'settings.expiry_changed'() {
+    return translate('shared.auditLabels.avisos_de_caducidad');
+  },
+  get 'settings.cve_watch_changed'() {
+    return translate('shared.auditLabels.vigilancia_de_cves');
+  },
+  get 'settings.auth_alerts_changed'() {
+    return translate('shared.auditLabels.reglas_de_avisos_de');
+  },
+  get 'settings.nat_created'() {
+    return translate('shared.auditLabels.reenvio_nat_anadido');
+  },
+  get 'settings.nat_updated'() {
+    return translate('shared.auditLabels.reenvio_nat_cambiado');
+  },
+  get 'settings.nat_deleted'() {
+    return translate('shared.auditLabels.reenvio_nat_borrado');
+  },
+  get 'service.path_pinned'() {
+    return translate('shared.auditLabels.destino_de_un_dominio');
+  },
+  get 'service.path_unpinned'() {
+    return translate('shared.auditLabels.destino_de_un_dominio_2');
+  },
+  get 'vault.created'() {
+    return translate('shared.auditLabels.credencial_guardada_en_la');
+  },
+  get 'vault.updated'() {
+    return translate('shared.auditLabels.credencial_de_la_caja');
+  },
+  get 'vault.secret_replaced'() {
+    return translate('shared.auditLabels.secreto_de_una_credencial');
+  },
+  get 'vault.rotated'() {
+    return translate('shared.auditLabels.credencial_marcada_como_rotada');
+  },
+  get 'vault.deleted'() {
+    return translate('shared.auditLabels.credencial_a_la_papelera');
+  },
+  get 'vault.restored'() {
+    return translate('shared.auditLabels.credencial_recuperada_de_la');
+  },
+  get 'vault.version_restored'() {
+    return translate('shared.auditLabels.version_anterior_de_una');
+  },
+  get 'vault.revealed'() {
+    return translate('shared.auditLabels.credencial_revelada');
+  },
+  get 'vault.purged'() {
+    return translate('shared.auditLabels.credencial_destruida_tras_el');
+  },
+  get 'vault.settings_changed'() {
+    return translate('shared.auditLabels.ajustes_de_la_caja');
+  },
+  get 'terminal.session_requested'() {
+    return translate('shared.auditLabels.terminal_pedida');
+  },
+  get 'terminal.session_opened'() {
+    return translate('shared.auditLabels.terminal_abierta');
+  },
+  get 'terminal.session_closed'() {
+    return translate('shared.auditLabels.terminal_cerrada');
+  },
+  get 'terminal.session_rejected'() {
+    return translate('shared.auditLabels.terminal_rechazada');
+  },
+  get 'terminal.session_revoked'() {
+    return translate('shared.auditLabels.terminal_cortada');
+  },
+  get 'access.granted'() {
+    return translate('shared.auditLabels.acceso_a_la_terminal');
+  },
+  get 'access.revoked'() {
+    return translate('shared.auditLabels.acceso_a_la_terminal_2');
+  },
+  get 'finding.accepted'() {
+    return translate('shared.auditLabels.riesgo_aceptado');
+  },
+  get 'finding.reopened'() {
+    return translate('shared.auditLabels.riesgo_aceptado_reabierto');
+  },
+  get 'alerts.channel_created'() {
+    return translate('shared.auditLabels.canal_de_alertas_creado');
+  },
+  get 'alerts.channel_updated'() {
+    return translate('shared.auditLabels.canal_de_alertas_cambiado');
+  },
+  get 'alerts.channel_deleted'() {
+    return translate('shared.auditLabels.canal_de_alertas_borrado');
+  },
+  get 'alerts.channel_tested'() {
+    return translate('shared.auditLabels.prueba_de_canal_de');
+  },
 };
 
 export const AUDIT_CATEGORY_LABELS: Record<AuditCategory, string> = {
-  auth: 'Sesiones',
-  user: 'Usuarios',
-  api_token: 'Tokens de API',
-  asset: 'Assets',
-  tag: 'Tags',
-  project: 'Proyectos',
-  enrollment: 'Altas',
-  policy: 'Política',
-  inventory: 'Inventario',
-  vulnerabilities: 'Vulnerabilidades',
-  connector: 'Conectores',
+  get auth() {
+    return translate('shared.auditLabels.sesiones');
+  },
+  get user() {
+    return translate('shared.auditLabels.usuarios');
+  },
+  get api_token() {
+    return translate('shared.auditLabels.tokens_de_api');
+  },
+  get asset() {
+    return translate('shared.auditLabels.assets');
+  },
+  get tag() {
+    return translate('shared.auditLabels.tags');
+  },
+  get project() {
+    return translate('shared.auditLabels.proyectos');
+  },
+  get enrollment() {
+    return translate('shared.auditLabels.altas');
+  },
+  get policy() {
+    return translate('shared.auditLabels.politica');
+  },
+  get inventory() {
+    return translate('shared.auditLabels.inventario');
+  },
+  get vulnerabilities() {
+    return translate('shared.auditLabels.vulnerabilidades');
+  },
+  get connector() {
+    return translate('shared.auditLabels.conectores');
+  },
   dns: 'DNS',
-  settings: 'Ajustes',
-  service: 'Caminos de los dominios',
-  vault: 'Caja fuerte',
-  terminal: 'Terminal',
-  access: 'Acceso a la terminal',
-  finding: 'Riesgos aceptados',
-  alerts: 'Alertas',
+  get settings() {
+    return translate('shared.auditLabels.ajustes');
+  },
+  get service() {
+    return translate('shared.auditLabels.caminos_de_los_dominios');
+  },
+  get vault() {
+    return translate('shared.auditLabels.caja_fuerte');
+  },
+  get terminal() {
+    return translate('shared.auditLabels.terminal');
+  },
+  get access() {
+    return translate('shared.auditLabels.acceso_a_la_terminal_3');
+  },
+  get finding() {
+    return translate('shared.auditLabels.riesgos_aceptados');
+  },
+  get alerts() {
+    return translate('shared.auditLabels.alertas');
+  },
 };
 
 const TERMINAL_CLOSE_LABELS: Record<string, string> = {
-  exit: 'salió la shell',
-  client: 'la cerró el cliente',
-  idle: 'por inactividad',
-  max_duration: 'duración máxima',
-  gateway_shutdown: 'parada del gateway',
-  limit: 'sin cupo',
-  connect_failed: 'no se pudo conectar',
-  expired: 'ticket caducado',
-  denied: 'denegada',
-  revoked: 'cortada por InfraWard',
-  gateway_lost: 'el gateway dejó de responder',
+  get exit() {
+    return translate('shared.auditLabels.salio_la_shell');
+  },
+  get client() {
+    return translate('shared.auditLabels.la_cerro_el_cliente');
+  },
+  get idle() {
+    return translate('shared.auditLabels.por_inactividad');
+  },
+  get max_duration() {
+    return translate('shared.auditLabels.duracion_maxima');
+  },
+  get gateway_shutdown() {
+    return translate('shared.auditLabels.parada_del_gateway');
+  },
+  get limit() {
+    return translate('shared.auditLabels.sin_cupo');
+  },
+  get connect_failed() {
+    return translate('shared.auditLabels.no_se_pudo_conectar');
+  },
+  get expired() {
+    return translate('shared.auditLabels.ticket_caducado');
+  },
+  get denied() {
+    return translate('shared.auditLabels.denegada');
+  },
+  get revoked() {
+    return translate('shared.auditLabels.cortada_por_infraward');
+  },
+  get gateway_lost() {
+    return translate('shared.auditLabels.el_gateway_dejo_de');
+  },
 };
 
 const ACCESS_SCOPE_LABELS: Record<string, string> = {
-  asset: 'en el asset y lo que contiene',
-  tag: 'por etiqueta',
-  project: 'por proyecto',
+  get asset() {
+    return translate('shared.auditLabels.en_el_asset_y');
+  },
+  get tag() {
+    return translate('shared.auditLabels.por_etiqueta');
+  },
+  get project() {
+    return translate('shared.auditLabels.por_proyecto');
+  },
 };
 
 /** Detalle de una regla de acceso: a quién y dónde. */
@@ -149,7 +414,7 @@ function accessDetail(event: AuditEvent): string[] {
   if (typeof d['subject'] === 'string')
     parts.push(
       d['subjectType'] === 'role'
-        ? `rol ${ROLE_LABELS[d['subject']] ?? d['subject']}`
+        ? translate('shared.auditLabels.rol', { subject: ROLE_LABELS[d['subject']] ?? d['subject'] })
         : d['subject'],
     );
   if (typeof d['scope'] === 'string') parts.push(ACCESS_SCOPE_LABELS[d['scope']] ?? d['scope']);
@@ -161,92 +426,168 @@ function accessDetail(event: AuditEvent): string[] {
 function terminalDetail(event: AuditEvent): string[] {
   const d = event.details;
   const parts: string[] = [];
-  if (typeof d['account'] === 'string') parts.push(`como ${d['account']}`);
-  if (typeof d['host'] === 'string') parts.push(`por ${d['host']}`);
+  if (typeof d['account'] === 'string') parts.push(translate('shared.auditLabels.como', { account: d['account'] }));
+  if (typeof d['host'] === 'string') parts.push(translate('shared.auditLabels.por', { host: d['host'] }));
   if (typeof d['gateway'] === 'string') parts.push(d['gateway']);
   if (typeof d['reason'] === 'string')
     parts.push(TERMINAL_CLOSE_LABELS[d['reason']] ?? d['reason']);
-  if (typeof d['exitCode'] === 'number') parts.push(`código ${d['exitCode']}`);
-  if (typeof d['seconds'] === 'number') parts.push(`${Math.round(d['seconds'] / 60)} min`);
+  if (typeof d['exitCode'] === 'number') parts.push(translate('shared.auditLabels.codigo', { exitCode: d['exitCode'] }));
+  if (typeof d['seconds'] === 'number') parts.push(translate('shared.auditLabels.min', { round: Math.round(d['seconds'] / 60) }));
   if (typeof d['message'] === 'string') parts.push(d['message']);
   return parts;
 }
 
 const VAULT_FAILURE_LABELS: Record<string, string> = {
-  not_found: 'la entrada no existe',
-  deleted: 'está en la papelera',
-  no_secret: 'sin secreto guardado',
-  provider_error: 'el almacén no respondió',
-  key_mismatch: 'clave de la caja fuerte equivocada',
-  decryption_failed: 'no se pudo descifrar',
+  get not_found() {
+    return translate('shared.auditLabels.la_entrada_no_existe');
+  },
+  get deleted() {
+    return translate('shared.auditLabels.esta_en_la_papelera');
+  },
+  get no_secret() {
+    return translate('shared.auditLabels.sin_secreto_guardado');
+  },
+  get provider_error() {
+    return translate('shared.auditLabels.el_almacen_no_respondio');
+  },
+  get key_mismatch() {
+    return translate('shared.auditLabels.clave_de_la_caja');
+  },
+  get decryption_failed() {
+    return translate('shared.auditLabels.no_se_pudo_descifrar');
+  },
 };
 
 const VAULT_SETTING_LABELS: Record<string, string> = {
-  rotationWarnDays: 'plazo de rotación (días)',
-  notifyOnReveal: 'avisar a los admins',
-  deleteRetentionDays: 'días en la papelera',
+  get rotationWarnDays() {
+    return translate('shared.auditLabels.plazo_de_rotacion_dias');
+  },
+  get notifyOnReveal() {
+    return translate('shared.auditLabels.avisar_a_los_admins');
+  },
+  get deleteRetentionDays() {
+    return translate('shared.auditLabels.dias_en_la_papelera');
+  },
 };
 
 /** Detalle de un evento de la caja fuerte (nunca lleva el valor: solo qué, de qué y por qué). */
 function vaultDetail(event: AuditEvent): string[] {
   const d = event.details;
   const parts: string[] = [];
-  if (typeof d['assetName'] === 'string') parts.push(`de ${d['assetName']}`);
-  if (d['purpose'] === 'show') parts.push('mostrada');
-  if (d['purpose'] === 'copy') parts.push('copiada');
+  if (typeof d['assetName'] === 'string') parts.push(translate('shared.auditLabels.de', { assetName: d['assetName'] }));
+  if (d['purpose'] === 'show') parts.push(translate('shared.auditLabels.mostrada'));
+  if (d['purpose'] === 'copy') parts.push(translate('shared.auditLabels.copiada'));
   if (typeof d['version'] === 'number' && typeof d['from'] === 'number')
-    parts.push(`versión ${d['from']} → ${d['version']}`);
-  else if (typeof d['version'] === 'number') parts.push(`versión ${d['version']}`);
-  if (d['rotated'] === true) parts.push('rotada');
-  if (d['hasValue'] === false) parts.push('sin secreto todavía');
+    parts.push(translate('shared.auditLabels.version', { from: d['from'], version: d['version'] }));
+  else if (typeof d['version'] === 'number') parts.push(translate('shared.auditLabels.version_2', { version: d['version'] }));
+  if (d['rotated'] === true) parts.push(translate('shared.auditLabels.rotada'));
+  if (d['hasValue'] === false) parts.push(translate('shared.auditLabels.sin_secreto_todavia'));
   if (Array.isArray(d['fields'])) parts.push(`campos: ${d['fields'].join(', ')}`);
   if (typeof d['retentionDays'] === 'number')
-    parts.push(`plazo de ${d['retentionDays']} días`);
+    parts.push(translate('shared.auditLabels.plazo_de_dias', { retentionDays: d['retentionDays'] }));
   for (const [key, label] of Object.entries(VAULT_SETTING_LABELS))
     if (typeof d[key] === 'string') parts.push(`${label}: ${d[key]}`);
   if (typeof d['reason'] === 'string')
     parts.push(
       event.outcome === 'failure'
         ? (VAULT_FAILURE_LABELS[d['reason']] ?? d['reason'])
-        : `motivo: «${d['reason']}»`,
+        : translate('shared.auditLabels.motivo', { reason: d['reason'] }),
     );
-  if (typeof d['viaApi'] === 'string') parts.push(`con el token ${d['viaApi'].replace(/^api:/, '')}…`);
+  if (typeof d['viaApi'] === 'string') parts.push(translate('shared.auditLabels.con_el_token', { replace: d['viaApi'].replace(/^api:/, '') }));
   return parts;
 }
 
 const LOGIN_FAILURE_LABELS: Record<string, string> = {
-  unknown_user: 'usuario inexistente',
-  bad_password: 'contraseña incorrecta',
-  disabled: 'usuario desactivado',
-  temp_expired: 'contraseña temporal caducada',
-  bad_current: 'contraseña actual incorrecta',
-  local_login_disabled: 'login local desactivado',
-  state_invalid: 'state inválido o reutilizado',
-  provider_error: 'error del proveedor',
-  provider_unavailable: 'proveedor inaccesible',
-  nonce_invalid: 'nonce inválido',
-  issuer_invalid: 'issuer incorrecto',
-  audience_invalid: 'audiencia incorrecta',
-  token_expired: 'ID token caducado',
-  signature_invalid: 'firma del ID token inválida',
-  token_invalid: 'ID token inválido',
-  email_missing: 'el proveedor no da el email',
-  email_unverified: 'email sin verificar (ni se enlaza ni se da de alta)',
-  already_linked: 'la cuenta ya está enlazada a otra identidad',
-  emergency_account: 'es la cuenta de emergencia (no se enlaza)',
-  no_role_mapping: 'ningún grupo con rol',
-  bad_code: 'código incorrecto',
-  recent_auth_required: 'sin confirmación reciente',
-  mfa_required_for_action: 'sin verificación en dos pasos',
-  subject_mismatch: 'otra identidad del proveedor',
-  auth_time_missing: 'el proveedor no dice cuándo se autenticó',
-  auth_time_stale: 'el proveedor no volvió a pedir las credenciales',
-  session_closed: 'la sesión ya estaba cerrada',
+  get unknown_user() {
+    return translate('shared.auditLabels.usuario_inexistente');
+  },
+  get bad_password() {
+    return translate('shared.auditLabels.contrasena_incorrecta');
+  },
+  get disabled() {
+    return translate('shared.auditLabels.usuario_desactivado_2');
+  },
+  get temp_expired() {
+    return translate('shared.auditLabels.contrasena_temporal_caducada');
+  },
+  get bad_current() {
+    return translate('shared.auditLabels.contrasena_actual_incorrecta');
+  },
+  get local_login_disabled() {
+    return translate('shared.auditLabels.login_local_desactivado');
+  },
+  get state_invalid() {
+    return translate('shared.auditLabels.state_invalido_o_reutilizado');
+  },
+  get provider_error() {
+    return translate('shared.auditLabels.error_del_proveedor');
+  },
+  get provider_unavailable() {
+    return translate('shared.auditLabels.proveedor_inaccesible');
+  },
+  get nonce_invalid() {
+    return translate('shared.auditLabels.nonce_invalido');
+  },
+  get issuer_invalid() {
+    return translate('shared.auditLabels.issuer_incorrecto');
+  },
+  get audience_invalid() {
+    return translate('shared.auditLabels.audiencia_incorrecta');
+  },
+  get token_expired() {
+    return translate('shared.auditLabels.id_token_caducado');
+  },
+  get signature_invalid() {
+    return translate('shared.auditLabels.firma_del_id_token');
+  },
+  get token_invalid() {
+    return translate('shared.auditLabels.id_token_invalido');
+  },
+  get email_missing() {
+    return translate('shared.auditLabels.el_proveedor_no_da');
+  },
+  get email_unverified() {
+    return translate('shared.auditLabels.email_sin_verificar_ni');
+  },
+  get already_linked() {
+    return translate('shared.auditLabels.la_cuenta_ya_esta');
+  },
+  get emergency_account() {
+    return translate('shared.auditLabels.es_la_cuenta_de');
+  },
+  get no_role_mapping() {
+    return translate('shared.auditLabels.ningun_grupo_con_rol');
+  },
+  get bad_code() {
+    return translate('shared.auditLabels.codigo_incorrecto');
+  },
+  get recent_auth_required() {
+    return translate('shared.auditLabels.sin_confirmacion_reciente');
+  },
+  get mfa_required_for_action() {
+    return translate('shared.auditLabels.sin_verificacion_en_dos');
+  },
+  get subject_mismatch() {
+    return translate('shared.auditLabels.otra_identidad_del_proveedor');
+  },
+  get auth_time_missing() {
+    return translate('shared.auditLabels.el_proveedor_no_dice');
+  },
+  get auth_time_stale() {
+    return translate('shared.auditLabels.el_proveedor_no_volvio');
+  },
+  get session_closed() {
+    return translate('shared.auditLabels.la_sesion_ya_estaba');
+  },
 };
 
 const MFA_METHOD_LABELS: Record<string, string> = {
-  totp: 'con la app',
-  recovery: 'con un código de recuperación',
+  get totp() {
+    return translate('shared.auditLabels.con_la_app');
+  },
+  get recovery() {
+    return translate('shared.auditLabels.con_un_codigo_de');
+  },
 };
 
 const ROLE_LABELS: Record<string, string> = { admin: 'admin', viewer: 'viewer' };
@@ -256,27 +597,46 @@ function list(value: unknown): string {
 }
 
 const POLICY_FIELD_LABELS: Record<string, string> = {
-  reconcileIntervalMinutes: 'reconciliación (min)',
-  scanEnabled: 'escaneo',
-  scanPeriodic: 'escaneo automático',
+  get reconcileIntervalMinutes() {
+    return translate('shared.auditLabels.reconciliacion_min');
+  },
+  get scanEnabled() {
+    return translate('shared.auditLabels.escaneo');
+  },
+  get scanPeriodic() {
+    return translate('shared.auditLabels.escaneo_automatico');
+  },
+  get authAlerts() {
+    return translate('shared.auditLabels.avisos_de_accesos');
+  },
 };
 
 function policyValue(v: unknown): string {
-  if (v === null || v === undefined) return 'hereda';
-  if (v === true) return 'sí';
+  if (v === null || v === undefined) return translate('shared.auditLabels.hereda');
+  if (v === true) return translate('shared.auditLabels.si');
   if (v === false) return 'no';
   return String(v);
 }
 
 const API_TOKEN_SCOPE_LABELS: Record<string, string> = {
-  read: 'solo lectura',
-  role: 'con los permisos del rol',
+  get read() {
+    return translate('shared.auditLabels.solo_lectura');
+  },
+  get role() {
+    return translate('shared.auditLabels.con_los_permisos_del');
+  },
 };
 
 const BULK_PROJECT_MODE_LABELS: Record<string, string> = {
-  include: 'incluidos con su contenido',
-  exclude: 'excepción (excluidos)',
-  inherit: 'vuelven a heredar',
+  get include() {
+    return translate('shared.auditLabels.incluidos_con_su_contenido');
+  },
+  get exclude() {
+    return translate('shared.auditLabels.excepcion_excluidos');
+  },
+  get inherit() {
+    return translate('shared.auditLabels.vuelven_a_heredar');
+  },
 };
 
 /** Detalle de una operación en lote: cuántos y cuáles, omitidos y tareas. */
@@ -284,25 +644,26 @@ function bulkDetail(d: AuditEvent['details']): string[] {
   const parts: string[] = [];
   const names = Array.isArray(d['assets']) ? d['assets'] : [];
   const more = typeof d['moreAssets'] === 'number' ? d['moreAssets'] : 0;
-  if (typeof d['count'] === 'number')
-    parts.push(
-      `${d['count']} asset(s)${names.length ? `: ${names.join(', ')}${more ? ` y ${more} más` : ''}` : ''}`,
-    );
-  if (list(d['added'])) parts.push(`añadidos: ${list(d['added'])}`);
+  if (typeof d['count'] === 'number') {
+    const andMore = more ? translate('shared.auditLabels.y_mas', { more }) : '';
+    const which = names.length ? `: ${names.join(', ')}${andMore}` : '';
+    parts.push(translate('shared.auditLabels.asset_s', { count: d['count'], which }));
+  }
+  if (list(d['added'])) parts.push(translate('shared.auditLabels.anadidos', { list: list(d['added']) }));
   if (list(d['removed'])) parts.push(`quitados: ${list(d['removed'])}`);
-  if (typeof d['project'] === 'string') parts.push(`proyecto «${d['project']}»`);
+  if (typeof d['project'] === 'string') parts.push(translate('shared.auditLabels.proyecto', { project: d['project'] }));
   if (typeof d['mode'] === 'string')
     parts.push(BULK_PROJECT_MODE_LABELS[d['mode']] ?? d['mode']);
-  if (d['cleared'] === true) parts.push('regla propia quitada');
+  if (d['cleared'] === true) parts.push(translate('shared.auditLabels.regla_propia_quitada'));
   for (const field of Object.keys(POLICY_FIELD_LABELS))
     if (field in d) parts.push(`${POLICY_FIELD_LABELS[field]}: ${policyValue(d[field])}`);
   if (typeof d['affected'] === 'number')
-    parts.push(`${d['affected']} con su contenido`);
-  if (typeof d['jobs'] === 'number') parts.push(`${d['jobs']} tarea(s)`);
+    parts.push(translate('shared.auditLabels.con_su_contenido', { affected: d['affected'] }));
+  if (typeof d['jobs'] === 'number') parts.push(translate('shared.auditLabels.tarea_s', { jobs: d['jobs'] }));
   if (typeof d['alreadyRunning'] === 'number')
-    parts.push(`${d['alreadyRunning']} ya en curso`);
+    parts.push(translate('shared.auditLabels.ya_en_curso', { alreadyRunning: d['alreadyRunning'] }));
   if (typeof d['skipped'] === 'number' && d['skipped'] > 0)
-    parts.push(`${d['skipped']} omitido(s)`);
+    parts.push(translate('shared.auditLabels.omitido_s', { skipped: d['skipped'] }));
   return parts;
 }
 
@@ -310,21 +671,26 @@ function bulkDetail(d: AuditEvent['details']): string[] {
 function findingDetail(event: AuditEvent): string[] {
   const d = event.details;
   const parts: string[] = [];
-  if (typeof d['count'] === 'number') parts.push(`${d['count']} finding(s)`);
+  if (typeof d['count'] === 'number') parts.push(translate('shared.auditLabels.finding_s', { count: d['count'] }));
   const cves = Array.isArray(d['vulnerabilities']) ? d['vulnerabilities'] : [];
   const more = typeof d['moreVulnerabilities'] === 'number' ? d['moreVulnerabilities'] : 0;
-  if (cves.length) parts.push(`${cves.join(', ')}${more ? ` y ${more} más` : ''}`);
-  if (typeof d['reason'] === 'string') parts.push(`motivo: «${d['reason']}»`);
+  if (cves.length) {
+    const andMore = more ? translate('shared.auditLabels.y_mas', { more }) : '';
+    parts.push(`${cves.join(', ')}${andMore}`);
+  }
+  if (typeof d['reason'] === 'string') parts.push(translate('shared.auditLabels.motivo', { reason: d['reason'] }));
   if (typeof d['expiresAt'] === 'string')
-    parts.push(`hasta el ${new Date(d['expiresAt']).toLocaleDateString('es')}`);
-  else if (event.action === 'finding.accepted') parts.push('sin caducidad');
-  if (typeof d['viaApi'] === 'string') parts.push(`con el token ${d['viaApi'].replace(/^api:/, '')}…`);
+    parts.push(translate('shared.auditLabels.hasta_el', { Date: new Date(d['expiresAt']).toLocaleDateString(activeLocale()) }));
+  else if (event.action === 'finding.accepted') parts.push(translate('shared.auditLabels.sin_caducidad'));
+  if (typeof d['viaApi'] === 'string') parts.push(translate('shared.auditLabels.con_el_token', { replace: d['viaApi'].replace(/^api:/, '') }));
   return parts;
 }
 
 const ALERT_CHANNEL_TYPE_LABELS: Record<string, string> = {
   webhook: 'webhook',
-  email: 'correo',
+  get email() {
+    return translate('shared.auditLabels.correo');
+  },
 };
 
 /** Detalle de un canal de alertas: tipo, destino (sin secretos) y qué cambió. */
@@ -334,18 +700,49 @@ function alertsDetail(event: AuditEvent): string[] {
   if (typeof d['type'] === 'string')
     parts.push(ALERT_CHANNEL_TYPE_LABELS[d['type']] ?? d['type']);
   if (typeof d['host'] === 'string') parts.push(d['host']);
-  if (typeof d['recipients'] === 'number') parts.push(`${d['recipients']} destinatario(s)`);
-  if (d['enabled'] === false) parts.push('desactivado');
-  if (d['secretChanged'] === true) parts.push('secreto de firma cambiado');
+  if (typeof d['recipients'] === 'number') parts.push(translate('shared.auditLabels.destinatario_s', { recipients: d['recipients'] }));
+  if (d['enabled'] === false) parts.push(translate('shared.auditLabels.desactivado'));
+  if (d['secretChanged'] === true) parts.push(translate('shared.auditLabels.secreto_de_firma_cambiado'));
   if (Array.isArray(d['fields'])) parts.push(`campos: ${d['fields'].join(', ')}`);
   if (typeof d['error'] === 'string') parts.push(d['error']);
   return parts;
 }
 
+const CONNECTION_FAILURE_LABELS: Record<string, string> = {
+  get host_key_mismatch() {
+    return translate('shared.auditLabels.la_host_key_no');
+  },
+  get unreachable() {
+    return translate('shared.auditLabels.no_responde');
+  },
+};
+
+/** Detalle de un cambio de dirección o de una unión de duplicados (issue #9). */
+function connectionDetail(event: AuditEvent): string[] {
+  const d = event.details;
+  const parts: string[] = [];
+  if (typeof d['from'] === 'string' && typeof d['to'] === 'string')
+    parts.push(`${d['from']} → ${d['to']}`);
+  else if (typeof d['to'] === 'string') parts.push(`→ ${d['to']}`);
+  if (typeof d['fingerprintFrom'] === 'string' || typeof d['fingerprintTo'] === 'string')
+    parts.push(translate('shared.auditLabels.huella', { String: String(d['fingerprintFrom'] ?? '—'), String1: String(d['fingerprintTo'] ?? '—') }));
+  if (typeof d['duplicateName'] === 'string') parts.push(translate('shared.auditLabels.duplicado_retirado', { duplicateName: d['duplicateName'] }));
+  if (d['previousAccessRemoved'] === true) parts.push(translate('shared.auditLabels.clave_anterior_borrada'));
+  if (typeof d['failure'] === 'string')
+    parts.push(`rechazado: ${CONNECTION_FAILURE_LABELS[d['failure']] ?? d['failure']}`);
+  return parts;
+}
+
+const CONNECTION_ACTIONS = new Set([
+  'asset.connection_changed',
+  'asset.duplicate_merged',
+]);
+
 /** Detalle legible de un evento (en español, sin claves internas). */
 export function auditDetail(event: AuditEvent): string {
   const d = event.details;
   const parts: string[] = [];
+  if (CONNECTION_ACTIONS.has(event.action)) return connectionDetail(event).join(' · ');
   if (event.action.startsWith('vault.')) return vaultDetail(event).join(' · ');
   if (event.action.startsWith('terminal.')) return terminalDetail(event).join(' · ');
   if (event.action.startsWith('access.')) return accessDetail(event).join(' · ');
@@ -357,11 +754,11 @@ export function auditDetail(event: AuditEvent): string {
     if (typeof d['scope'] === 'string')
       parts.push(API_TOKEN_SCOPE_LABELS[d['scope']] ?? d['scope']);
     if (typeof d['expiresAt'] === 'string')
-      parts.push(`caduca el ${new Date(d['expiresAt']).toLocaleDateString('es')}`);
+      parts.push(translate('shared.auditLabels.caduca_el', { Date: new Date(d['expiresAt']).toLocaleDateString(activeLocale()) }));
     if (typeof d['owner'] === 'string' && d['byOwner'] === false)
-      parts.push(`de ${d['owner']}`);
+      parts.push(translate('shared.auditLabels.de_2', { owner: d['owner'] }));
   }
-  if (typeof d['viaApi'] === 'string') parts.push(`con el token ${d['viaApi'].replace(/^api:/, '')}…`);
+  if (typeof d['viaApi'] === 'string') parts.push(translate('shared.auditLabels.con_el_token', { replace: d['viaApi'].replace(/^api:/, '') }));
   if (parts.length && (event.action.startsWith('asset.bulk_') || event.action.startsWith('api_token.')))
     return parts.join(' · ');
   if (d['method'] === 'oidc') parts.push('OIDC');
@@ -373,8 +770,8 @@ export function auditDetail(event: AuditEvent): string {
     if (typeof value === 'string' && value in MFA_METHOD_LABELS) parts.push(MFA_METHOD_LABELS[value]);
   }
   if (typeof d['recoveryCodesLeft'] === 'number')
-    parts.push(`quedan ${d['recoveryCodesLeft']} códigos de recuperación`);
-  if (d['replaced'] === true) parts.push('cambio de dispositivo');
+    parts.push(translate('shared.auditLabels.quedan_codigos_de_recuperacion', { recoveryCodesLeft: d['recoveryCodesLeft'] }));
+  if (d['replaced'] === true) parts.push(translate('shared.auditLabels.cambio_de_dispositivo'));
   if (d['sessionClosed'] === true) parts.push('demasiados intentos: vuelve a entrar');
   if (typeof d['reason'] === 'string')
     parts.push(LOGIN_FAILURE_LABELS[d['reason']] ?? d['reason']);
@@ -382,49 +779,53 @@ export function auditDetail(event: AuditEvent): string {
     parts.push(`${ROLE_LABELS[String(d['from'])] ?? d['from']} → ${ROLE_LABELS[String(d['to'])] ?? d['to']}`);
   if (d['nameFrom'] !== undefined && d['nameTo'] !== undefined)
     parts.push(`«${d['nameFrom']}» → «${d['nameTo']}»`);
-  if (d['restored'] === true) parts.push('vuelve al nombre descubierto');
-  if (list(d['added'])) parts.push(`añadidos: ${list(d['added'])}`);
+  if (d['restored'] === true) parts.push(translate('shared.auditLabels.vuelve_al_nombre_descubierto'));
+  if (list(d['added'])) parts.push(translate('shared.auditLabels.anadidos', { list: list(d['added']) }));
   if (list(d['removed'])) parts.push(`quitados: ${list(d['removed'])}`);
   if (typeof d['lengthTo'] === 'number')
     parts.push(
-      d['lengthTo'] === 0 ? 'notas borradas' : `${d['lengthTo']} caracteres`,
+      d['lengthTo'] === 0 ? translate('shared.auditLabels.notas_borradas') : translate('shared.auditLabels.caracteres', { lengthTo: d['lengthTo'] }),
     );
   if (event.action === 'tag.deleted' && typeof d['assets'] === 'number')
-    parts.push(`quitado de ${d['assets']} ${d['assets'] === 1 ? 'asset' : 'assets'}`);
-  if ('colorTo' in d) parts.push(`color ${d['colorFrom'] ?? 'ninguno'} → ${d['colorTo'] ?? 'ninguno'}`);
-  if (typeof d['project'] === 'string') parts.push(`proyecto «${d['project']}»`);
+    parts.push(translate('shared.auditLabels.quitado_de', { assets: d['assets'], assets1: d['assets'] === 1 ? translate('shared.auditLabels.asset') : translate('shared.auditLabels.assets_2') }));
+  if ('colorTo' in d) parts.push(translate('shared.auditLabels.color', { ninguno: d['colorFrom'] ?? translate('shared.auditLabels.ninguno'), ninguno1: d['colorTo'] ?? translate('shared.auditLabels.ninguno') }));
+  if (typeof d['project'] === 'string') parts.push(translate('shared.auditLabels.proyecto', { project: d['project'] }));
   if (typeof d['mode'] === 'string')
-    parts.push(d['mode'] === 'exclude' ? 'excepción (excluido)' : 'incluido con su contenido');
-  if (typeof d['members'] === 'number') parts.push(`${d['members']} fila(s) de pertenencia`);
+    parts.push(d['mode'] === 'exclude' ? translate('shared.auditLabels.excepcion_excluido') : translate('shared.auditLabels.incluido_con_su_contenido'));
+  if (typeof d['members'] === 'number') parts.push(translate('shared.auditLabels.fila_s_de_pertenencia', { members: d['members'] }));
   if (typeof d['role'] === 'string' && (event.action === 'user.created' || d['method'] === 'oidc'))
-    parts.push(`rol ${d['role']}`);
-  if (d['roleKept'] === 'last_admin') parts.push('se conserva: es el último admin activo');
+    parts.push(translate('shared.auditLabels.rol_2', { role: d['role'] }));
+  if (d['roleKept'] === 'last_admin') parts.push(translate('shared.auditLabels.se_conserva_es_el'));
   if (list(d['groups'])) parts.push(`grupos: ${list(d['groups'])}`);
   if (typeof d['providerError'] === 'string') parts.push(`«${d['providerError']}»`);
-  if (d['providerLogout'] === true) parts.push('también en el proveedor');
+  if (d['providerLogout'] === true) parts.push(translate('shared.auditLabels.tambien_en_el_proveedor'));
   if (typeof d['sessionsRevoked'] === 'number' && d['sessionsRevoked'] > 0)
-    parts.push(`${d['sessionsRevoked']} sesión(es) cerrada(s)`);
+    parts.push(translate('shared.auditLabels.sesion_es_cerrada_s', { sessionsRevoked: d['sessionsRevoked'] }));
   if (typeof d['apiAccessRevoked'] === 'number' && d['apiAccessRevoked'] > 0)
-    parts.push(`${d['apiAccessRevoked']} token(s) de API revocado(s)`);
+    parts.push(translate('shared.auditLabels.token_s_de_api', { apiAccessRevoked: d['apiAccessRevoked'] }));
   if (d['forced'] === true || d['forcedChange'] === true)
-    parts.push('contraseña temporal');
+    parts.push(translate('shared.auditLabels.contrasena_temporal'));
   if (typeof d['affected'] === 'number')
-    parts.push(`${d['affected']} asset(s) con su contenido`);
+    parts.push(translate('shared.auditLabels.asset_s_con_su', { affected: d['affected'] }));
   if (Array.isArray(d['fields'])) parts.push(`campos: ${d['fields'].join(', ')}`);
   if (typeof d['statusFrom'] === 'string')
-    parts.push(`estado ${d['statusFrom']} → ${d['statusTo']}`);
+    parts.push(translate('shared.auditLabels.estado', { statusFrom: d['statusFrom'], statusTo: d['statusTo'] }));
   if (typeof d['via'] === 'string')
-    parts.push(d['via'] === 'enrollment' ? 'con script de alta' : 'a mano');
+    parts.push(d['via'] === 'enrollment' ? translate('shared.auditLabels.con_script_de_alta') : translate('shared.auditLabels.a_mano'));
   if (typeof d['authMode'] === 'string')
-    parts.push(d['authMode'] === 'ca_certificate' ? 'CA SSH' : 'clave estática');
+    parts.push(d['authMode'] === 'ca_certificate' ? translate('shared.auditLabels.ca_ssh') : translate('shared.auditLabels.clave_estatica'));
   for (const field of Object.keys(POLICY_FIELD_LABELS)) {
-    if (`${field}From` in d || `${field}To` in d)
+    const fromKey = `${field}From`;
+    const toKey = `${field}To`;
+    if (fromKey in d || toKey in d)
       parts.push(
-        `${POLICY_FIELD_LABELS[field]}: ${policyValue(d[`${field}From`])} → ${policyValue(d[`${field}To`])}`,
+        `${POLICY_FIELD_LABELS[field]}: ${policyValue(d[fromKey])} → ${policyValue(d[toKey])}`,
       );
   }
-  if (typeof d['jobs'] === 'number')
-    parts.push(`${d['jobs']} escaneo(s)${d['skipped'] ? `, ${d['skipped']} omitido(s)` : ''}`);
-  if (d['scope'] === 'all') parts.push('todas las raíces vencidas');
+  if (typeof d['jobs'] === 'number') {
+    const skipped = d['skipped'] ? translate('shared.auditLabels.omitido_s_2', { skipped: d['skipped'] }) : '';
+    parts.push(translate('shared.auditLabels.escaneo_s', { jobs: d['jobs'], skipped }));
+  }
+  if (d['scope'] === 'all') parts.push(translate('shared.auditLabels.todas_las_raices_vencidas'));
   return parts.join(' · ');
 }

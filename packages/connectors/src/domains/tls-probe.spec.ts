@@ -72,11 +72,11 @@ describe('probeTls', () => {
     await new Promise((r) => closed.close(r));
     expect(await probeTls('x.test', { port, timeoutMs: 3000, lookup })).toEqual({
       ok: false,
-      error: 'conexión rechazada en el 443',
+      error: 'connection refused on 443',
     });
     expect(await probeTls('x.test', { port: silentPort, timeoutMs: 200, lookup })).toEqual({
       ok: false,
-      error: 'sin respuesta a tiempo',
+      error: 'no response in time',
     });
   });
 });

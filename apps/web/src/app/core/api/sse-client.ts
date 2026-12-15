@@ -1,3 +1,4 @@
+import { translate } from '@jsverse/transloco';
 import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
@@ -12,7 +13,7 @@ export interface SseMessage {
 /** Error definitivo del flujo (no se reintenta): 4xx distinto de 429. */
 export class SseHttpError extends Error {
   constructor(readonly status: number) {
-    super(`HTTP ${status}`);
+    super(translate('core.sseClient.http', { status }));
   }
 }
 

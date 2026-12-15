@@ -1,3 +1,4 @@
+import { translate } from '@jsverse/transloco';
 import type {
   AccessPolicyRule,
   AccessSubject,
@@ -8,19 +9,19 @@ import { roleLabel } from './role-labels';
 /** «ana@…» o «Rol Editor». */
 export function accessSubjectLabel(subject: AccessSubject): string {
   return subject.type === 'user'
-    ? (subject.email ?? subject.name ?? 'usuario borrado')
-    : `Rol ${roleLabel(subject.role)}`;
+    ? (subject.email ?? subject.name ?? translate('shared.accessLabels.usuario_borrado'))
+    : translate('shared.accessLabels.rol', { roleLabel: roleLabel(subject.role) });
 }
 
 /** Dónde vale la regla: «pve-pruebas y lo que contiene», «etiqueta web», «proyecto Tienda». */
 export function accessTargetLabel(rule: AccessPolicyRule): string {
   switch (rule.scope) {
     case 'asset':
-      return `${rule.assetName ?? 'asset borrado'} y lo que contiene`;
+      return translate('shared.accessLabels.y_lo_que_contiene', { borrado: rule.assetName ?? translate('shared.accessLabels.asset_borrado') });
     case 'tag':
-      return `etiqueta ${rule.tag}`;
+      return translate('shared.accessLabels.etiqueta', { tag: rule.tag });
     case 'project':
-      return `proyecto ${rule.projectName ?? 'borrado'}`;
+      return translate('shared.accessLabels.proyecto', { borrado: rule.projectName ?? translate('shared.accessLabels.borrado') });
   }
 }
 
@@ -28,12 +29,12 @@ export function accessTargetLabel(rule: AccessPolicyRule): string {
 export function accessSourceLabel(entry: AssetAccessEntry): string {
   switch (entry.source.kind) {
     case 'own':
-      return 'en este asset';
+      return translate('shared.accessLabels.en_este_asset');
     case 'inherited':
-      return `heredado de ${entry.sourceName ?? 'un antepasado'}`;
+      return translate('shared.accessLabels.heredado_de', { antepasado: entry.sourceName ?? translate('shared.accessLabels.un_antepasado') });
     case 'tag':
-      return `por la etiqueta ${entry.source.tag}`;
+      return translate('shared.accessLabels.por_la_etiqueta', { tag: entry.source.tag });
     case 'project':
-      return `por el proyecto ${entry.sourceName ?? ''}`.trim();
+      return translate('shared.accessLabels.por_el_proyecto', { sourceName: entry.sourceName ?? '' }).trim();
   }
 }

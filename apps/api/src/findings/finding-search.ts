@@ -144,13 +144,13 @@ function assetCondition(
     }
     case 'name': {
       const ps = lower.map((v) => push(likeLiteral(v)));
-      return (a) =>
-        ps
-          .map(
-            (p) =>
-              `${foldSql(`${a}.name`)} LIKE '%' || ${p} || '%' OR ${foldSql(`${a}.discovered_name`)} LIKE '%' || ${p} || '%'`,
-          )
+      return (a) => {
+        const name = foldSql(`${a}.name`);
+        const discovered = foldSql(`${a}.discovered_name`);
+        return ps
+          .map((p) => `${name} LIKE '%' || ${p} || '%' OR ${discovered} LIKE '%' || ${p} || '%'`)
           .join(' OR ');
+      };
     }
     case 'type': {
       const p = push(values);

@@ -1,3 +1,4 @@
+import { apiError } from '../common/api-error.js';
 import {
   BadRequestException,
   ConflictException,
@@ -23,7 +24,7 @@ import { Dashboard } from './dashboard.entity.js';
 type Owner = { ownerUserId: string } | { projectId: string };
 
 const STALE =
-  'El panel ha cambiado desde que lo abriste (otra pestaña u otra persona). Recarga y vuelve a aplicar tus cambios.';
+  'The dashboard has changed since you opened it (another tab or person). Reload and apply your changes again.';
 
 /**
  * Paneles guardados (QoL-8, DESIGN §15): uno por usuario y uno por proyecto, con concurrencia
@@ -178,7 +179,7 @@ export class DashboardsService {
 
   private async findProject(m: EntityManager, id: string): Promise<Project> {
     const project = await m.findOne(Project, { where: { id } });
-    if (!project) throw new NotFoundException('Proyecto no encontrado');
+    if (!project) throw new NotFoundException(apiError('project.not_found', 'Project not found'));
     return project;
   }
 }

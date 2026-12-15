@@ -1,3 +1,5 @@
+import { plural } from '../../core/i18n/i18n';
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import {
   Component,
   computed,
@@ -53,13 +55,27 @@ import {
 export const ACTIONS_POLL_MS = 3000;
 
 const LABELS: Record<AssetActionId, { label: string; icon: string }> = {
-  collect: { label: 'Recolectar de nuevo', icon: 'bi-cloud-download' },
-  scan: { label: 'Escanear vulnerabilidades', icon: 'bi-shield-check' },
-  enrollment: { label: 'Ver el comando de alta', icon: 'bi-terminal' },
-  regenerate: { label: 'Regenerar el comando', icon: 'bi-arrow-clockwise' },
-  'migrate-ca': { label: 'Pasar a certificados (CA)', icon: 'bi-patch-check' },
-  retire: { label: 'Dar de baja', icon: 'bi-archive' },
-  purge: { label: 'Purgar', icon: 'bi-trash' },
+  collect: { get label() {
+    return translate('assetDetail.actions.recolectar_de_nuevo');
+  }, icon: 'bi-cloud-download' },
+  scan: { get label() {
+    return translate('assetDetail.actions.escanear_vulnerabilidades');
+  }, icon: 'bi-shield-check' },
+  enrollment: { get label() {
+    return translate('assetDetail.actions.ver_el_comando_de');
+  }, icon: 'bi-terminal' },
+  regenerate: { get label() {
+    return translate('assetDetail.actions.regenerar_el_comando');
+  }, icon: 'bi-arrow-clockwise' },
+  'migrate-ca': { get label() {
+    return translate('assetDetail.actions.pasar_a_certificados_ca');
+  }, icon: 'bi-patch-check' },
+  retire: { get label() {
+    return translate('assetDetail.actions.dar_de_baja');
+  }, icon: 'bi-archive' },
+  purge: { get label() {
+    return translate('assetDetail.actions.purgar_2');
+  }, icon: 'bi-trash' },
 };
 
 /**
@@ -69,7 +85,7 @@ const LABELS: Record<AssetActionId, { label: string; icon: string }> = {
  */
 @Component({
   selector: 'app-asset-actions',
-  imports: [
+  imports: [TranslocoPipe, 
     FormsModule,
     RouterLink,
     ButtonModule,
@@ -194,8 +210,8 @@ export class AssetActions {
 
   /** «en curso · 40 % · Recogiendo facts» o «en cola». */
   runText(run: JobRunSummary): string {
-    if (run.state === 'queued') return 'en cola';
-    return ['en curso', `${run.progress} %`, run.message]
+    if (run.state === 'queued') return translate('assetDetail.actions.en_cola');
+    return [translate('assetDetail.actions.en_curso'), `${run.progress} %`, run.message]
       .filter(Boolean)
       .join(' · ');
   }
@@ -203,7 +219,7 @@ export class AssetActions {
   disabledReason(id: AssetActionId, reason: string | null): string | null {
     if (reason) return reason;
     if (this.busy() && id !== 'enrollment')
-      return 'Hay una tarea en curso para este asset';
+      return translate('assetDetail.actions.hay_una_tarea_en');
     return null;
   }
 
@@ -213,8 +229,8 @@ export class AssetActions {
         void this.act(id, async () => {
           await firstValueFrom(this.inventory.collect(this.asset().id));
           this.toast(
-            'Recolección encolada',
-            'Se verá su progreso aquí y en Actividad.',
+            translate('assetDetail.actions.recoleccion_encolada'),
+            translate('assetDetail.actions.se_vera_su_progreso'),
           );
           this.watch$.next();
         });
@@ -224,7 +240,7 @@ export class AssetActions {
           const { jobs } = await firstValueFrom(
             this.inventory.scan(this.asset().id),
           );
-          this.toast('Escaneo encolado', scanMessage(jobs));
+          this.toast(translate('assetDetail.actions.escaneo_encolado'), scanMessage(jobs));
           this.watch$.next();
         });
         return;
@@ -236,14 +252,14 @@ export class AssetActions {
         const update = this.asset().status === 'active';
         this.confirmation.confirm({
           header: update
-            ? 'Actualizar el servidor'
-            : 'Regenerar el comando de alta',
+            ? translate('assetDetail.actions.actualizar_el_servidor')
+            : translate('assetDetail.actions.regenerar_el_comando_de'),
           message: update
-            ? 'Se genera un comando para volver a ejecutar el script de alta en el servidor: actualiza el sudoers y la CA SSH sin cambiar la clave ni el modo de acceso. ¿Continuar?'
-            : 'El comando anterior dejará de funcionar. ¿Generar uno nuevo?',
+            ? translate('assetDetail.actions.se_genera_un_comando')
+            : translate('assetDetail.actions.el_comando_anterior_dejara'),
           icon: 'bi bi-arrow-clockwise',
-          acceptLabel: update ? 'Generar el comando' : 'Regenerar',
-          rejectLabel: 'Cancelar',
+          acceptLabel: update ? translate('assetDetail.actions.generar_el_comando') : translate('assetDetail.actions.regenerar'),
+          rejectLabel: translate('assetDetail.actions.cancelar'),
           rejectButtonProps: { severity: 'secondary', text: true },
           accept: () =>
             void this.act(id, async () => {
@@ -263,12 +279,12 @@ export class AssetActions {
       }
       case 'migrate-ca':
         this.confirmation.confirm({
-          header: 'Pasar a certificados de la CA',
+          header: translate('assetDetail.actions.pasar_a_certificados_de'),
           message:
-            'Se genera un comando que configura sshd para aceptar solo certificados de vida corta de la CA de InfraWard y quita la clave estática del servidor. Cuando InfraWard conecte con un certificado, la clave estática se borra también del proveedor de secretos. ¿Continuar?',
+            translate('assetDetail.actions.se_genera_un_comando_2'),
           icon: 'bi bi-patch-check',
-          acceptLabel: 'Generar el comando',
-          rejectLabel: 'Cancelar',
+          acceptLabel: translate('assetDetail.actions.generar_el_comando'),
+          rejectLabel: translate('assetDetail.actions.cancelar'),
           rejectButtonProps: { severity: 'secondary', text: true },
           accept: () =>
             void this.act(id, async () => {
@@ -290,12 +306,12 @@ export class AssetActions {
         return;
       case 'retire':
         this.confirmation.confirm({
-          header: `Dar de baja ${this.asset().name}`,
+          header: translate('assetDetail.actions.dar_de_baja_2', { asset: this.asset().name }),
           message:
-            'Se retira el asset y todo lo que contiene (se conserva su historial). Si tiene credenciales, se borran del proveedor de secretos.',
+            translate('assetDetail.actions.se_retira_el_asset'),
           icon: 'bi bi-archive',
-          acceptLabel: 'Dar de baja',
-          rejectLabel: 'Cancelar',
+          acceptLabel: translate('assetDetail.actions.dar_de_baja'),
+          rejectLabel: translate('assetDetail.actions.cancelar'),
           acceptButtonProps: { severity: 'danger' },
           rejectButtonProps: { severity: 'secondary', text: true },
           accept: () =>
@@ -304,8 +320,8 @@ export class AssetActions {
                 this.inventory.remove(this.asset().id, false),
               );
               this.toast(
-                'Dado de baja',
-                `${result.affectedIds.length} ${result.affectedIds.length === 1 ? 'asset retirado' : 'assets retirados'}.`,
+                translate('assetDetail.actions.dado_de_baja'),
+                `${result.affectedIds.length} ${result.affectedIds.length === 1 ? translate('assetDetail.assetActions.asset_retirado') : translate('assetDetail.assetActions.assets_retirados')}.`,
               );
               this.showRevocations(result.revocations, () =>
                 this.changed.emit(),
@@ -336,8 +352,8 @@ export class AssetActions {
         this.inventory.remove(target.id, true),
       );
       this.toast(
-        'Purgado',
-        `${result.affectedIds.length} ${result.affectedIds.length === 1 ? 'asset borrado' : 'assets borrados'}.`,
+        translate('assetDetail.actions.purgado'),
+        `${result.affectedIds.length} ${result.affectedIds.length === 1 ? translate('assetDetail.assetActions.asset_borrado') : translate('assetDetail.assetActions.assets_borrados')}.`,
       );
       this.showRevocations(result.revocations, () =>
         self ? void this.router.navigate(['/inventory']) : this.changed.emit(),
@@ -355,7 +371,7 @@ export class AssetActions {
   async copy(text: string): Promise<void> {
     try {
       await navigator.clipboard.writeText(text);
-      this.toast('Copiado', 'Comando copiado al portapapeles.');
+      this.toast(translate('assetDetail.actions.copiado'), translate('assetDetail.actions.comando_copiado_al_portapapeles'));
     } catch {
       // Sin permiso de portapapeles: el comando sigue a la vista para copiarlo a mano.
     }
@@ -382,7 +398,7 @@ export class AssetActions {
       await fn();
     } catch (err) {
       this.error.set(
-        apiErrorMessage(err, `No se pudo ${LABELS[id].label.toLowerCase()}.`),
+        apiErrorMessage(err, translate('assetDetail.actions.no_se_pudo', { toLowerCase: LABELS[id].label.toLowerCase() })),
       );
     } finally {
       this.pending.set(null);
@@ -398,10 +414,10 @@ export class AssetActions {
 export function scanMessage(jobs: readonly { name: string }[]): string {
   const images = jobs.filter((j) => j.name === 'image.scan').length;
   const parts = [
-    jobs.some((j) => j.name === 'host.scan') ? 'el SBOM del sistema' : null,
-    images ? `${images} ${images === 1 ? 'imagen' : 'imágenes'}` : null,
+    jobs.some((j) => j.name === 'host.scan') ? translate('assetDetail.actions.el_sbom_del_sistema') : null,
+    images ? plural('assetDetail.actions.images', images) : null,
   ].filter(Boolean);
   return parts.length
-    ? `Se analizará${parts.length > 1 || images > 1 ? 'n' : ''} con Trivy ${parts.join(' y ')}.`
-    : 'Nada que analizar.';
+    ? translate(parts.length > 1 || images > 1 ? 'assetDetail.actions.se_analizaran_con_trivy' : 'assetDetail.actions.se_analizara_con_trivy', { join: parts.join(translate('assetDetail.actions.y')) })
+    : translate('assetDetail.actions.nada_que_analizar');
 }

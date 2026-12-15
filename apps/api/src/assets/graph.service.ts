@@ -1,3 +1,4 @@
+import { apiError } from '../common/api-error.js';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import {
@@ -297,7 +298,7 @@ export class AssetGraphService {
       'SELECT type FROM assets WHERE id = $1',
       [id],
     );
-    if (rows.length === 0) throw new NotFoundException('Asset no encontrado');
+    if (rows.length === 0) throw new NotFoundException(apiError('asset.not_found', 'Asset not found'));
     return rows[0].type;
   }
 }

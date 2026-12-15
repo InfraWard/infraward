@@ -12,43 +12,43 @@ import {
  * Un test exige que cada una exista en los facts de ejemplo de su tipo.
  */
 export const VOLATILE_FACT_PATHS: readonly { path: string; why: string }[] = [
-  { path: 'infraward.collectedAt', why: 'fecha de cada recolección' },
-  { path: 'mounts.*.availableBytes', why: 'espacio libre: cambia con el uso' },
-  { path: 'ports.*.pid', why: 'el PID cambia al reiniciar el proceso' },
-  { path: 'processes.*.pid', why: 'el PID cambia al reiniciar el proceso (los paquetes sí cuentan)' },
-  { path: 'proxmox.uptime', why: 'tiempo en marcha' },
-  { path: 'proxy.readAt', why: 'fecha de cada lectura de nginx (las rutas sí cuentan)' },
+  { path: 'infraward.collectedAt', why: 'date of each collection' },
+  { path: 'mounts.*.availableBytes', why: 'free space: changes with use' },
+  { path: 'ports.*.pid', why: 'the PID changes when the process restarts' },
+  { path: 'processes.*.pid', why: 'the PID changes when the process restarts (packages do count)' },
+  { path: 'proxmox.uptime', why: 'uptime' },
+  { path: 'proxy.readAt', why: 'date of each nginx read (routes do count)' },
   {
     path: 'docker.proxy.readAt',
-    why: 'fecha de cada lectura del nginx del contenedor (las rutas sí cuentan)',
+    why: 'date of each read of the container nginx (routes do count)',
   },
-  { path: 'proxmox.discoveredAt', why: 'fecha de cada descubrimiento' },
+  { path: 'proxmox.discoveredAt', why: 'date of each discovery' },
   {
     path: 'proxmox.config.lock',
-    why: 'candado temporal de Proxmox (copias, migraciones)',
+    why: 'temporary Proxmox lock (backups, migrations)',
   },
-  { path: 'docker.discoveredAt', why: 'fecha de cada descubrimiento' },
+  { path: 'docker.discoveredAt', why: 'date of each discovery' },
   {
     path: 'docker.startedAt',
-    why: 'cambia en cada reinicio (el estado sí cuenta)',
+    why: 'changes on each restart (the state does count)',
   },
-  { path: 'plesk.discoveredAt', why: 'fecha de cada descubrimiento' },
-  { path: 'certificate.discoveredAt', why: 'fecha de cada descubrimiento' },
-  { path: 'zone.discoveredAt', why: 'fecha de cada sincronización del conector' },
-  { path: 'dns.discoveredAt', why: 'fecha de cada sincronización del conector' },
+  { path: 'plesk.discoveredAt', why: 'date of each discovery' },
+  { path: 'certificate.discoveredAt', why: 'date of each discovery' },
+  { path: 'zone.discoveredAt', why: 'date of each connector sync' },
+  { path: 'dns.discoveredAt', why: 'date of each connector sync' },
   {
     path: 'registration.checkedAt',
-    why: 'fecha de la última consulta RDAP (el resultado sí cuenta)',
+    why: 'date of the last RDAP query (the result does count)',
   },
   {
     path: 'tls.checkedAt',
-    why: 'fecha de la última lectura del 443 (el resultado sí cuenta)',
+    why: 'date of the last read of 443 (the result does count)',
   },
   {
     path: 'connector.verify.checkedAt',
-    why: 'fecha de la última prueba del token (el resultado sí cuenta)',
+    why: 'date of the last token test (the result does count)',
   },
-  { path: 'connector.lastSync.at', why: 'fecha de cada sincronización' },
+  { path: 'connector.lastSync.at', why: 'date of each sync' },
 ];
 
 /** Interfaces virtuales que crea Docker: `veth…` (una por contenedor), `docker0` y `br-<id>`. */
@@ -73,17 +73,17 @@ export const VOLATILE_LIST_ITEMS: readonly {
   {
     path: 'network.interfaces',
     match: (i) => DOCKER_INTERFACE.test(String(i.name)),
-    why: 'interfaces de Docker: cambian de nombre y MAC al reiniciar contenedores (las redes de Docker ya son assets)',
+    why: 'Docker interfaces: they change name and MAC when containers restart (Docker networks are already assets)',
   },
   {
     path: 'proxmox.interfaces',
     match: (i) => DOCKER_INTERFACE.test(String(i.name)),
-    why: 'interfaces de Docker dentro del CT, igual que en la recolección',
+    why: 'Docker interfaces inside the CT, same as in the collection',
   },
   {
     path: 'services',
     match: (s) => ON_DEMAND_SERVICE.test(String(s.name)),
-    why: 'servicios de systemd bajo demanda (timedated, hostnamed, localed): se encienden y apagan solos',
+    why: 'on-demand systemd services (timedated, hostnamed, localed): they start and stop on their own',
   },
 ];
 
@@ -93,7 +93,7 @@ export const VOLATILE_LIST_ITEMS: readonly {
  * simples se comparan como conjuntos.
  */
 const KEYED_LISTS: readonly { path: string; key: (item: Item) => string }[] = [
-  { path: 'packages', key: (p) => `${p.name}${p.arch ? `:${p.arch}` : ''}` },
+  { path: 'packages', key: (p) => (p.arch ? `${p.name}:${p.arch}` : String(p.name)) },
   { path: 'services', key: (s) => String(s.name) },
   { path: 'ports', key: (p) => `${p.proto} ${p.address}:${p.port}` },
   {

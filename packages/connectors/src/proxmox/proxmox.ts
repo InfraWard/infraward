@@ -82,13 +82,13 @@ export function parseClusterStatus(json: string): ProxmoxClusterStatus {
   );
   if (!local || typeof local.name !== 'string' || !NODE_NAME.test(local.name))
     throw new DiscoveryError(
-      'pvesh no indica el nodo local en /cluster/status',
+      'pvesh does not show the local node in /cluster/status',
     );
   const cluster = entries.find((e) => e.type === 'cluster');
   let clusterName: string | null = null;
   if (cluster) {
     if (typeof cluster.name !== 'string' || !CLUSTER_NAME.test(cluster.name))
-      throw new DiscoveryError('Nombre de clúster de Proxmox no válido');
+      throw new DiscoveryError('Invalid Proxmox cluster name');
     clusterName = cluster.name;
   }
   return { localNode: local.name, cluster: clusterName };
@@ -198,7 +198,7 @@ export class ProxmoxDiscoverer implements Discoverer {
     const machineId = parent.facts.machineId;
     if (typeof machineId !== 'string' || !MACHINE_ID.test(machineId))
       throw new DiscoveryError(
-        'El nodo no tiene machine-id: recógelo antes de descubrir sus CT y VMs',
+        'The node has no machine-id: collect it before discovering its CTs and VMs',
       );
     const warnings: string[] = [];
     const status = parseClusterStatus(
@@ -209,7 +209,7 @@ export class ProxmoxDiscoverer implements Discoverer {
     );
     if (invalid)
       warnings.push(
-        `${invalid} entradas de /cluster/resources no válidas: no se marca nada como desaparecido`,
+        `${invalid} invalid /cluster/resources entries: nothing is marked as gone`,
       );
 
     const scope = { cluster: status.cluster, machineId };
@@ -288,19 +288,19 @@ export class ProxmoxDiscoverer implements Discoverer {
       return {
         target: null,
         reason:
-          'Las VMs solo tienen los datos de Proxmox: no se recogen por dentro',
+          'VMs only have their Proxmox data: they are not collected from inside',
       };
     if (child.type !== 'lxc' || !proxmox || !isVmid(proxmox.vmid))
       return {
         target: null,
-        reason: 'El asset no es un CT descubierto en un nodo Proxmox',
+        reason: 'The asset is not a CT discovered on a Proxmox node',
       };
     if (proxmox.template)
-      return { target: null, reason: 'El CT es una plantilla' };
+      return { target: null, reason: 'The CT is a template' };
     if (proxmox.status !== 'running')
       return {
         target: null,
-        reason: `El CT no está en marcha (${String(proxmox.status)})`,
+        reason: `The CT is not running (${String(proxmox.status)})`,
       };
     return { target: { kind: 'pct', vmid: proxmox.vmid } };
   }
@@ -318,25 +318,26 @@ async function pvesh(
   } catch (error) {
     if (error instanceof QueryRejectedError)
       throw new DiscoveryError(
-        `Consulta de pvesh no válida (${error.message})`,
+        `Invalid pvesh query (${error.message})`,
       );
     throw error;
   }
   const result = await host.query(query);
   if (result.code !== 0)
     throw new DiscoveryError(
-      `${required ? 'No se pudo listar Proxmox: ' : ''}pvesh get ${path} falló${failure(result)}`,
+      `${required ? 'Could not list Proxmox: ' : ''}pvesh get ${path} failed${failure(result)}`,
     );
   return result.stdout;
 }
 
 function failure(result: HostCommandResult): string {
-  if (result.code === null) return ' (tiempo agotado)';
+  if (result.code === null) return ' (timed out)';
   const line = result.stderr
     .split('\n')
     .map((l) => l.trim())
     .findLast(Boolean);
-  return ` (código ${result.code})${line ? `: ${line.slice(0, 200)}` : ''}`;
+  const detail = line ? `: ${line.slice(0, 200)}` : '';
+  return ` (code ${result.code})${detail}`;
 }
 
 function describe(error: unknown): string {
@@ -346,7 +347,7 @@ function describe(error: unknown): string {
 function parseJsonArray(json: string, what: string): Record<string, unknown>[] {
   const parsed = parseJson(json, what);
   if (!Array.isArray(parsed))
-    throw new DiscoveryError(`Respuesta de pvesh no válida (${what})`);
+    throw new DiscoveryError(`Invalid pvesh response (${what})`);
   return parsed.filter(
     (e): e is Record<string, unknown> => typeof e === 'object' && e !== null,
   );
@@ -355,7 +356,7 @@ function parseJsonArray(json: string, what: string): Record<string, unknown>[] {
 function parseJsonObject(json: string, what: string): Record<string, unknown> {
   const parsed = parseJson(json, what);
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed))
-    throw new DiscoveryError(`Respuesta de pvesh no válida (${what})`);
+    throw new DiscoveryError(`Invalid pvesh response (${what})`);
   return parsed as Record<string, unknown>;
 }
 
@@ -363,7 +364,7 @@ function parseJson(json: string, what: string): unknown {
   try {
     return JSON.parse(json);
   } catch {
-    throw new DiscoveryError(`Respuesta de pvesh no es JSON (${what})`);
+    throw new DiscoveryError(`pvesh response is not JSON (${what})`);
   }
 }
 

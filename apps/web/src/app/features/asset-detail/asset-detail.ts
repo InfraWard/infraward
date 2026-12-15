@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
@@ -49,6 +50,8 @@ import {
 import { MessageService } from '@openng/optimus-ui/api';
 import { InventoryApi } from '../../core/api/inventory-api';
 import { OrganizationApi } from '../../core/api/organization-api';
+import { AssetEarlyWarnings } from './asset-early-warnings';
+import { AssetAccessLog } from './asset-access-log';
 import { AuthService } from '../../core/auth/auth.service';
 import { OrganizationStore } from '../../core/organization-store';
 import { apiErrorMessage } from '../../shared/api-errors';
@@ -85,6 +88,7 @@ import { AssetHierarchy } from './asset-hierarchy';
 import { AssetRelationMap } from './asset-relation-map';
 import { AssetName } from './asset-name';
 import { AssetOverview } from './asset-overview';
+import { DuplicateMerge } from './connection-dialogs';
 import { FactsViewer } from './facts-viewer';
 import { SnapshotDiffView, summaryText } from './snapshot-diff';
 
@@ -109,17 +113,25 @@ export const SNAPSHOT_PAGE = 10;
 
 /** Vistas de la pestaña Relaciones (`?view=`); el mapa, por defecto. */
 export const RELATION_VIEWS = [
-  { value: 'map', label: 'Mapa', icon: 'bi-bounding-box-circles' },
-  { value: 'hierarchy', label: 'Jerarquía', icon: 'bi-diagram-3' },
-  { value: 'list', label: 'Lista', icon: 'bi-list-ul' },
+  { value: 'map', get label() {
+    return translate('assetDetail.mapa');
+  }, icon: 'bi-bounding-box-circles' },
+  { value: 'hierarchy', get label() {
+    return translate('assetDetail.jerarquia');
+  }, icon: 'bi-diagram-3' },
+  { value: 'list', get label() {
+    return translate('assetDetail.lista');
+  }, icon: 'bi-list-ul' },
 ] as const;
 export type RelationsView = (typeof RELATION_VIEWS)[number]['value'];
 
 @Component({
   selector: 'app-asset-detail',
-  imports: [
+  imports: [TranslocoPipe, 
     DatePipe,
     RouterLink,
+    AssetEarlyWarnings,
+    AssetAccessLog,
     BreadcrumbModule,
     ButtonModule,
     IconFieldModule,
@@ -146,6 +158,7 @@ export type RelationsView = (typeof RELATION_VIEWS)[number]['value'];
     AssetHierarchy,
     VaultEntries,
     TerminalButton,
+    DuplicateMerge,
   ],
   templateUrl: './asset-detail.html',
   styleUrl: './asset-detail.scss',
@@ -193,7 +206,7 @@ export class AssetDetail {
   protected readonly summaryText = summaryText;
   protected readonly snapshotPage = SNAPSHOT_PAGE;
   protected readonly home: MenuItem = {
-    label: 'Inventario',
+    label: translate('assetDetail.inventario'),
     icon: 'bi bi-diagram-3',
     routerLink: '/inventory',
   };
@@ -288,6 +301,12 @@ export class AssetDetail {
     return depth >= 1 && depth <= GRAPH_MAX_DEPTH ? Math.floor(depth) : 1;
   });
 
+  /** «Accesos» (issue #11): servidores y CT, con `assets.operate` (usuarios e IPs). */
+  protected readonly hasAccessLog = computed(() => {
+    const type = this.asset()?.type;
+    return (type === 'server' || type === 'lxc') && this.auth.can('assets.operate');
+  });
+
   /** Pestañas que tiene este asset (las del `p-tablist`). */
   private readonly availableTabs = computed(() => [
     DEFAULT_TAB,
@@ -297,6 +316,7 @@ export class AssetDetail {
     ...(this.ports().length ? ['ports'] : []),
     'relations',
     ...(this.hasCredentials() ? ['credentials'] : []),
+    ...(this.hasAccessLog() ? ['access'] : []),
     'runs',
     'snapshots',
     'raw',
@@ -361,8 +381,8 @@ export class AssetDetail {
         this.savingTags.set(false);
         this.messages.add({
           severity: 'error',
-          summary: 'No se pudieron guardar los tags',
-          detail: apiErrorMessage(err, 'Inténtalo de nuevo.'),
+          summary: translate('assetDetail.no_se_pudieron_guardar'),
+          detail: apiErrorMessage(err, translate('assetDetail.intentalo_de_nuevo')),
         });
       },
     });
@@ -477,8 +497,8 @@ export class AssetDetail {
 
 function loadError(err: unknown): string {
   if (err instanceof HttpErrorResponse) {
-    if (err.status === 404) return 'Este asset no existe (o se ha purgado).';
-    if (err.status === 400) return 'Identificador de asset no válido.';
+    if (err.status === 404) return translate('assetDetail.este_asset_no_existe');
+    if (err.status === 400) return translate('assetDetail.identificador_de_asset_no');
   }
-  return 'No se pudo cargar el asset.';
+  return translate('assetDetail.no_se_pudo_cargar_2');
 }

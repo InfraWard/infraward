@@ -5,7 +5,9 @@ name: infraward
 
 services:
   postgres:
-    image: docker.io/library/postgres:18-alpine
+    # Imagen Debian (glibc, uid 999). Un volumen creado con postgres:18-alpine (uid 70, musl) no
+    # sirve tal cual: ver README, «Migrar desde postgres:18-alpine».
+    image: docker.io/library/postgres:18
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-infraward}

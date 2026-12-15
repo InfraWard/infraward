@@ -74,12 +74,12 @@ export class TerminalController {
   @Header('Cache-Control', 'no-store')
   @ApiCreatedResponse({ type: TerminalSessionTicketDto })
   @ApiForbiddenResponse({
-    description: 'Sin permiso, sin reautenticación reciente o con un token de API',
+    description: 'Without permission, without recent reauthentication or with an API token',
   })
   @ApiNotFoundResponse()
   @ApiConflictResponse({
     description:
-      'El destino no admite terminal (tipo, estado, sin acceso de administración) o la terminal no está configurada',
+      'The target does not support a terminal (type, status, no administration access) or the terminal is not configured',
   })
   create(
     @Body() body: CreateTerminalSessionDto,

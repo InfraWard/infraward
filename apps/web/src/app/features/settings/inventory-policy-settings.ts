@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { Component, computed, inject, signal, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -37,7 +38,7 @@ const LABEL = /^[\p{L}\p{N}][\p{L}\p{N}._:/-]*$/u;
  */
 @Component({
   selector: 'app-inventory-policy-settings',
-  imports: [
+  imports: [TranslocoPipe, 
     FormsModule,
     RouterLink,
     ButtonModule,
@@ -54,22 +55,19 @@ const LABEL = /^[\p{L}\p{N}][\p{L}\p{N}._:/-]*$/u;
   ],
   template: `
     <p-card styleClass="block" data-block="policy">
-      <ng-template #title>Política de inventario</ng-template>
+      <ng-template #title>{{ 'settings.inventoryPolicySettings.politica_de_inventario' | transloco }}</ng-template>
       <p class="text-muted intro">
-        Cada cuánto se reconcilian los nodos raíz (recolección y descubrimiento de lo que
-        contienen) y si se escanean sus vulnerabilidades. Una regla de un asset vale para todo lo
-        que contiene; prioridad: la del propio asset, la del nodo superior más cercano, la de sus
-        etiquetas (la más restrictiva), la de sus proyectos (la más restrictiva) y la global.
+        {{ 'settings.inventoryPolicySettings.cada_cuanto_se_reconcilian' | transloco }}
       </p>
       @if (error(); as message) {
         <p-message severity="error" icon="bi bi-exclamation-triangle">{{ message }}</p-message>
       } @else if (list(); as l) {
-        <h3>Global</h3>
+        <h3>{{ 'settings.inventoryPolicySettings.global' | transloco }}</h3>
         @if (auth.can('policy.write')) {
           <app-policy-form [(value)]="globalDraft" [allowInherit]="false" id="global" />
           <div class="actions">
             <p-button
-              label="Guardar la global"
+              [label]="'settings.inventoryPolicySettings.guardar_la_global' | transloco"
               icon="bi bi-check-lg"
               size="small"
               [loading]="busy()"
@@ -77,7 +75,7 @@ const LABEL = /^[\p{L}\p{N}][\p{L}\p{N}._:/-]*$/u;
               data-action="save-global"
             />
             <p-button
-              label="Reconciliar ahora"
+              [label]="'settings.inventoryPolicySettings.reconciliar_ahora' | transloco"
               icon="bi bi-arrow-clockwise"
               size="small"
               severity="secondary"
@@ -96,12 +94,12 @@ const LABEL = /^[\p{L}\p{N}][\p{L}\p{N}._:/-]*$/u;
           </dl>
         }
 
-        <h3>Reglas por etiqueta</h3>
+        <h3>{{ 'settings.inventoryPolicySettings.reglas_por_etiqueta' | transloco }}</h3>
         <div class="table-scroll">
           <p-table [value]="tagRules()" size="small" dataKey="id">
             <ng-template #header>
               <tr>
-                <th>Etiqueta</th>
+                <th>{{ 'settings.inventoryPolicySettings.etiqueta' | transloco }}</th>
                 @for (f of fields; track f.field) {
                   <th>{{ f.label }}</th>
                 }
@@ -119,21 +117,21 @@ const LABEL = /^[\p{L}\p{N}][\p{L}\p{N}._:/-]*$/u;
                 @if (auth.can('policy.write')) {
                   <td class="row-actions">
                     <p-button icon="bi bi-pencil" size="small" severity="secondary" [text]="true"
-                      ariaLabel="Cambiar la regla" (onClick)="editRule(rule)" />
+                      [ariaLabel]="'settings.inventoryPolicySettings.cambiar_la_regla' | transloco" (onClick)="editRule(rule)" />
                     <p-button icon="bi bi-trash" size="small" severity="danger" [text]="true"
-                      ariaLabel="Borrar la regla" (onClick)="removeRule(rule)" />
+                      [ariaLabel]="'settings.inventoryPolicySettings.borrar_la_regla' | transloco" (onClick)="removeRule(rule)" />
                   </td>
                 }
               </tr>
             </ng-template>
             <ng-template #emptymessage>
-              <tr><td [attr.colspan]="auth.can('policy.write') ? 5 : 4" class="text-muted">Sin reglas por etiqueta.</td></tr>
+              <tr><td [attr.colspan]="auth.can('policy.write') ? 5 : 4" class="text-muted">{{ 'settings.inventoryPolicySettings.sin_reglas_por_etiqueta' | transloco }}</td></tr>
             </ng-template>
           </p-table>
         </div>
         @if (auth.can('policy.write')) {
           <p-button
-            label="Añadir una regla por etiqueta"
+            [label]="'settings.inventoryPolicySettings.anadir_una_regla_por' | transloco"
             icon="bi bi-plus-lg"
             size="small"
             severity="secondary"
@@ -143,12 +141,12 @@ const LABEL = /^[\p{L}\p{N}][\p{L}\p{N}._:/-]*$/u;
           />
         }
 
-        <h3>Reglas por proyecto</h3>
+        <h3>{{ 'settings.inventoryPolicySettings.reglas_por_proyecto' | transloco }}</h3>
         <div class="table-scroll">
           <p-table [value]="projectRules()" size="small" dataKey="id">
             <ng-template #header>
               <tr>
-                <th>Proyecto</th>
+                <th>{{ 'settings.inventoryPolicySettings.proyecto' | transloco }}</th>
                 @for (f of fields; track f.field) {
                   <th>{{ f.label }}</th>
                 }
@@ -171,21 +169,21 @@ const LABEL = /^[\p{L}\p{N}][\p{L}\p{N}._:/-]*$/u;
                 @if (auth.can('policy.write')) {
                   <td class="row-actions">
                     <p-button icon="bi bi-pencil" size="small" severity="secondary" [text]="true"
-                      ariaLabel="Cambiar la regla" (onClick)="editRule(rule)" />
+                      [ariaLabel]="'settings.inventoryPolicySettings.cambiar_la_regla' | transloco" (onClick)="editRule(rule)" />
                     <p-button icon="bi bi-trash" size="small" severity="danger" [text]="true"
-                      ariaLabel="Borrar la regla" (onClick)="removeRule(rule)" />
+                      [ariaLabel]="'settings.inventoryPolicySettings.borrar_la_regla' | transloco" (onClick)="removeRule(rule)" />
                   </td>
                 }
               </tr>
             </ng-template>
             <ng-template #emptymessage>
-              <tr><td [attr.colspan]="auth.can('policy.write') ? 5 : 4" class="text-muted">Sin reglas por proyecto.</td></tr>
+              <tr><td [attr.colspan]="auth.can('policy.write') ? 5 : 4" class="text-muted">{{ 'settings.inventoryPolicySettings.sin_reglas_por_proyecto' | transloco }}</td></tr>
             </ng-template>
           </p-table>
         </div>
         @if (auth.can('policy.write') && freeProjects().length) {
           <p-button
-            label="Añadir una regla por proyecto"
+            [label]="'settings.inventoryPolicySettings.anadir_una_regla_por_2' | transloco"
             icon="bi bi-plus-lg"
             size="small"
             severity="secondary"
@@ -195,12 +193,12 @@ const LABEL = /^[\p{L}\p{N}][\p{L}\p{N}._:/-]*$/u;
           />
         }
 
-        <h3>Reglas de assets</h3>
+        <h3>{{ 'settings.inventoryPolicySettings.reglas_de_assets' | transloco }}</h3>
         <div class="table-scroll">
           <p-table [value]="assetRules()" size="small" dataKey="id">
             <ng-template #header>
               <tr>
-                <th>Asset</th>
+                <th>{{ 'settings.inventoryPolicySettings.asset' | transloco }}</th>
                 @for (f of fields; track f.field) {
                   <th>{{ f.label }}</th>
                 }
@@ -215,12 +213,12 @@ const LABEL = /^[\p{L}\p{N}][\p{L}\p{N}._:/-]*$/u;
               </tr>
             </ng-template>
             <ng-template #emptymessage>
-              <tr><td colspan="4" class="text-muted">Ningún asset tiene regla propia (se fijan en su ficha).</td></tr>
+              <tr><td colspan="4" class="text-muted">{{ 'settings.inventoryPolicySettings.ningun_asset_tiene_regla' | transloco }}</td></tr>
             </ng-template>
           </p-table>
         </div>
       } @else {
-        <p class="text-muted">Cargando…</p>
+        <p class="text-muted">{{ 'settings.inventoryPolicySettings.cargando' | transloco }}</p>
       }
     </p-card>
 
@@ -234,7 +232,7 @@ const LABEL = /^[\p{L}\p{N}][\p{L}\p{N}._:/-]*$/u;
     >
       @if (!editing()) {
         @if (kind() === 'tag') {
-          <label for="ruleTag" class="tag-label">Etiqueta</label>
+          <label for="ruleTag" class="tag-label">{{ 'settings.inventoryPolicySettings.etiqueta' | transloco }}</label>
           <p-autocomplete
             inputId="ruleTag"
             styleClass="tag-input"
@@ -246,11 +244,11 @@ const LABEL = /^[\p{L}\p{N}][\p{L}\p{N}._:/-]*$/u;
             [completeOnFocus]="true"
             [minLength]="0"
             [delay]="0"
-            placeholder="p. ej. prod, lab, env:dev"
+            [placeholder]="'settings.inventoryPolicySettings.p_ej_prod_lab' | transloco"
             appendTo="body"
           />
         } @else {
-          <label for="ruleProject" class="tag-label">Proyecto</label>
+          <label for="ruleProject" class="tag-label">{{ 'settings.inventoryPolicySettings.proyecto' | transloco }}</label>
           <p-select
             inputId="ruleProject"
             styleClass="tag-input"
@@ -259,7 +257,7 @@ const LABEL = /^[\p{L}\p{N}][\p{L}\p{N}._:/-]*$/u;
             optionValue="id"
             [ngModel]="projectId()"
             (ngModelChange)="projectId.set($event)"
-            placeholder="Elige un proyecto"
+            [placeholder]="'settings.inventoryPolicySettings.elige_un_proyecto' | transloco"
             appendTo="body"
           />
         }
@@ -269,8 +267,8 @@ const LABEL = /^[\p{L}\p{N}][\p{L}\p{N}._:/-]*$/u;
         <p-message severity="error" icon="bi bi-exclamation-triangle" styleClass="dialog-error">{{ message }}</p-message>
       }
       <ng-template #footer>
-        <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="dialogOpen.set(false)" />
-        <p-button label="Guardar" icon="bi bi-check-lg" [loading]="busy()" (onClick)="saveRule()" data-action="save-tag-rule" />
+        <p-button [label]="'settings.inventoryPolicySettings.cancelar' | transloco" severity="secondary" [text]="true" (onClick)="dialogOpen.set(false)" />
+        <p-button [label]="'settings.inventoryPolicySettings.guardar' | transloco" icon="bi bi-check-lg" [loading]="busy()" (onClick)="saveRule()" data-action="save-tag-rule" />
       </ng-template>
     </p-dialog>
   `,
@@ -343,10 +341,11 @@ export class InventoryPolicySettings implements OnInit {
   protected readonly fields = INVENTORY_RULE_FIELDS.map((field) => ({
     field,
     label: {
-      reconcileIntervalMinutes: 'Reconciliación',
-      scanEnabled: 'Escaneo',
-      scanPeriodic: 'Escaneo automático',
-      scanExclusions: 'Excluido',
+      reconcileIntervalMinutes: translate('settings.inventoryPolicySettings.reconciliacion'),
+      scanEnabled: translate('settings.inventoryPolicySettings.escaneo'),
+      scanPeriodic: translate('settings.inventoryPolicySettings.escaneo_automatico'),
+      authAlerts: translate('settings.inventoryPolicySettings.accesos'),
+      scanExclusions: translate('settings.inventoryPolicySettings.excluido'),
     }[field],
   }));
 
@@ -371,9 +370,9 @@ export class InventoryPolicySettings implements OnInit {
   protected readonly tagSuggestions = signal<string[]>([]);
   protected readonly dialogTitle = computed(() => {
     const rule = this.editing();
-    if (rule?.scope === 'project') return `Regla del proyecto ${rule.projectName ?? ''}`;
-    if (rule) return `Regla de la etiqueta ${rule.tag}`;
-    return this.kind() === 'tag' ? 'Nueva regla por etiqueta' : 'Nueva regla por proyecto';
+    if (rule?.scope === 'project') return translate('settings.inventoryPolicySettings.regla_del_proyecto', { projectName: rule.projectName ?? '' });
+    if (rule) return translate('settings.inventoryPolicySettings.regla_de_la_etiqueta', { tag: rule.tag });
+    return this.kind() === 'tag' ? translate('settings.inventoryPolicySettings.nueva_regla_por_etiqueta') : translate('settings.inventoryPolicySettings.nueva_regla_por_proyecto');
   });
   protected readonly dialogError = signal<string | null>(null);
   protected ruleDraft: InventoryPolicyFields = {};
@@ -407,11 +406,13 @@ export class InventoryPolicySettings implements OnInit {
           reconcileIntervalMinutes: l.global.reconcileIntervalMinutes,
           scanEnabled: l.global.scanEnabled,
           scanPeriodic: l.global.scanPeriodic,
+          // Sin fijar en la global (columna añadida después): activado.
+          authAlerts: l.global.authAlerts ?? true,
           scanExclusions: l.global.scanExclusions,
         };
       },
       error: (err: unknown) =>
-        this.error.set(apiErrorMessage(err, 'No se pudo leer la política de inventario.')),
+        this.error.set(apiErrorMessage(err, translate('settings.inventoryPolicySettings.no_se_pudo_leer'))),
     });
   }
 
@@ -429,9 +430,10 @@ export class InventoryPolicySettings implements OnInit {
         reconcileIntervalMinutes: d.reconcileIntervalMinutes ?? undefined,
         scanEnabled: d.scanEnabled ?? undefined,
         scanPeriodic: d.scanPeriodic ?? undefined,
+        authAlerts: d.authAlerts ?? undefined,
         scanExclusions: d.scanExclusions ?? null,
       }),
-      'Política global guardada',
+      translate('settings.inventoryPolicySettings.politica_global_guardada'),
     );
   }
 
@@ -444,6 +446,7 @@ export class InventoryPolicySettings implements OnInit {
       reconcileIntervalMinutes: null,
       scanEnabled: null,
       scanPeriodic: null,
+      authAlerts: null,
       scanExclusions: null,
     };
     this.dialogError.set(null);
@@ -457,6 +460,7 @@ export class InventoryPolicySettings implements OnInit {
       reconcileIntervalMinutes: rule.reconcileIntervalMinutes,
       scanEnabled: rule.scanEnabled,
       scanPeriodic: rule.scanPeriodic,
+      authAlerts: rule.authAlerts,
       scanExclusions: rule.scanExclusions,
     };
     this.dialogError.set(null);
@@ -467,17 +471,17 @@ export class InventoryPolicySettings implements OnInit {
     const rule = this.editing();
     const fields = this.ruleDraft;
     if (INVENTORY_RULE_FIELDS.every((f) => fields[f] === null || fields[f] === undefined)) {
-      this.dialogError.set('Fija al menos un campo (el resto se hereda).');
+      this.dialogError.set(translate('settings.inventoryPolicySettings.fija_al_menos_un'));
       return;
     }
     const tag = this.tag().trim();
     const projectId = this.projectId();
     if (!rule && this.kind() === 'tag' && !LABEL.test(tag)) {
-      this.dialogError.set('Etiqueta no válida: sin espacios, empieza por letra o número.');
+      this.dialogError.set(translate('settings.inventoryPolicySettings.etiqueta_no_valida_sin'));
       return;
     }
     if (!rule && this.kind() === 'project' && !projectId) {
-      this.dialogError.set('Elige un proyecto.');
+      this.dialogError.set(translate('settings.inventoryPolicySettings.elige_un_proyecto_2'));
       return;
     }
     this.run(
@@ -486,7 +490,7 @@ export class InventoryPolicySettings implements OnInit {
         : this.kind() === 'tag'
           ? this.api.createRule({ scope: 'tag', tag, ...fields })
           : this.api.createRule({ scope: 'project', projectId: projectId!, ...fields }),
-      'Regla guardada',
+      translate('settings.inventoryPolicySettings.regla_guardada'),
       (message) => this.dialogError.set(message),
       () => this.dialogOpen.set(false),
     );
@@ -494,16 +498,16 @@ export class InventoryPolicySettings implements OnInit {
 
   protected removeRule(rule: InventoryPolicyRule): void {
     this.confirm.confirm({
-      header: 'Borrar la regla',
+      header: translate('settings.inventoryPolicySettings.borrar_la_regla'),
       message:
         rule.scope === 'project'
-          ? `Los assets del proyecto «${rule.projectName}» volverán a heredar la política. ¿Seguir?`
-          : `Los assets con la etiqueta «${rule.tag}» volverán a heredar la política. ¿Seguir?`,
-      acceptLabel: 'Borrar',
-      rejectLabel: 'Cancelar',
+          ? translate('settings.inventoryPolicySettings.los_assets_del_proyecto', { projectName: rule.projectName })
+          : translate('settings.inventoryPolicySettings.los_assets_con_la', { tag: rule.tag }),
+      acceptLabel: translate('settings.inventoryPolicySettings.borrar'),
+      rejectLabel: translate('settings.inventoryPolicySettings.cancelar'),
       acceptButtonProps: { severity: 'danger' },
       rejectButtonProps: { severity: 'secondary', text: true },
-      accept: () => this.run(this.api.removeRule(rule.id), 'Regla borrada'),
+      accept: () => this.run(this.api.removeRule(rule.id), translate('settings.inventoryPolicySettings.regla_borrada')),
     });
   }
 
@@ -514,8 +518,8 @@ export class InventoryPolicySettings implements OnInit {
         this.busy.set(false);
         this.messages.add({
           severity: 'info',
-          summary: 'Reconciliación encolada',
-          detail: 'Se reconcilian los nodos raíz con el intervalo vencido; el progreso, en Actividad.',
+          summary: translate('settings.inventoryPolicySettings.reconciliacion_encolada'),
+          detail: translate('settings.inventoryPolicySettings.se_reconcilian_los_nodos'),
           life: 5000,
         });
       },
@@ -523,8 +527,8 @@ export class InventoryPolicySettings implements OnInit {
         this.busy.set(false);
         this.messages.add({
           severity: 'error',
-          summary: 'No se pudo reconciliar',
-          detail: apiErrorMessage(err, 'Error al encolar la reconciliación.'),
+          summary: translate('settings.inventoryPolicySettings.no_se_pudo_reconciliar'),
+          detail: apiErrorMessage(err, translate('settings.inventoryPolicySettings.error_al_encolar_la')),
           life: 6000,
         });
       },
@@ -547,9 +551,9 @@ export class InventoryPolicySettings implements OnInit {
       },
       error: (err: unknown) => {
         this.busy.set(false);
-        const message = apiErrorMessage(err, 'No se pudo guardar.');
+        const message = apiErrorMessage(err, translate('settings.inventoryPolicySettings.no_se_pudo_guardar'));
         if (onError) onError(message);
-        else this.messages.add({ severity: 'error', summary: 'Error', detail: message, life: 6000 });
+        else this.messages.add({ severity: 'error', summary: translate('settings.inventoryPolicySettings.error'), detail: message, life: 6000 });
       },
     });
   }

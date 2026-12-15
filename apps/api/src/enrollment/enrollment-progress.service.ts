@@ -1,3 +1,4 @@
+import { apiError } from '../common/api-error.js';
 import {
   Injectable,
   NotFoundException,
@@ -63,13 +64,13 @@ export class EnrollmentProgressService {
 
   async snapshot(assetId: string): Promise<EnrollmentProgress> {
     const asset = await this.db.getRepository(Asset).findOneBy({ id: assetId });
-    if (!asset) throw new NotFoundException('Asset no encontrado');
+    if (!asset) throw new NotFoundException(apiError('asset.not_found', 'Asset not found'));
     const enrollment = await this.db.getRepository(Enrollment).findOne({
       where: { assetId },
       order: { createdAt: 'DESC' },
     });
     if (!enrollment)
-      throw new NotFoundException('El asset no tiene enrolamientos');
+      throw new NotFoundException(apiError('enrollment.none', 'The asset has no enrollments'));
 
     const { jobs, truncated } = enrollment.jobId
       ? await this.chain(enrollment.jobId, assetId)

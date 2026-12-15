@@ -36,6 +36,7 @@ const lanIp = Object.values(networkInterfaces())
   .find((i) => i && i.family === 'IPv4' && !i.internal)?.address;
 
 interface Received {
+  path: string;
   headers: IncomingHttpHeaders;
   body: string;
   payload: AlertWebhookPayload;
@@ -71,7 +72,12 @@ describe.skipIf(!lanIp)('Alertas fuera de la app (e2e)', { timeout: 90_000 }, ()
       let body = '';
       req.on('data', (c: Buffer) => (body += c.toString()));
       req.on('end', () => {
-        received.push({ headers: req.headers, body, payload: JSON.parse(body) });
+        received.push({
+          path: req.url ?? '',
+          headers: req.headers,
+          body,
+          payload: JSON.parse(body),
+        });
         res.writeHead(204).end();
       });
     });
@@ -228,7 +234,7 @@ describe.skipIf(!lanIp)('Alertas fuera de la app (e2e)', { timeout: 90_000 }, ()
          VALUES ($1, $2, 'pve-lab', $3, $4, 1, $5)`,
         [kind, inv.node, message, JSON.stringify([{ id: inv.ct, name: 'ct-docker', type: 'lxc' }]), audience],
       );
-    await insert('asset_created', 'pve-lab: 1 nuevo — ct-docker (lxc)');
+    await insert('asset_created', 'pve-lab: 1 new — ct-docker (lxc)');
     await insert('asset_missing', 'fuera del filtro');
     await insert('vault_revealed', 'solo admins', ['admin']);
     await waitFor(
@@ -241,7 +247,7 @@ describe.skipIf(!lanIp)('Alertas fuera de la app (e2e)', { timeout: 90_000 }, ()
     expect(hit.headers['x-infraward-event']).toBe('asset_created');
     expect(hit.payload).toMatchObject({
       event: 'notification',
-      message: 'pve-lab: 1 nuevo — ct-docker (lxc)',
+      message: 'pve-lab: 1 new — ct-docker (lxc)',
       asset: { id: inv.node, name: 'pve-lab' },
       items: [{ id: inv.ct, name: 'ct-docker', type: 'lxc' }],
       url: `https://infraward.example/assets/${inv.node}`,
@@ -267,6 +273,159 @@ describe.skipIf(!lanIp)('Alertas fuera de la app (e2e)', { timeout: 90_000 }, ()
       [channel.id],
     );
     expect(ch!.last_success_at).not.toBeNull();
+  });
+
+  it('filtro por asset: valida los assets y el filtro, y solo reparte lo de esos assets', async () => {
+    const base = hookUrl.replace(/\/hooks\/.*$/, '');
+    const bad = (body: object) =>
+      call('POST', '/alerts/channels', { name: 'x', type: 'webhook', url: `${base}/hooks/x`, ...body });
+    expect((await bad({ assetIds: ['00000000-0000-4000-8000-00000000dead'] })).statusCode).toBe(400);
+    const vuln = await bad({ assetQuery: 'cve:CVE-2026-0001' });
+    expect(vuln.statusCode).toBe(400);
+    expect(vuln.json<{ message: string }>().message).toContain('cve:CVE-2026-0001');
+    expect((await bad({ assetQuery: 'tga:prod' })).statusCode).toBe(400);
+
+    // Un contenedor elegido, y los assets con el tag `prod` (la base de datos).
+    await db.query(`UPDATE assets SET tags = '{prod}' WHERE id = $1`, [inv.db]);
+    const picked = await call('POST', '/alerts/channels', {
+      name: 'solo web',
+      type: 'webhook',
+      url: `${base}/hooks/web`,
+      assetIds: [inv.web, inv.web],
+    });
+    expect(picked.statusCode).toBe(201);
+    const web = picked.json<AlertChannel>();
+    expect(web).toMatchObject({
+      assetIds: [inv.web],
+      assets: [{ id: inv.web, name: 'web', type: 'container' }],
+      missingAssetIds: [],
+      assetScopeOrphaned: false,
+      assetQuery: null,
+    });
+    const create = async (name: string, path: string, scope: object) =>
+      (
+        await call('POST', '/alerts/channels', {
+          name,
+          type: 'webhook',
+          url: `${base}/hooks/${path}`,
+          ...scope,
+        })
+      ).json<AlertChannel>();
+    const prod = await create('prod', 'prod', { assetQuery: '  tag:prod  ' });
+    expect(prod).toMatchObject({ assetIds: null, assets: [], assetQuery: 'tag:prod' });
+    // Assets y filtro: hay que cumplir los dos (dentro del CT y con `prod`: solo `db`).
+    const both = await create('ct y prod', 'both', { assetIds: [inv.ct], assetQuery: 'tag:prod' });
+    // Sin filtro: todo, entero.
+    const all = await create('todo', 'all', {});
+    expect(all).toMatchObject({ assetIds: null, missingAssetIds: [], assetScopeOrphaned: false });
+
+    // Un canal cuyo único asset elegido se purga: no recibe nada (no pasa a recibirlo todo).
+    const [{ id: gone }]: { id: string }[] = await db.query(
+      `INSERT INTO assets (type, discovered_name, status) VALUES ('server', 'efímero', 'active') RETURNING id`,
+    );
+    const orphanId = (await create('huérfano', 'orphan', { assetIds: [gone] })).id;
+    await db.query(`DELETE FROM assets WHERE id = $1`, [gone]);
+    const orphan = (await call('GET', '/alerts/channels'))
+      .json<AlertChannel[]>()
+      .find((c) => c.id === orphanId);
+    expect(orphan).toMatchObject({
+      assetIds: [gone],
+      assets: [],
+      missingAssetIds: [gone],
+      assetScopeOrphaned: true,
+    });
+    // Editar otra cosa manteniendo el asset borrado vale (sigue sin recibir nada); uno nuevo
+    // que no existe, no.
+    const renamed = await call('PATCH', `/alerts/channels/${orphanId}`, {
+      name: 'huérfano 2',
+      assetIds: [gone],
+    });
+    expect(renamed.statusCode).toBe(200);
+    expect(renamed.json<AlertChannel>()).toMatchObject({ assetIds: [gone], assetScopeOrphaned: true });
+    expect(
+      (
+        await call('PATCH', `/alerts/channels/${orphanId}`, {
+          assetIds: [gone, '00000000-0000-4000-8000-00000000dead'],
+        })
+      ).statusCode,
+    ).toBe(400);
+
+    const insert = (kind: string, message: string, assetId: string | null, items: object[], assetName: string | null = null) =>
+      db.query(
+        `INSERT INTO notifications (kind, asset_id, asset_name, message, items, total)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [kind, assetId, assetName, message, JSON.stringify(items), items.length],
+      );
+    // `web` es un item (el principal es su CT); `cache` no le interesa a ninguno; la de `db` es de
+    // un asset con `prod`; la que no tiene assets no sale por los canales con filtro; y la de tres
+    // contenedores sale por cada canal solo con los suyos.
+    await insert('asset_created', 'web nuevo', inv.ct, [{ id: inv.web, name: 'web', type: 'container' }]);
+    await insert('asset_missing', 'cache desaparecido', inv.ct, [{ id: inv.cache, name: 'cache', type: 'container' }]);
+    await insert('reconcile_failed', 'db falló', inv.db, []);
+    await insert('expiry_warning', 'sin assets', null, []);
+    await insert(
+      'asset_missing',
+      'ct-docker: 3 missing — web (container), cache (container), db (container)',
+      inv.ct,
+      [
+        { id: inv.web, name: 'web', type: 'container' },
+        { id: inv.cache, name: 'cache', type: 'container' },
+        { id: inv.db, name: 'db', type: 'container' },
+      ],
+      'ct-docker',
+    );
+    await waitFor(
+      async () =>
+        ((await db.query(
+          `SELECT count(*)::int AS n FROM notifications WHERE dispatched_at IS NULL`,
+        )) as { n: number }[])[0]!.n === 0,
+      20_000,
+      () => 'quedan notificaciones sin repartir',
+    );
+    await waitFor(
+      () =>
+        received.filter((r) => r.path === '/hooks/web').length >= 2 &&
+        received.filter((r) => r.path === '/hooks/prod').length >= 2 &&
+        received.filter((r) => r.path === '/hooks/both').length >= 2 &&
+        received.filter((r) => r.path === '/hooks/all').length >= 5,
+      30_000,
+      () => `no llegaron las alertas filtradas:\n${worker?.output.join('').slice(-3000)}`,
+    );
+    await new Promise((r) => setTimeout(r, 1500));
+    const at = (path: string) =>
+      received
+        .filter((r) => r.path === path)
+        .map((r) => r.payload)
+        .toSorted((a, b) => a.message.localeCompare(b.message));
+    const messages = (path: string) => at(path).map((p) => p.message);
+    expect(messages('/hooks/web')).toEqual(['ct-docker: 1 missing — web (container)', 'web nuevo'].toSorted());
+    expect(messages('/hooks/prod')).toEqual(['ct-docker: 1 missing — db (container)', 'db falló'].toSorted());
+    expect(messages('/hooks/both')).toEqual(messages('/hooks/prod'));
+    expect(messages('/hooks/orphan')).toEqual([]);
+    // Recortada: solo los ítems del canal, su total y el original.
+    const trimmed = at('/hooks/web').find((p) => p.message.includes('1 missing'))!;
+    expect(trimmed).toMatchObject({
+      kind: 'asset_missing',
+      asset: { id: inv.ct, name: 'ct-docker' },
+      items: [{ id: inv.web, name: 'web', type: 'container' }],
+      total: 1,
+      filteredFrom: 3,
+    });
+    expect(at('/hooks/web').find((p) => p.message === 'web nuevo')).toMatchObject({ filteredFrom: null });
+    // El canal sin filtro la recibe entera.
+    expect(messages('/hooks/all')).toHaveLength(5);
+    const whole = at('/hooks/all').find((p) => p.message.startsWith('ct-docker: 3 missing'));
+    expect(whole).toMatchObject({ total: 3, filteredFrom: null });
+    expect(whole?.items).toHaveLength(3);
+    expect(worker?.output.join('')).toContain('"huérfano 2": none of its picked assets exists any more');
+
+    // Quitar el filtro (null) vuelve a «todos los assets».
+    const cleared = await call('PATCH', `/alerts/channels/${web.id}`, { assetIds: null, assetQuery: '' });
+    expect(cleared.json<AlertChannel>()).toMatchObject({ assetIds: null, assets: [], assetQuery: null });
+    const audit = (await call('GET', '/audit?action=alerts.channel_updated')).json<AuditPage>();
+    expect(audit.items[0]).toMatchObject({ details: { assets: 0 } });
+    for (const id of [web.id, prod.id, both.id, all.id, orphanId])
+      expect((await call('DELETE', `/alerts/channels/${id}`)).statusCode).toBe(204);
   });
 
   it('cambiar y borrar: el secreto de firma se quita y el canal se borra con sus secretos', async () => {

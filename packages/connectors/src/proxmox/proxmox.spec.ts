@@ -256,7 +256,7 @@ describe('ProxmoxDiscoverer.discover', () => {
     await expect(
       discoverer.discover(PARENT, host({ '/cluster/resources': failing }).exec),
     ).rejects.toThrow(
-      'No se pudo listar Proxmox: pvesh get /cluster/resources falló (código 255): ipcc_send_rec failed',
+      'Could not list Proxmox: pvesh get /cluster/resources failed (code 255): ipcc_send_rec failed',
     );
     await expect(
       discoverer.discover(
@@ -264,7 +264,7 @@ describe('ProxmoxDiscoverer.discover', () => {
         host({ '/cluster/status': { code: null, stdout: '', stderr: '' } })
           .exec,
       ),
-    ).rejects.toThrow(/tiempo agotado/);
+    ).rejects.toThrow(/timed out/);
     await expect(
       discoverer.discover(PARENT, host({ '/cluster/resources': '[{' }).exec),
     ).rejects.toThrow(DiscoveryError);
@@ -295,7 +295,7 @@ describe('ProxmoxDiscoverer.discover', () => {
       host({ '/cluster/resources': JSON.stringify(resources) }).exec,
     );
     expect(listing.complete).toBe(false);
-    expect(listing.warnings[0]).toMatch(/no se marca nada como desaparecido/);
+    expect(listing.warnings[0]).toMatch(/nothing is marked as gone/);
   });
 
   it('sin machine-id del nodo no descubre nada', async () => {
@@ -328,7 +328,7 @@ describe('ProxmoxDiscoverer.collectTarget', () => {
     ).toBeNull();
     expect(discoverer.collectTarget(ct({ status: 'stopped' }))).toMatchObject({
       target: null,
-      reason: expect.stringMatching(/no está en marcha/),
+      reason: expect.stringMatching(/is not running/),
     });
     expect(discoverer.collectTarget(ct({ template: true })).target).toBeNull();
     expect(

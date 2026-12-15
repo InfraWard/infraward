@@ -60,7 +60,7 @@ describe('SecretsService', () => {
       service.resolve('secret://vaultwarden/x#y'),
     ).rejects.toMatchObject({
       code: 'provider_not_configured',
-      message: 'Proveedor de secretos no configurado: vaultwarden',
+      message: 'Secrets provider not configured: vaultwarden',
     });
     expect(local.get).not.toHaveBeenCalled();
     await expect(
@@ -221,15 +221,15 @@ describe('SecretsService', () => {
     const service = new SecretsService([fakeProvider('local'), readOnly], 60);
     await expect(
       service.store('secret://vaultwarden/x', { a: 'b' }),
-    ).rejects.toThrow(/solo lectura/);
+    ).rejects.toThrow(/read-only/);
     await expect(
       service.store('secret://local/x#a', { a: 'b' }),
-    ).rejects.toThrow(/no lleva #campo/);
+    ).rejects.toThrow(/has no #field/);
     await expect(service.remove('secret://vaultwarden/x')).rejects.toThrow(
-      /no admite borrado/,
+      /does not support deletion/,
     );
     await expect(service.remove('secret://local/x#a')).rejects.toThrow(
-      /no lleva #campo/,
+      /has no #field/,
     );
   });
 

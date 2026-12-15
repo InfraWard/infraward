@@ -1,3 +1,4 @@
+import { apiError } from '../common/api-error.js';
 import {
   BadRequestException,
   ConflictException,
@@ -99,14 +100,14 @@ export class TerminalService {
     const none = { available: false, reason: null, host: null, account: null };
     if (!(await this.access.can(user, 'terminal.open', assetId))) {
       if (!(await this.db.getRepository(Asset).existsBy({ id: assetId })))
-        throw new NotFoundException('El asset no existe');
+        throw new NotFoundException(apiError('asset.not_found', 'Asset not found'));
       return { allowed: false, ...none };
     }
     if (!this.signer || !this.config.get('GATEWAY_PUBLIC_URL', { infer: true }))
       return {
         allowed: true,
         ...none,
-        reason: 'La terminal no está configurada en esta instalación',
+        reason: 'The terminal is not configured in this installation',
       };
     try {
       const { host } = await this.target(this.db.manager, assetId);
@@ -137,9 +138,9 @@ export class TerminalService {
       throw new ConflictException({
         code: TERMINAL_UNAVAILABLE,
         message:
-          'La terminal no está configurada en esta instalación (hace falta OpenBao con el rol de la terminal y el gateway)',
+          'The terminal is not configured in this installation (OpenBao with the terminal role and the gateway are needed)',
       });
-    if (!session) throw new ForbiddenException('La terminal solo se abre desde la sesión web');
+    if (!session) throw new ForbiddenException(apiError('terminal.web_session_only', 'The terminal only opens from the web session'));
     await this.expireTickets();
     let target: TerminalTarget;
     let action: TerminalAction | null;
@@ -216,7 +217,7 @@ export class TerminalService {
       .returning(['id'])
       .execute();
     const id = (result.raw as { id: string }[])[0]?.id;
-    if (!id) throw new NotFoundException('Ticket desconocido, caducado o ya usado');
+    if (!id) throw new NotFoundException(apiError('terminal.ticket_invalid', 'Unknown, expired or already used ticket'));
     const row = await this.db.getRepository(TerminalSession).findOneByOrFail({ id });
     const user = await this.db.getRepository(User).findOneBy({ id: row.userId });
     const actor = this.actorOf(row, user);
@@ -230,7 +231,7 @@ export class TerminalService {
       throw new ForbiddenException(reason);
     };
     const denied = await this.denial(row, user, { cookieHash: body.sessionCookieHash });
-    if (denied || !user || !row.assetId) return deny(denied ?? 'El asset ya no existe');
+    if (denied || !user || !row.assetId) return deny(denied ?? 'The asset no longer exists');
     return {
       sessionId: row.id,
       userId: user.id,
@@ -247,9 +248,9 @@ export class TerminalService {
    */
   private checkAction(asset: Asset, raw: TerminalAction): TerminalAction {
     const action = parseTerminalAction(raw);
-    if (!action) throw new BadRequestException('Acción no válida');
+    if (!action) throw new BadRequestException(apiError('terminal.invalid_action', 'Invalid action'));
     if (asset.type !== 'server' && asset.type !== 'lxc')
-      throw new ConflictException('Esta acción solo se ejecuta en servidores y CT');
+      throw new ConflictException(apiError('terminal.action_servers_only', 'This action only runs on servers and CTs'));
     const detected = (
       (asset.facts as { detected?: { podmanUsers?: PodmanRootlessUser[] } } | null)?.detected
         ?.podmanUsers ?? []
@@ -258,7 +259,7 @@ export class TerminalService {
     const unknown = action.users.filter((u) => !names.has(u));
     if (unknown.length)
       throw new ConflictException(
-        `No hay que habilitar a ${unknown.join(', ')}: no está entre los usuarios de Podman detectados sin habilitar (vuelve a recolectar)`,
+        apiError('terminal.podman_users_not_detected', 'No need to enable {{unknownJoin}}: not among the detected, not enabled Podman users (collect again)', { unknownJoin: unknown.join(', ') }),
       );
     return action;
   }
@@ -281,9 +282,9 @@ export class TerminalService {
       .returning(['id'])
       .execute();
     if ((result.raw as unknown[]).length === 0)
-      throw new NotFoundException('Sesión desconocida o fuera de plazo');
+      throw new NotFoundException(apiError('terminal.session_unknown', 'Unknown or expired session'));
     const row = await this.db.getRepository(TerminalSession).findOneByOrFail({ id });
-    if (!row.assetId) throw new NotFoundException('El asset ya no existe');
+    if (!row.assetId) throw new NotFoundException(apiError('asset.gone', 'The asset no longer exists'));
     const user = await this.db.getRepository(User).findOneByOrFail({ id: row.userId });
     const who = KEY_ID_EMAIL.test(user.email) ? user.email : user.id;
     const ttlSeconds = this.config.get('TERMINAL_CERT_TTL', { infer: true });
@@ -297,11 +298,11 @@ export class TerminalService {
       return { certificate, ttlSeconds };
     } catch (error) {
       // Ni el certificado ni la respuesta de OpenBao van al log: solo el tipo de fallo.
-      if (error instanceof TypeError) throw new ConflictException('Clave pública no válida');
+      if (error instanceof TypeError) throw new ConflictException(apiError('terminal.invalid_public_key', 'Invalid public key'));
       this.logger.error(
-        `No se pudo firmar el certificado de la terminal: ${error instanceof SecretError ? error.message : 'error del proveedor'}`,
+        `Could not sign the terminal certificate: ${error instanceof SecretError ? error.message : 'provider error'}`,
       );
-      throw new ServiceUnavailableException('No se pudo firmar el certificado (OpenBao)');
+      throw new ServiceUnavailableException(apiError('terminal.sign_failed', 'The certificate could not be signed (OpenBao)'));
     }
   }
 
@@ -319,7 +320,7 @@ export class TerminalService {
       .where('id = :id', { id })
       .andWhere("state = 'starting'")
       .execute();
-    if (!result.affected) throw new NotFoundException('Sesión desconocida o no está empezando');
+    if (!result.affected) throw new NotFoundException(apiError('terminal.session_not_starting', 'Unknown session or not starting'));
     const row = await this.db.getRepository(TerminalSession).findOneByOrFail({ id });
     const user = await this.db.getRepository(User).findOneBy({ id: row.userId });
     await this.audit.tryRecord(this.actorOf(row, user), 'terminal.session_opened', {
@@ -379,7 +380,7 @@ export class TerminalService {
     const live = new Set(rows.map((r) => r.id));
     const gone: TerminalRevocation[] = ids
       .filter((id) => !live.has(id))
-      .map((id) => ({ id, message: 'InfraWard ya ha dado esta sesión por terminada' }));
+      .map((id) => ({ id, message: 'InfraWard has already ended this session' }));
     return { revoke: [...gone, ...(await this.revokeDenied(rows))] };
   }
 
@@ -414,7 +415,7 @@ export class TerminalService {
               ticket_hash = NULL,
               ended_at = now(),
               close_reason = 'gateway_lost',
-              close_message = 'El gateway ' || coalesce(gateway, '') || ' dejó de responder'
+              close_message = 'The gateway ' || coalesce(gateway, '') || ' stopped responding'
         WHERE state IN ('starting', 'active')
           AND coalesce(heartbeat_at, redeemed_at, created_at) < now() - make_interval(secs => $1)
       RETURNING id, user_id, asset_id, asset_name, gateway, state, started_at, client_ip, request_ip
@@ -463,16 +464,16 @@ export class TerminalService {
     user: User | null,
     options: { cookieHash?: string | null } = {},
   ): Promise<string | null> {
-    if (!user || user.disabledAt) return 'Tu cuenta de InfraWard está desactivada';
+    if (!user || user.disabledAt) return 'Your InfraWard account is deactivated';
     const web = row.authSessionId
       ? await this.sessions.findActive(row.authSessionId, user.id)
       : null;
-    if (!web) return 'Se ha cerrado la sesión de InfraWard desde la que se abrió la terminal';
+    if (!web) return 'The InfraWard session the terminal was opened from has been closed';
     if ('cookieHash' in options && !sameHash(options.cookieHash, web.tokenHash))
-      return 'La terminal solo se abre desde la sesión de InfraWard que la pidió';
-    if (!row.assetId) return 'El asset ya no existe';
+      return 'The terminal only opens from the InfraWard session that requested it';
+    if (!row.assetId) return 'The asset no longer exists';
     if (!(await this.access.can(user, 'terminal.open', row.assetId)))
-      return `Ya no tienes permiso para abrir terminales en ${row.assetName}`;
+      return `You are no longer allowed to open terminals on ${row.assetName}`;
     try {
       await this.target(this.db.manager, row.assetId);
     } catch (error) {
@@ -522,19 +523,19 @@ export class TerminalService {
    */
   private async target(m: EntityManager, assetId: string): Promise<TerminalTarget> {
     const asset = await m.findOneBy(Asset, { id: assetId });
-    if (!asset) throw new NotFoundException('El asset no existe');
+    if (!asset) throw new NotFoundException(apiError('asset.not_found', 'Asset not found'));
     if (!(TERMINAL_ASSET_TYPES as readonly string[]).includes(asset.type))
-      throw new ConflictException('Solo se abren terminales en servidores, CT y contenedores');
-    if (asset.status !== 'active') throw new ConflictException('El asset no está activo');
+      throw new ConflictException(apiError('terminal.unsupported_type', 'Terminals only open on servers, CTs and containers'));
+    if (asset.status !== 'active') throw new ConflictException(apiError('terminal.asset_not_active', 'The asset is not active'));
     if (asset.type === 'container' && !CONTAINER_ID.test(dockerId(asset) ?? ''))
-      throw new ConflictException('El contenedor no tiene su id de Docker');
+      throw new ConflictException(apiError('terminal.container_no_id', 'The container has no Docker id'));
     // Podman rootless: haría falta entrar como su usuario (por su socket); no se hace.
     if (asset.type === 'container' && rootlessUser(asset))
       throw new ConflictException(
-        'La terminal no entra en contenedores de Podman rootless (solo en los de root)',
+        apiError('terminal.podman_rootless', 'The terminal does not enter rootless Podman containers (only root ones)'),
       );
     if (asset.type === 'lxc' && !VMID.test(String(proxmoxVmid(asset) ?? '')))
-      throw new ConflictException('El CT no tiene su vmid de Proxmox');
+      throw new ConflictException(apiError('terminal.ct_no_vmid', 'The CT has no Proxmox vmid'));
     let host: Asset | null = asset.connection ? asset : null;
     if (!host) {
       const ancestors = await findAncestorRows(m, asset.id);
@@ -548,14 +549,14 @@ export class TerminalService {
           .map((a) => byId.get(a.id))
           .find((a): a is Asset => !!a?.connection) ?? null;
     }
-    if (!host) throw new ConflictException('No hay un servidor con SSH por el que llegar al asset');
+    if (!host) throw new ConflictException(apiError('terminal.no_route', 'There is no server with SSH to reach the asset through'));
     if (!host.adminAccess)
       throw new ConflictException(
-        `${host.name} no tiene el acceso interactivo de administración activado`,
+        apiError('terminal.no_admin_access', '{{hostName}} does not have the interactive admin access turned on', { hostName: host.name }),
       );
     if (host.status !== 'active' || host.sshAuth !== 'ca_certificate' || !host.hostKeyFingerprint)
       throw new ConflictException(
-        `${host.name} no está activo, en modo CA y con la host key fijada`,
+        apiError('terminal.host_not_ready', '{{hostName}} is not active, in CA mode and with a pinned host key', { hostName: host.name }),
       );
     return { asset, host };
   }
@@ -616,7 +617,7 @@ interface SweptRow {
 }
 
 function conflictMessage(error: ConflictException | NotFoundException): string {
-  return (error.getResponse() as { message?: string }).message ?? 'Destino no válido';
+  return (error.getResponse() as { message?: string }).message ?? 'Invalid target';
 }
 
 /** sha256 en hex (de la cookie, calculado por el gateway) frente al de la sesión web. */

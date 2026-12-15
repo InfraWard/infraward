@@ -48,7 +48,7 @@ const uuid = new ParseUUIDPipe();
 @ApiTags('api-tokens')
 @ApiCookieAuth()
 @ApiUnauthorizedResponse()
-@ApiForbiddenResponse({ description: 'Exige la sesión web (no un token)' })
+@ApiForbiddenResponse({ description: 'Requires the web session (not a token)' })
 @SessionOnly()
 @Controller('auth/tokens')
 export class OwnApiTokensController {
@@ -65,9 +65,9 @@ export class OwnApiTokensController {
   @Post()
   @RecentAuth('api_token.create_write', (request) => isWriteToken(request))
   @ApiCreatedResponse({ type: CreatedApiTokenResponseDto })
-  @ApiBadRequestResponse({ description: 'Caducidad pasada o a más de un año' })
+  @ApiBadRequestResponse({ description: 'Expiry in the past or more than a year away' })
   @ApiConflictResponse({
-    description: 'Nombre repetido o demasiados tokens vigentes',
+    description: 'Repeated name or too many active tokens',
   })
   create(
     @CurrentUser() user: AuthenticatedUser,
@@ -94,7 +94,7 @@ export class OwnApiTokensController {
 @ApiCookieAuth()
 @ApiUnauthorizedResponse()
 @ApiForbiddenResponse({
-  description: 'Requiere users.manage y la sesión web',
+  description: 'Requires users.manage and the web session',
 })
 @Can('users.manage')
 @SessionOnly()

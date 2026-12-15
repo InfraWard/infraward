@@ -407,7 +407,7 @@ describe('Docker completo y Plesk (e2e)', { timeout: 120_000 }, () => {
       expect(job.state).toBe('completed');
       expect(job.result?.discoverers).toEqual(['docker-host']);
       expect(job.result?.warnings).toEqual([
-        "plesk: No se pudo leer Plesk: plesk db (databases) falló (código 1): ERROR 1054 (42S22) at line 1: Unknown column 'x'",
+        "plesk: Could not read Plesk: plesk db (databases) failed (code 1): ERROR 1054 (42S22) at line 1: Unknown column 'x'",
       ]);
       const missing = await db.query<{ n: number }[]>(
         `SELECT count(*)::int AS n FROM assets WHERE status = 'missing'`,
@@ -430,14 +430,15 @@ describe('Docker completo y Plesk (e2e)', { timeout: 120_000 }, () => {
       const meta = (asset.facts as unknown as CollectedFacts).infraward;
       expect(meta.sudoersOutdated).toBe(true);
       expect(meta.warnings).toEqual([
-        'sudoers desactualizado (v3, hace falta v4): genera un comando de actualización',
+        'outdated sudoers (v3, v4 is required): generate an update command',
       ]);
-      // Solo las notas de la v5 (rutas de los proxies), la v6 (procesos) y la v7 (sshd): no
-      // desactualizan.
+      // Solo las notas de la v5 (rutas de los proxies), la v6 (procesos), la v7 (sshd) y la v9
+      // (accesos): no desactualizan.
       expect(meta.sudoersNotes).toEqual([
-        expect.stringContaining('requiere sudoers v5'),
-        expect.stringContaining('requiere sudoers v6'),
-        expect.stringContaining('requiere sudoers v7'),
+        expect.stringContaining('requires sudoers v5'),
+        expect.stringContaining('requires sudoers v6'),
+        expect.stringContaining('requires sudoers v7'),
+        expect.stringContaining('requires sudoers v9'),
       ]);
       // El descubrimiento que encadena la recolección no ve `huerfano` ni `sin-uso`: no son missing.
       const left = await db.query<{ name: string; status: string }[]>(

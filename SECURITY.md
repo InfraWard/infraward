@@ -11,7 +11,7 @@ Only the latest released version of InfraWard receives security fixes. Please up
 Report them privately through one of these channels:
 
 - GitHub private vulnerability reporting: go to the repository's **Security** tab and click **Report a vulnerability**.
-- Email: **natanael@h4ckdata.es**
+- Email: **info@infraward.net**
 
 Please include as much of the following as you can:
 

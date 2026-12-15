@@ -1,7 +1,12 @@
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { Notification } from '@infraward/domain';
-import { NOTIFICATION_MAX_ITEMS } from '@infraward/shared-types';
+import {
+  andMore,
+  NOTIFICATION_MAX_ITEMS,
+  pluralMessage,
+  renderUiMessage,
+} from '@infraward/shared-types';
 import { DataSource } from 'typeorm';
 import { PrioritizeTrigger } from '../intel/prioritize-trigger.js';
 
@@ -44,13 +49,17 @@ export class AcceptanceExpiry {
       }
       for (const [assetId, list] of byAsset) {
         const cves = [...new Map(list.map((r) => [r.vulnerability_id, r])).values()];
-        const names = cves.slice(0, 5).map((r) => r.vulnerability_id);
-        const more = cves.length > 5 ? ` y ${cves.length - 5} más` : '';
+        const text = pluralMessage('messages.acceptance_expired', cves.length, {
+          asset: list[0]!.asset_name,
+          names: cves.slice(0, 5).map((r) => r.vulnerability_id).join(', '),
+          more: andMore(cves.length, 5),
+        });
         await m.insert(Notification, {
           kind: 'finding_acceptance_expired',
           assetId,
           assetName: list[0]!.asset_name,
-          message: `${list[0]!.asset_name}: caducó el riesgo aceptado de ${cves.length === 1 ? '1 CVE' : `${cves.length} CVE`}, vuelve a estar abierto — ${names.join(', ')}${more}`,
+          message: renderUiMessage(text),
+          text,
           items: cves.slice(0, NOTIFICATION_MAX_ITEMS).map((r) => ({
             id: r.vulnerability_id,
             name: `${r.vulnerability_id} (${r.package_name})`,
@@ -62,7 +71,7 @@ export class AcceptanceExpiry {
       return rows.length;
     });
     if (reopened > 0) {
-      this.logger.log(`Riesgo aceptado caducado: ${reopened} finding(s) reabierto(s)`);
+      this.logger.log(`Accepted risk expired: ${reopened} finding(s) reopened`);
       await this.prioritize?.request('aceptaciones caducadas');
     }
     return reopened;

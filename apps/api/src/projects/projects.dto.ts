@@ -59,7 +59,7 @@ export class CreateProjectDto implements CreateProjectRequest {
     type: String,
     nullable: true,
     example: '#0d9488',
-    description: '`#rrggbb`; null = sin color',
+    description: '`#rrggbb`; null = no color',
   })
   @IsOptional()
   @Matches(COLOR_PATTERN)
@@ -95,7 +95,7 @@ export class SetProjectMemberDto implements SetProjectMemberRequest {
   @ApiProperty({
     enum: PROJECT_MEMBERSHIP_MODES,
     description:
-      'include: entra el asset y lo que contiene; exclude: excepción, sale aunque lo herede',
+      'include: the asset and what it contains join; exclude: exception, left out even if inherited',
   })
   @IsIn(PROJECT_MEMBERSHIP_MODES)
   mode: ProjectMembershipMode;
@@ -106,7 +106,7 @@ export class SetTagStyleDto implements SetTagStyleRequest {
     type: String,
     nullable: true,
     example: '#2563eb',
-    description: '`#rrggbb`; null = sin color',
+    description: '`#rrggbb`; null = no color',
   })
   @ValidateIf((_o, v) => v !== null)
   @Matches(COLOR_PATTERN)
@@ -119,7 +119,7 @@ export class ProjectStatsDto implements ProjectStats {
     properties: Object.fromEntries(
       ASSET_TYPES.map((t) => [t, { type: 'integer' }]),
     ),
-    description: 'Assets no retirados por tipo (heredados incluidos)',
+    description: 'Non-retired assets by type (inherited included)',
   })
   assetsByType: Partial<Record<AssetType, number>>;
 
@@ -142,7 +142,7 @@ export class ProjectStatsDto implements ProjectStats {
   })
   fixableFindings: Record<'CRITICAL' | 'HIGH', number>;
 
-  @ApiProperty({ description: 'CVE distintos con algún finding abierto' })
+  @ApiProperty({ description: 'Distinct CVEs with some open finding' })
   openVulnerabilities: number;
 }
 
@@ -188,7 +188,7 @@ export class ProjectDetailDto
 {
   @ApiProperty({
     type: [ProjectMemberDto],
-    description: 'Filas directas (incluidos y excepciones)',
+    description: 'Direct rows (included and exceptions)',
   })
   members: ProjectMemberDto[];
 }
@@ -199,7 +199,7 @@ export class ProjectMembershipSourceDto {
 
   @ApiPropertyOptional({
     type: AssetSummaryDto,
-    description: 'inherited: antepasado con la fila',
+    description: 'inherited: ancestor with the row',
   })
   from?: AssetSummaryDto;
 }
@@ -215,7 +215,7 @@ export class AssetProjectsDto implements AssetProjects {
 
   @ApiProperty({
     type: [ProjectDto],
-    description: 'Excepciones propias del asset',
+    description: 'Own exceptions of the asset',
   })
   excluded: ProjectDto[];
 }
@@ -224,7 +224,7 @@ export class TagInfoDto implements TagInfo {
   @ApiProperty()
   tag: string;
 
-  @ApiProperty({ description: 'Assets no retirados con el tag' })
+  @ApiProperty({ description: 'Non-retired assets with the tag' })
   assets: number;
 
   @ApiProperty({ type: String, nullable: true })

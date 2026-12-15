@@ -112,11 +112,11 @@ export function podmanRootlessWarnings(info: Pick<PodmanUsers, 'detected'>): str
     const state = podmanUserState(u);
     if (state === 'not_enabled' && u.containers > 0)
       warnings.push(
-        `${u.containers} contenedor${u.containers === 1 ? '' : 'es'} de Podman rootless de ${who} sin inventariar: habilítalo desde la ficha («Usuarios de Podman»)`,
+        `${u.containers} rootless Podman container${u.containers === 1 ? '' : 's'} of ${who} not in the inventory: enable it from the asset page ("Podman users")`,
       );
     else if (state === 'no_socket')
       warnings.push(
-        `Podman rootless de ${who}: sin socket activo, sus contenedores no se ven (vuelve a habilitarlo desde la ficha)`,
+        `Rootless Podman of ${who}: no active socket, its containers are not visible (enable it again from the asset page)`,
       );
   }
   return warnings;

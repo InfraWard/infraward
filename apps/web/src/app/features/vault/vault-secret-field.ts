@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { Component, computed, input, model, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
@@ -29,7 +30,7 @@ function browserRandom(n: number): Uint8Array {
  */
 @Component({
   selector: 'app-vault-secret-field',
-  imports: [FormsModule, ButtonModule, CheckboxModule, InputNumberModule, PasswordModule, TooltipModule],
+  imports: [TranslocoPipe, FormsModule, ButtonModule, CheckboxModule, InputNumberModule, PasswordModule, TooltipModule],
   template: `
     <div class="secret-field">
       <label [for]="inputId()">{{ label() }}</label>
@@ -42,7 +43,7 @@ function browserRandom(n: number): Uint8Array {
           [toggleMask]="true"
           [maxlength]="max"
           autocomplete="new-password"
-          placeholder="Escríbela o genera una"
+          [placeholder]="'vault.secretField.escribela_o_genera_una' | transloco"
           fluid
           data-field="secret"
         />
@@ -51,22 +52,22 @@ function browserRandom(n: number): Uint8Array {
           severity="secondary"
           [text]="true"
           [disabled]="!value()"
-          ariaLabel="Copiar la contraseña"
-          [pTooltip]="copied() ? 'Copiada: se borra del portapapeles en ' + clearSeconds + ' s' : 'Copiar la contraseña'"
+          [ariaLabel]="'vault.secretField.copiar_la_contrasena' | transloco"
+          [pTooltip]="copied() ? ('vault.secretField.copiada_se_borra_del' | transloco) + clearSeconds + ' s' : ('vault.secretField.copiar_la_contrasena' | transloco)"
           (onClick)="copySecret()"
           data-action="copy-secret"
         />
       </div>
       <div class="generator">
         <p-button
-          label="Generar"
+          [label]="'vault.secretField.generar' | transloco"
           icon="bi bi-magic"
           size="small"
           severity="secondary"
           (onClick)="generate()"
           data-action="generate"
         />
-        <label class="inline" for="{{ inputId() }}-length">Longitud</label>
+        <label class="inline" for="{{ inputId() }}-length">{{ 'vault.secretField.longitud' | transloco }}</label>
         <p-inputnumber
           [inputId]="inputId() + '-length'"
           [(ngModel)]="length"
@@ -77,7 +78,7 @@ function browserRandom(n: number): Uint8Array {
         />
         <span class="inline">
           <p-checkbox [inputId]="inputId() + '-symbols'" [(ngModel)]="symbols" [binary]="true" />
-          <label [for]="inputId() + '-symbols'">Símbolos</label>
+          <label [for]="inputId() + '-symbols'">{{ 'vault.secretField.simbolos' | transloco }}</label>
         </span>
       </div>
       @if (generated()) {
@@ -93,8 +94,8 @@ function browserRandom(n: number): Uint8Array {
                 size="small"
                 severity="secondary"
                 [text]="true"
-                ariaLabel="Copiar el comando"
-                pTooltip="Copiar el comando"
+                [ariaLabel]="'vault.secretField.copiar_el_comando' | transloco"
+                [pTooltip]="'vault.secretField.copiar_el_comando' | transloco"
                 (onClick)="copy(line)"
               />
             </div>
@@ -103,8 +104,7 @@ function browserRandom(n: number): Uint8Array {
             <small class="text-muted">{{ note }}</small>
           }
           <small class="text-muted">
-            InfraWard no la aplica: ejecútalo tú en el servidor y pega la contraseña cuando la pida
-            (no va en la línea de órdenes ni en el historial).
+            {{ 'vault.secretField.infraward_no_la_aplica' | transloco }}
           </small>
         </div>
       }
@@ -168,7 +168,7 @@ function browserRandom(n: number): Uint8Array {
 })
 export class VaultSecretField {
   readonly inputId = input.required<string>();
-  readonly label = input('Contraseña');
+  readonly label = input(translate('vault.secretField.contrasena'));
   readonly kind = input<VaultEntryKind>('console');
   readonly username = input<string | null>(null);
   readonly roles = input<readonly string[]>([]);

@@ -93,7 +93,7 @@ describe('docker-archive de un almacén rootless', () => {
       ),
     );
     await expect(verifyImageArchive(write(tar), imageId)).rejects.toThrow(
-      'La capa 2 no es la del config de la imagen',
+      'Layer 2 is not the one in the image config',
     );
   });
 
@@ -101,7 +101,7 @@ describe('docker-archive de un almacén rootless', () => {
     const { tar } = dockerArchive(['otra']);
     await expect(
       verifyImageArchive(write(tar), `sha256:${'b'.repeat(64)}`),
-    ).rejects.toThrow('El config no es el de la imagen pedida');
+    ).rejects.toThrow('The config is not the one of the requested image');
   });
 
   it('rechaza nombres repetidos (cada herramienta lee una copia distinta)', async () => {
@@ -109,7 +109,7 @@ describe('docker-archive de un almacén rootless', () => {
       ...files,
       [`${sha('capa')}.tar`, 'otra capa'],
     ]);
-    await expect(verifyImageArchive(write(tar), imageId)).rejects.toThrow(/repetido/);
+    await expect(verifyImageArchive(write(tar), imageId)).rejects.toThrow(/Repeated file/);
   });
 
   it('rechaza un layout OCI (index.json) y un tar sin manifest.json o cortado', async () => {
@@ -120,7 +120,7 @@ describe('docker-archive de un almacén rootless', () => {
     await expect(verifyImageArchive(write(good), imageId)).rejects.toThrow(/index\.json/);
     await expect(
       verifyImageArchive(write(tar([['otro', 'x']])), imageId),
-    ).rejects.toThrow('El archivo no trae manifest.json');
+    ).rejects.toThrow('The archive has no manifest.json');
     await expect(
       verifyImageArchive(write(dockerArchive(['capa']).tar.subarray(0, 700)), imageId),
     ).rejects.toBeInstanceOf(ImageArchiveError);

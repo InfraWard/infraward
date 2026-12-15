@@ -9,6 +9,16 @@ export interface RecordableJob {
   data: unknown;
   /** Milisegundos (Date.now()) en que se creó. */
   timestamp: number;
+  /**
+   * Opciones con que se encoló. Si `jobId` (el pedido) no es el `id` devuelto, BullMQ lo
+   * deduplicó contra otro job que ya estaba en cola.
+   */
+  opts?: { jobId?: string };
+}
+
+/** El job lo creó esta llamada (no es uno anterior devuelto por la deduplicación). */
+export function isNewJob(job: RecordableJob): boolean {
+  return !job.opts?.jobId || job.opts.jobId === job.id;
 }
 
 const MESSAGE_MAX = 500;
@@ -52,8 +62,13 @@ export async function jobAssetId(
 
 /**
  * Registra un job recién encolado, con el job o lote del que cuelga o, si no cuelga de nada, qué
- * lo lanzó (`trigger`). Si ya existe (BullMQ devolvió el que estaba en cola por la deduplicación,
- * o el worker se adelantó), no lo toca.
+ * lo lanzó (`trigger`). Si BullMQ lo deduplicó (devolvió el que ya estaba en cola), no lo toca:
+ * su fila y su origen son los del job original.
+ *
+ * El worker puede adelantarse: el job se encola antes de registrarlo y, si empieza enseguida,
+ * el `JobRunTracker` crea la fila con el evento `active`, sin saber qué job lo encoló. En ese
+ * caso solo se completan `parent_job_id` y `trigger` (el estado, el progreso y las fechas son
+ * del tracker).
  */
 export async function recordQueuedJob(
   manager: EntityManager,
@@ -64,11 +79,14 @@ export async function recordQueuedJob(
   if (!job.id) return;
   const assetId = await jobAssetId(manager, job.name, job.data);
   await manager.query(
-    `INSERT INTO job_runs (id, name, queue, asset_id, asset_name, state, parent_job_id, trigger,
-                           created_at)
+    `INSERT INTO job_runs AS r (id, name, queue, asset_id, asset_name, state, parent_job_id,
+                                trigger, created_at)
      SELECT $1, $2, $3, a.id, a.name, 'queued', $5, $7, to_timestamp($6 / 1000.0)
        FROM (SELECT 1) one LEFT JOIN assets a ON a.id = $4
-     ON CONFLICT (id) DO NOTHING`,
+     ON CONFLICT (id) DO UPDATE SET parent_job_id = EXCLUDED.parent_job_id,
+                                    trigger = EXCLUDED.trigger
+      WHERE $8 AND r.parent_job_id IS NULL AND r.trigger IS NULL
+        AND (EXCLUDED.parent_job_id IS NOT NULL OR EXCLUDED.trigger IS NOT NULL)`,
     [
       job.id,
       job.name as JobName,
@@ -77,6 +95,7 @@ export async function recordQueuedJob(
       parentJobId,
       job.timestamp,
       parentJobId ? null : trigger,
+      isNewJob(job),
     ],
   );
 }

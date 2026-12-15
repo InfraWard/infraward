@@ -20,7 +20,7 @@ describe('reportProgress', () => {
       },
       async () => {
         await reportProgress(job, 10, 'Leyendo la host key');
-        await reportProgress(job, 100, 'Fallo: No se pudo leer la host key');
+        await reportProgress(job, 100, 'Failed: No se pudo leer la host key');
       },
     );
     expect(log.entries.map((e) => [e.level, e.message, e.progress])).toEqual([

@@ -36,12 +36,12 @@ export class CollectionController {
   @Post(':id/collect')
   @Can('assets.operate')
   @HttpCode(HttpStatus.ACCEPTED)
-  @ApiForbiddenResponse({ description: 'Sin el permiso necesario para su rol' })
+  @ApiForbiddenResponse({ description: 'Without the permission its role requires' })
   @ApiAcceptedResponse({ type: EnqueueJobResponseDto })
   @ApiNotFoundResponse()
   @ApiConflictResponse({
     description:
-      'El asset no está dado de alta o no se puede recoger (sin conexión SSH, VM, CT parado…)',
+      'The asset is not enrolled or cannot be collected (no SSH connection, VM, stopped CT…)',
   })
   collect(@Param('id', ParseUUIDPipe) id: string): Promise<EnqueueJobResponse> {
     return this.collection.collect(id);
@@ -55,12 +55,12 @@ export class CollectionController {
   @Post(':id/discover')
   @Can('assets.operate')
   @HttpCode(HttpStatus.ACCEPTED)
-  @ApiForbiddenResponse({ description: 'Sin el permiso necesario para su rol' })
+  @ApiForbiddenResponse({ description: 'Without the permission its role requires' })
   @ApiAcceptedResponse({ type: EnqueueJobResponseDto })
   @ApiNotFoundResponse()
   @ApiConflictResponse({
     description:
-      'El asset no tiene un rol con descubridor o no es un servidor activo con conexión',
+      'The asset has no role with a discoverer or is not an active server with a connection',
   })
   discover(
     @Param('id', ParseUUIDPipe) id: string,

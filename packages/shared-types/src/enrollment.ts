@@ -1,3 +1,4 @@
+import { uiText } from './i18n.js';
 // Contratos del alta de servidores (DESIGN §7).
 import type { Asset, AssetStatus } from './assets.js';
 import type { InventoryPolicyFields } from './inventory.js';
@@ -26,8 +27,10 @@ export const ENROLL_SSH_USER = 'inventory';
  *   y, por su socket, de los usuarios rootless de `/etc/infraward/podman-users`; `podman save`
  *   para escanear las imágenes) y `podman-users` (usuarios de esa lista y contenedores rootless
  *   de otros usuarios, para avisar de los que no se ven).
+ * - v9: `auth-log <epoch>` (log de autenticación de sshd, sudo y su desde esa fecha y huellas de
+ *   los `authorized_keys`, filtrado en el propio servidor) para los avisos de accesos (issue #11).
  */
-export const SUDOERS_VERSION = 8;
+export const SUDOERS_VERSION = 9;
 
 /**
  * Qué pasa si al servidor le falta una capacidad: `outdated` = aviso «sudoers desactualizado»
@@ -58,14 +61,17 @@ export const SUDOERS_CAPABILITIES = {
     version: 4,
     roles: ['*'],
     onMissing: 'outdated',
-    description:
-      'puertos, hardware y consultas de Docker, Proxmox y Plesk (ayudante de root de la v4)',
+    get description() {
+    return uiText('enrollment.puertos_hardware_y_consultas');
+  },
   },
   'docker.save': {
     version: 4,
     roles: ['docker-host'],
     onMissing: 'outdated',
-    description: 'imágenes sin escanear con Trivy (hace falta docker save)',
+    get description() {
+    return uiText('enrollment.imagenes_sin_escanear_con');
+  },
   },
   // v8: Podman (rootful y rootless de los usuarios de la lista). Con un sudoers anterior el
   // ayudante rechaza las consultas `podman-*`: el host no se lista.
@@ -73,15 +79,17 @@ export const SUDOERS_CAPABILITIES = {
     version: 8,
     roles: ['podman-host'],
     onMissing: 'outdated',
-    description:
-      'contenedores, imágenes, volúmenes y redes de Podman (y el escaneo de sus imágenes)',
+    get description() {
+    return uiText('enrollment.contenedores_imagenes_volumenes_y');
+  },
   },
   plesk: {
     version: 4,
     roles: ['plesk'],
     onMissing: 'outdated',
-    description:
-      'dominios, suscripciones, bases de datos y certificados de Plesk',
+    get description() {
+    return uiText('enrollment.dominios_suscripciones_bases_de');
+  },
   },
   // v5: qué servicio sirve cada dominio. Sin ella el inventario está completo; solo se corta el
   // camino de los dominios en ese proxy.
@@ -89,8 +97,9 @@ export const SUDOERS_CAPABILITIES = {
     version: 5,
     roles: ['*'],
     onMissing: 'note',
-    description:
-      'rutas de nginx, Nginx Proxy Manager, Traefik y Caddy (qué servicio sirve cada dominio)',
+    get description() {
+    return uiText('enrollment.rutas_de_nginx_nginx');
+  },
   },
   // v6: qué paquete es de qué proceso. Sin ella la prioridad de los paquetes del servidor no
   // sabe si están en marcha ni en qué puertos escuchan.
@@ -98,8 +107,9 @@ export const SUDOERS_CAPABILITIES = {
     version: 6,
     roles: ['*'],
     onMissing: 'note',
-    description:
-      'qué paquetes usan los procesos en marcha y en escucha (prioridad de las vulnerabilidades)',
+    get description() {
+    return uiText('enrollment.que_paquetes_usan_los');
+  },
   },
   // v7: configuración efectiva de sshd (`sshd -T`, solo la autenticación) para avisar del login
   // de root o por contraseña (caja fuerte, QoL-7).
@@ -107,8 +117,19 @@ export const SUDOERS_CAPABILITIES = {
     version: 7,
     roles: ['*'],
     onMissing: 'note',
-    description:
-      'si sshd admite el login de root o por contraseña (configuración efectiva de sshd)',
+    get description() {
+    return uiText('enrollment.si_sshd_admite_el');
+  },
+  },
+  // v9: accesos (logins SSH, sudo, su) y claves de `authorized_keys` para los avisos de
+  // intrusión (issue #11). Sin ella no hay avisos de accesos en ese servidor.
+  authlog: {
+    version: 9,
+    roles: ['*'],
+    onMissing: 'note',
+    get description() {
+    return uiText('enrollment.accesos_por_ssh_sudo');
+  },
   },
 } as const satisfies Record<string, SudoersCapability>;
 export type SudoersCapabilityName = keyof typeof SUDOERS_CAPABILITIES;
@@ -179,7 +200,7 @@ export function sudoersGaps(
   for (const [v, list] of [...notes].sort(([a], [b]) => a - b)) {
     const text = list.join(' y ');
     gaps.notes.push(
-      `${text.charAt(0).toUpperCase()}${text.slice(1)}: requiere sudoers v${v}. Vuelve a ejecutar el script de alta para actualizarlo`,
+      uiText('enrollment.requiere_sudoers_v_vuelve', { charAt: text.charAt(0).toUpperCase(), slice: text.slice(1), v }),
     );
   }
   return gaps;

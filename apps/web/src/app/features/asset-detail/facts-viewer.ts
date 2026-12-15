@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { Component, computed, input, linkedSignal, signal } from '@angular/core';
 
 type Kind = 'object' | 'array' | 'primitive';
@@ -12,7 +13,7 @@ export const FACTS_PAGE = 100;
  */
 @Component({
   selector: 'app-facts-viewer',
-  imports: [FactsViewer],
+  imports: [TranslocoPipe, FactsViewer],
   template: `
     @if (kind() === 'primitive') {
       <span class="entry">
@@ -44,7 +45,7 @@ export const FACTS_PAGE = 100;
           @if (hidden() > 0) {
             <li>
               <button type="button" class="more" (click)="limit.set(limit() + pageSize)">
-                Mostrar {{ hidden() > pageSize ? pageSize : hidden() }} más (quedan {{ hidden() }})
+                {{ 'assetDetail.factsViewer.mostrar_mas_quedan' | transloco: { hidden: (hidden() > pageSize ? pageSize : hidden()), hidden2: hidden() } }}
               </button>
             </li>
           }
@@ -137,8 +138,8 @@ export class FactsViewer {
   protected readonly meta = computed(() => {
     const n = this.entries().length;
     return this.kind() === 'array'
-      ? `[${n} ${n === 1 ? 'elemento' : 'elementos'}]`
-      : `{${n} ${n === 1 ? 'clave' : 'claves'}}`;
+      ? `[${n} ${n === 1 ? translate('assetDetail.factsViewer.elemento') : translate('assetDetail.factsViewer.elementos')}]`
+      : `{${n} ${n === 1 ? translate('assetDetail.factsViewer.clave') : translate('assetDetail.factsViewer.claves')}}`;
   });
 
   protected readonly valueClass = computed(() => {

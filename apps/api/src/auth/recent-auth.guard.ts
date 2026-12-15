@@ -66,14 +66,14 @@ export class RecentAuthGuard implements CanActivate {
         RECENT_AUTH_REQUIRED,
         rule,
         null,
-        'Esta acción solo se puede hacer desde la web, confirmando tu identidad',
+        'This action can only be done from the web, confirming your identity',
       );
     } else if (session.authMethod === 'password' && !request.user?.mfaEnabled) {
       error = this.error(
         MFA_REQUIRED_FOR_ACTION,
         rule,
         'totp',
-        'Activa la verificación en dos pasos en tu perfil para hacer esto',
+        'Turn on two-step verification in your profile to do this',
       );
     } else if (isRecentlyAuthenticated(session, this.maxAgeMs)) {
       return true;
@@ -82,7 +82,7 @@ export class RecentAuthGuard implements CanActivate {
         RECENT_AUTH_REQUIRED,
         rule,
         session.authMethod === 'oidc' ? 'oidc' : 'totp',
-        'Confirma tu identidad para continuar',
+        'Confirm your identity to continue',
       );
     }
     await this.audit.record(auditActorOf(request), 'auth.reauth_required', {

@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { DatePipe } from '@angular/common';
 import {
   Component,
@@ -47,7 +48,7 @@ type Loaded<T> =
  */
 @Component({
   selector: 'app-asset-runs',
-  imports: [
+  imports: [TranslocoPipe, 
     DatePipe,
     RouterLink,
     JobLogView,
@@ -81,10 +82,10 @@ type Loaded<T> =
         >
           <ng-template #header>
             <tr>
-              <th scope="col">Fecha</th>
-              <th scope="col">Tipo</th>
-              <th scope="col">Estado</th>
-              <th scope="col">Duración</th>
+              <th scope="col">{{ 'assetDetail.runs.fecha' | transloco }}</th>
+              <th scope="col">{{ 'assetDetail.runs.tipo' | transloco }}</th>
+              <th scope="col">{{ 'assetDetail.runs.estado' | transloco }}</th>
+              <th scope="col">{{ 'assetDetail.runs.duracion' | transloco }}</th>
             </tr>
           </ng-template>
           <ng-template #body let-r>
@@ -96,33 +97,32 @@ type Loaded<T> =
               <td>
                 <p-tag [value]="stateLabels[r.state]" [severity]="stateSeverity[r.state]" />
                 @if (!r.hasLog && !isRunning(r)) {
-                  <i class="bi bi-journal-x muted no-log" title="Sin log" aria-label="Sin log"></i>
+                  <i class="bi bi-journal-x muted no-log" [title]="'assetDetail.runs.sin_log' | transloco" [attr.aria-label]="'assetDetail.runs.sin_log' | transloco"></i>
                 }
               </td>
               <td class="nowrap">{{ duration(r.durationMs) }}</td>
             </tr>
           </ng-template>
           <ng-template #emptymessage>
-            <tr><td colspan="4" class="muted">Sin ejecuciones: aún no se ha recogido ni escaneado.</td></tr>
+            <tr><td colspan="4" class="muted">{{ 'assetDetail.runs.sin_ejecuciones_aun_no' | transloco }}</td></tr>
           </ng-template>
         </p-table>
-        <p class="muted small">Los logs antiguos se borran automáticamente pasado un tiempo.</p>
+        <p class="muted small">{{ 'assetDetail.runs.los_logs_antiguos_se' | transloco }}</p>
       </div>
 
       <div class="log-panel">
         @if (selectedRun() && !canReadLog()) {
           <p-message severity="info" icon="bi bi-lock" data-log-forbidden>
-            Ver el log de una ejecución requiere permiso para operar el inventario (admin, editor u
-            operador): lleva errores de los servidores.
+            {{ 'assetDetail.runs.ver_el_log_de' | transloco }}
           </p-message>
         } @else if (selectedRun(); as run) {
           <div class="log-head">
             <h3>
               <i [class]="'bi ' + jobIcons[run.name]" aria-hidden="true"></i>
-              {{ jobLabels[run.name] ?? run.name }} del {{ run.createdAt | date: 'medium' }}
+              {{ 'assetDetail.runs.del' | transloco: { name: (jobLabels[run.name] ?? run.name), createdAt: (run.createdAt | date: 'medium') } }}
             </h3>
             <a [routerLink]="['/activity', run.id]" class="open-activity" data-open-activity>
-              Ver en la Actividad <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+              {{ 'assetDetail.runs.ver_en_la_actividad' | transloco }} <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
             </a>
           </div>
           @if (log(); as l) {
@@ -136,8 +136,7 @@ type Loaded<T> =
           }
         } @else {
           <p class="muted">
-            Cada recolección, descubrimiento o escaneo guarda su log: pasos, comandos con su duración,
-            errores y resultado (sin secretos). Selecciona una para verlo.
+            {{ 'assetDetail.runs.cada_recoleccion_descubrimiento_o' | transloco }}
           </p>
         }
       </div>
@@ -231,7 +230,7 @@ export class AssetRuns {
           catchError((err: unknown) =>
             of<Loaded<Page<JobRunSummary>>>({
               state: 'error',
-              message: apiErrorMessage(err, 'No se pudieron cargar las ejecuciones.'),
+              message: apiErrorMessage(err, translate('assetDetail.runs.no_se_pudieron_cargar')),
             }),
           ),
           startWith<Loaded<Page<JobRunSummary>>>({ state: 'loading' }),
@@ -268,7 +267,7 @@ export class AssetRuns {
               catchError((err: unknown) =>
                 of<Loaded<JobRunLog>>({
                   state: 'error',
-                  message: apiErrorMessage(err, 'No se pudo cargar el log.'),
+                  message: apiErrorMessage(err, translate('assetDetail.runs.no_se_pudo_cargar')),
                 }),
               ),
               startWith<Loaded<JobRunLog>>({ state: 'loading' }),

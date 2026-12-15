@@ -499,7 +499,7 @@ describe('ScanProcessor: image.scan', () => {
       backfillHostId: 'ct-100',
       stream: { code: 1, stderr: 'Error response from daemon: no such image' },
     });
-    await expect(failing.process()).rejects.toThrow(/docker save falló/);
+    await expect(failing.process()).rejects.toThrow(/docker save failed/);
     expect(failing.scheduler.afterBackfill).toHaveBeenCalledOnce();
     // Sigue escaneada con su escaneo anterior; el motivo, anotado.
     expect(failing.image.scanStatus).toBe('scanned');
@@ -517,19 +517,19 @@ describe('ScanProcessor: image.scan', () => {
           },
         ],
       },
-      /^Supera TRIVY_MAX_IMAGE_SIZE \(4\.66 GiB > 1 MiB\)$/,
+      /^Exceeds TRIVY_MAX_IMAGE_SIZE \(4\.66 GiB > 1 MiB\)$/,
       false,
     ],
     [
       'la imagen sin uso supera el límite (tamaño de su ficha)',
       { containers: [], hosts: ['ct-100'], imageSize: '5000000000' },
-      /^Supera TRIVY_MAX_IMAGE_SIZE \(4\.66 GiB > 1 MiB\)$/,
+      /^Exceeds TRIVY_MAX_IMAGE_SIZE \(4\.66 GiB > 1 MiB\)$/,
       false,
     ],
     [
       'ningún host tiene ya la imagen',
       { containers: [], hosts: [] },
-      /^Ningún host del inventario tiene esta imagen$/,
+      /^No host in the inventory has this image$/,
       false,
     ],
     [
@@ -541,19 +541,19 @@ describe('ScanProcessor: image.scan', () => {
           facts: { infraward: { sudoersVersion: 1 } },
         },
       },
-      /docker01: sudoers desactualizado \(v1 < v4\)/,
+      /docker01: outdated sudoers \(v1 < v4\)/,
       false,
     ],
     [
       'la descarga supera el límite',
       { stream: { limit: 'size' as const, code: null } },
-      /Supera TRIVY_MAX_IMAGE_SIZE/,
+      /Exceeds TRIVY_MAX_IMAGE_SIZE/,
       true,
     ],
     [
       'la descarga agota el tiempo',
       { stream: { limit: 'time' as const, code: null } },
-      /Tiempo agotado tras 60 s/,
+      /Timed out after 60 s/,
       true,
     ],
     [
@@ -566,7 +566,7 @@ describe('ScanProcessor: image.scan', () => {
           stderr: 'sudo: a password is required\n',
         },
       },
-      /sudo no permite docker save/,
+      /sudo does not allow docker save/,
       true,
     ],
     [
@@ -579,13 +579,13 @@ describe('ScanProcessor: image.scan', () => {
           stderr: 'infraward-query: rechazado: consulta desconocida\n',
         },
       },
-      /sudo no permite docker save.*sudoers v4/,
+      /sudo does not allow docker save.*sudoers v4/,
       true,
     ],
     [
       'Trivy agota el tiempo',
       { scan: 'timeout' as const },
-      /Tiempo agotado/,
+      /Timed out/,
       true,
     ],
   ])(
@@ -611,7 +611,7 @@ describe('ScanProcessor: image.scan', () => {
     await t.process();
     expect(t.image.scanStatus).toBe('scanned');
     expect(t.image.scanReason).toMatch(
-      /^Último re-escaneo no completado: Supera/,
+      /^Last rescan not completed: Exceeds/,
     );
   });
 
@@ -620,12 +620,12 @@ describe('ScanProcessor: image.scan', () => {
       stream: { code: 1, stderr: 'Error response from daemon: no such image' },
     });
     await expect(t.process()).rejects.toThrow(
-      'docker save falló (código 1): Error response from daemon: no such image',
+      'docker save failed (code 1): Error response from daemon: no such image',
     );
     expect(t.image).toMatchObject({
       scanStatus: 'failed',
       scanReason:
-        'docker save falló (código 1): Error response from daemon: no such image',
+        'docker save failed (code 1): Error response from daemon: no such image',
     });
     // Cada réplica trabaja en su subdirectorio (aquí, sin nombre reservado: `local`).
     expect(readdirSync(join(base, 'local'))).toEqual([]);
@@ -709,14 +709,14 @@ describe('ScanProcessor: image.scan', () => {
     it('si ninguna copia rootless cuadra, falla con el motivo y no se guarda', async () => {
       const verify = vi.mocked(verifyImageArchive);
       verify.mockClear();
-      verify.mockRejectedValueOnce(new ImageArchiveError('El config no es el de la imagen pedida'));
+      verify.mockRejectedValueOnce(new ImageArchiveError('The config is not the one of the requested image'));
       const t = setup({
         host: podmanHost(),
         route: { ...NODE_ROUTE, via: undefined },
         rootlessUids: [1000],
         streams: [notFound, {}],
       });
-      await expect(t.process()).rejects.toThrow(/podman save falló \(código 125\)/);
+      await expect(t.process()).rejects.toThrow(/podman save failed \(code 125\)/);
       expect(t.image.scanStatus).toBe('failed');
     });
 
@@ -735,7 +735,7 @@ describe('ScanProcessor: image.scan', () => {
     it('si nadie la tiene, falla con el error del primero', async () => {
       const t = setup({ host: podmanHost(), rootlessUids: [1000], streams: [notFound, notFound] });
       await expect(t.process()).rejects.toThrow(
-        `podman save falló (código 125): Error: ${IMAGE}: image not known`,
+        `podman save failed (code 125): Error: ${IMAGE}: image not known`,
       );
       expect(t.streamed).toHaveLength(2);
     });
@@ -758,7 +758,7 @@ describe('ScanProcessor: image.scan', () => {
       await expect(t.process()).resolves.toMatchObject({
         scanStatus: 'skipped',
         scanReason: expect.stringMatching(
-          /podman01: sudoers desactualizado \(v7 < v8\).*podman save/,
+          /podman01: outdated sudoers \(v7 < v8\).*podman save/,
         ) as string,
       });
       expect(t.streamed).toHaveLength(0);
@@ -793,7 +793,7 @@ describe('ScanProcessor: image.scan', () => {
       },
       indexDigests: [other],
     });
-    await expect(bad.process()).rejects.toThrow(/no coincide con el image ID/);
+    await expect(bad.process()).rejects.toThrow(/does not match the requested image ID/);
     expect(bad.image.scanStatus).toBe('failed');
     // Cada réplica trabaja en su subdirectorio (aquí, sin nombre reservado: `local`).
     expect(readdirSync(join(base, 'local'))).toEqual([]);
@@ -801,7 +801,7 @@ describe('ScanProcessor: image.scan', () => {
 
   it('rechaza un image ID mal formado sin tocar nada', async () => {
     const t = setup({ imageId: 'nginx; rm -rf /' });
-    await expect(t.process()).rejects.toThrow('Image ID no válido');
+    await expect(t.process()).rejects.toThrow('Invalid image ID');
     expect(t.streamed).toEqual([]);
     expect(t.updates).toEqual([]);
   });

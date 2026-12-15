@@ -1,3 +1,4 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { Component, computed, inject, input } from '@angular/core';
 import { Router } from '@angular/router';
 import { ProjectFilter } from '../../shared/project-filter';
@@ -11,12 +12,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  */
 @Component({
   selector: 'app-dashboard',
-  imports: [DashboardBoard, ProjectFilter],
+  imports: [TranslocoPipe, DashboardBoard, ProjectFilter],
   template: `
     <header class="page-head">
       <div>
-        <h1><i class="bi bi-speedometer2" aria-hidden="true"></i> Panel</h1>
-        <p>Lo que hay, lo que hay que corregir y lo que pide atención.</p>
+        <h1><i class="bi bi-speedometer2" aria-hidden="true"></i> {{ 'dashboard.panel' | transloco }}</h1>
+        <p>{{ 'dashboard.lo_que_hay_lo' | transloco }}</p>
       </div>
       <app-project-filter
         [value]="projectId()"

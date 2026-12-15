@@ -1,3 +1,4 @@
+import { apiError } from '../common/api-error.js';
 import { getQueueToken } from '@nestjs/bullmq';
 import {
   Injectable,
@@ -224,7 +225,7 @@ export class JobsService implements OnModuleDestroy {
         };
       }
     }
-    throw new NotFoundException('Job no encontrado');
+    throw new NotFoundException(apiError('job.not_found', 'Job not found'));
   }
 
   /**

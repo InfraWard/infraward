@@ -1,3 +1,4 @@
+import { apiError } from '../../common/api-error.js';
 import {
   ConflictException,
   Controller,
@@ -76,9 +77,9 @@ export class OidcController {
   @UseGuards(ThrottlerGuard)
   @ApiQuery({ name: 'returnUrl', required: false })
   @ApiFoundResponse({
-    description: 'Redirección al proveedor (o a /login si no responde)',
+    description: 'Redirect to the provider (or to /login if it does not respond)',
   })
-  @ApiNotFoundResponse({ description: 'OIDC no está configurado' })
+  @ApiNotFoundResponse({ description: 'OIDC is not configured' })
   @ApiTooManyRequestsResponse()
   async login(
     @Query('returnUrl') returnUrl: unknown,
@@ -117,8 +118,8 @@ export class OidcController {
   @SessionOnly()
   @UseGuards(ThrottlerGuard)
   @ApiQuery({ name: 'returnUrl', required: false })
-  @ApiFoundResponse({ description: 'Redirección al proveedor' })
-  @ApiNotFoundResponse({ description: 'OIDC no está configurado' })
+  @ApiFoundResponse({ description: 'Redirect to the provider' })
+  @ApiNotFoundResponse({ description: 'OIDC is not configured' })
   @ApiTooManyRequestsResponse()
   async reauth(
     @Query('returnUrl') returnUrl: unknown,
@@ -130,7 +131,7 @@ export class OidcController {
     if (!settings) throw new NotFoundException();
     if (session.authMethod !== 'oidc')
       throw new ConflictException(
-        'Tu sesión no viene del proveedor OIDC: confirma tu identidad con tu código',
+        apiError('auth.reauth_with_code', 'Your session does not come from the OIDC provider: confirm your identity with your code'),
       );
     try {
       const { authorizationUrl, bindingToken } = await this.oidc.begin(
@@ -155,9 +156,9 @@ export class OidcController {
   @Get('oidc/callback')
   @UseGuards(ThrottlerGuard)
   @ApiFoundResponse({
-    description: 'A la web con la sesión abierta, o a /login?oidcError=…',
+    description: 'To the web with the session open, or to /login?oidcError=…',
   })
-  @ApiNotFoundResponse({ description: 'OIDC no está configurado' })
+  @ApiNotFoundResponse({ description: 'OIDC is not configured' })
   @ApiTooManyRequestsResponse()
   async callback(
     @Req() request: FastifyRequest,

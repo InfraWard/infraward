@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { Component, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type {
@@ -52,23 +53,23 @@ export function visibleEntries(
  */
 @Component({
   selector: 'app-job-log',
-  imports: [FormsModule, CheckboxModule, MessageModule, TagModule],
+  imports: [TranslocoPipe, FormsModule, CheckboxModule, MessageModule, TagModule],
   template: `
     @let current = log().run;
     <div class="summary">
       @if (!compact()) {
         <p-tag [value]="stateLabels[current.state]" [severity]="stateSeverity[current.state]" data-log-state />
-        <span class="muted">Duración: {{ duration(current.durationMs) }}</span>
+        <span class="muted">{{ 'shared.jobLog.duracion' | transloco: { durationMs: duration(current.durationMs) } }}</span>
         @if (current.worker) {
-          <span class="muted">Réplica: <code>{{ current.worker }}</code></span>
+          <span class="muted">{{ 'shared.jobLog.replica' | transloco }} <code>{{ current.worker }}</code></span>
         }
         @if (isRunning(current)) {
-          <span class="muted"><i class="bi bi-arrow-repeat spin" aria-hidden="true"></i> Actualizándose…</span>
+          <span class="muted"><i class="bi bi-arrow-repeat spin" aria-hidden="true"></i> {{ 'shared.jobLog.actualizandose' | transloco }}</span>
         }
       }
       <span class="debug-toggle">
         <p-checkbox [binary]="true" [ngModel]="showDebug()" (ngModelChange)="showDebug.set($event)" [inputId]="debugId" data-log-debug />
-        <label [for]="debugId">Ver detalle</label>
+        <label [for]="debugId">{{ 'shared.jobLog.ver_detalle' | transloco }}</label>
       </span>
     </div>
     @if (!compact() && current.state === 'failed' && current.error) {
@@ -76,20 +77,20 @@ export function visibleEntries(
     }
     @for (attempt of log().attempts; track attempt.attempt) {
       @if (log().attempts.length > 1) {
-        <h4 class="attempt">Intento {{ attempt.attempt }}@if (attempt.worker) { en {{ attempt.worker }}}</h4>
+        <h4 class="attempt">{{ 'shared.jobLog.intento' | transloco: { attempt: attempt.attempt } }}@if (attempt.worker) { {{ 'shared.jobLog.en' | transloco: { worker: attempt.worker } }}}</h4>
       }
       @if (attempt.truncated) {
         <p-message severity="warn" icon="bi bi-scissors" styleClass="mb">
-          Se llegó al tamaño máximo del log: se omitieron {{ attempt.dropped }} líneas.
+          {{ 'shared.jobLog.se_llego_al_tamano' | transloco: { dropped: attempt.dropped } }}
         </p-message>
       }
-      <pre class="log" role="log" [attr.aria-label]="'Log del intento ' + attempt.attempt" data-log>@for (e of entries(attempt); track $index) {<span [class]="'line level-' + e.level + ' kind-' + e.kind"><span class="time">{{ offset(e.at, attempt.startedAt) }}</span> <span class="level">{{ levelLabels[e.level] }}</span> <span class="msg">{{ e.kind === 'command' ? '$ ' : '' }}{{ e.message }}</span>@if (e.durationMs !== undefined) {<span class="meta"> ({{ duration(e.durationMs) }}{{ exitText(e) }})</span>}</span>}</pre>
+      <pre class="log" role="log" [attr.aria-label]="('shared.jobLog.log_del_intento' | transloco) + attempt.attempt" data-log>@for (e of entries(attempt); track $index) {<span [class]="'line level-' + e.level + ' kind-' + e.kind"><span class="time">{{ offset(e.at, attempt.startedAt) }}</span> <span class="level">{{ levelLabels[e.level] }}</span> <span class="msg">{{ e.kind === 'command' ? '$ ' : '' }}{{ e.message }}</span>@if (e.durationMs !== undefined) {<span class="meta"> ({{ duration(e.durationMs) }}{{ exitText(e) }})</span>}</span>}</pre>
     } @empty {
       <p class="muted" data-log-empty>
         @if (isRunning(current)) {
-          Aún no hay log: la ejecución está en cola.
+          {{ 'shared.jobLog.aun_no_hay_log' | transloco }}
         } @else {
-          Esta ejecución no tiene log (ya caducó o es de antes de que se guardaran).
+          {{ 'shared.jobLog.esta_ejecucion_no_tiene' | transloco }}
         }
       </p>
     }
@@ -209,6 +210,6 @@ export class JobLogView {
 
   protected exitText(entry: JobLogEntry): string {
     if (entry.exitCode === undefined || entry.exitCode === 0) return '';
-    return entry.exitCode === null ? ', sin terminar' : `, código ${entry.exitCode}`;
+    return entry.exitCode === null ? translate('shared.jobLog.sin_terminar') : translate('shared.jobLog.codigo', { exitCode: entry.exitCode });
   }
 }

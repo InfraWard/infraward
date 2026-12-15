@@ -1,3 +1,4 @@
+import { getQueueToken } from '@nestjs/bullmq';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { SecretsService } from '@infraward/secrets';
 import type {
@@ -7,6 +8,8 @@ import type {
   EnrollmentProgress,
   IssuedEnrollment,
 } from '@infraward/shared-types';
+import { QUEUE_NAMES } from '@infraward/shared-types';
+import type { Queue } from 'bullmq';
 import { gunzipSync } from 'node:zlib';
 import { DataSource } from 'typeorm';
 import { UsersService } from '../src/users/users.service.js';
@@ -337,15 +340,32 @@ describe('Progreso del alta por SSE (e2e)', () => {
       truncated: false,
     });
 
-    const done = await request(
-      'POST',
-      `/enroll/${tokenOf(node.enrollment)}/done`,
-      { hostKeys: [{ type: 'ED25519', fingerprint: pve.fingerprint }] },
-      null,
-    );
-    expect(done.statusCode).toBe(204);
-
-    const ready = await until(reader, 'ready');
+    // «Conectando» dura lo que tarda el worker en verificar y «escaneando», lo que tarda la
+    // cadena: con un worker rápido (o un flujo lento en mandar el evento) se puede saltar
+    // alguna. Con las colas en pausa, cada job espera a que el test haya visto su fase.
+    const queue = (name: string) => app.get<Queue>(getQueueToken(name));
+    const enrollmentQueue = queue(QUEUE_NAMES.enrollment);
+    const discoveryQueue = queue(QUEUE_NAMES.discovery);
+    await enrollmentQueue.pause();
+    await discoveryQueue.pause();
+    let ready: EnrollmentProgress;
+    try {
+      const done = await request(
+        'POST',
+        `/enroll/${tokenOf(node.enrollment)}/done`,
+        { hostKeys: [{ type: 'ED25519', fingerprint: pve.fingerprint }] },
+        null,
+      );
+      expect(done.statusCode).toBe(204);
+      await until(reader, 'connecting');
+      await enrollmentQueue.resume();
+      await until(reader, 'scanning');
+      await discoveryQueue.resume();
+      ready = await until(reader, 'ready');
+    } finally {
+      await enrollmentQueue.resume();
+      await discoveryQueue.resume();
+    }
     const phases = reader
       .progress()
       .map((p) => p.phase)
@@ -377,7 +397,7 @@ describe('Progreso del alta por SSE (e2e)', () => {
     expect(ready.jobs[1].assetId).toBe(node.asset.id);
     expect(ready.jobs[3].assetId).not.toBe(node.asset.id);
     expect(ready.jobs[5].assetId).toBeNull();
-    expect(ready.jobs[0].message).toBe('Conexión verificada');
+    expect(ready.jobs[0].message).toBe('Connection verified');
     // Durante el escaneo se vio el progreso de algún job.
     expect(
       reader
@@ -507,7 +527,7 @@ describe('Progreso del alta por SSE (e2e)', () => {
     );
     const failed = reader.last()!;
     expect(failed.phase).toBe('failed');
-    expect(failed.enrollment.error).toMatch(/posible suplantación/);
+    expect(failed.enrollment.error).toMatch(/possible impersonation/);
     expect(failed.assetStatus).toBe('pending_enrollment');
     expect(failed.jobs.map((j) => [j.name, j.state])).toEqual([
       ['enrollment.verify', 'failed'],

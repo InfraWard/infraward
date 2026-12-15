@@ -16,7 +16,7 @@ export class SecretError extends Error {
 
 export class InvalidSecretRefError extends SecretError {
   constructor(reason: string) {
-    super('invalid_ref', `Referencia de secreto inválida: ${reason}`);
+    super('invalid_ref', `Invalid secret reference: ${reason}`);
     this.name = 'InvalidSecretRefError';
   }
 }
@@ -25,7 +25,7 @@ export class SecretProviderNotConfiguredError extends SecretError {
   constructor(provider: string) {
     super(
       'provider_not_configured',
-      `Proveedor de secretos no configurado: ${provider}`,
+      `Secrets provider not configured: ${provider}`,
     );
     this.name = 'SecretProviderNotConfiguredError';
   }
@@ -33,7 +33,7 @@ export class SecretProviderNotConfiguredError extends SecretError {
 
 export class SecretNotFoundError extends SecretError {
   constructor(provider: string, path: string) {
-    super('not_found', `Secreto no encontrado: ${provider}/${path}`);
+    super('not_found', `Secret not found: ${provider}/${path}`);
     this.name = 'SecretNotFoundError';
   }
 }
@@ -43,8 +43,8 @@ export class SecretFieldNotFoundError extends SecretError {
     super(
       'field_not_found',
       field === undefined
-        ? `El secreto ${provider}/${path} tiene varios campos: indica cuál con #campo`
-        : `El secreto ${provider}/${path} no tiene el campo ${field}`,
+        ? `Secret ${provider}/${path} has several fields: choose one with #field`
+        : `Secret ${provider}/${path} has no field ${field}`,
     );
     this.name = 'SecretFieldNotFoundError';
   }
@@ -54,7 +54,7 @@ export class SecretKeyMismatchError extends SecretError {
   constructor(provider: string, path: string, stored: string, loaded: string) {
     super(
       'key_mismatch',
-      `El secreto ${provider}/${path} se cifró con la clave ${stored} y está cargada la ${loaded}`,
+      `Secret ${provider}/${path} was encrypted with key ${stored} and key ${loaded} is loaded`,
     );
     this.name = 'SecretKeyMismatchError';
   }
@@ -64,7 +64,7 @@ export class SecretDecryptionError extends SecretError {
   constructor(provider: string, path: string) {
     super(
       'decryption_failed',
-      `No se pudo descifrar ${provider}/${path}: datos manipulados o fila que no corresponde a esa ruta`,
+      `Could not decrypt ${provider}/${path}: tampered data or a row that does not belong to that path`,
     );
     this.name = 'SecretDecryptionError';
   }
@@ -79,8 +79,8 @@ export class SecretProviderError extends SecretError {
     super(
       'provider_error',
       path === undefined
-        ? `Proveedor de secretos ${provider}: ${reason}`
-        : `Proveedor de secretos ${provider} (${path}): ${reason}`,
+        ? `Secrets provider ${provider}: ${reason}`
+        : `Secrets provider ${provider} (${path}): ${reason}`,
     );
     this.name = 'SecretProviderError';
   }

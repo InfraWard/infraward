@@ -91,8 +91,8 @@ describe('CloudflareProvider', () => {
     expect(listing.complete).toBe(false);
     expect(listing.records).toHaveLength(1);
     expect(listing.warnings).toEqual([
-      'ejemplo.dev: no se pudieron listar los registros (HTTP 403 (código 10000))',
-      'otro.net: registro que no se entiende',
+      'ejemplo.dev: could not list the records (HTTP 403 (código 10000))',
+      'otro.net: record that cannot be understood',
     ]);
   });
 
@@ -165,7 +165,7 @@ describe('CloudflareProvider', () => {
     const expired = await cf.verify(
       api((path) => (path === '/user/tokens/verify' ? ok({ status: 'expired' }) : ok([]))),
     );
-    expect(expired).toMatchObject({ ok: false, tokenStatus: 'expired', error: 'el token está expired' });
+    expect(expired).toMatchObject({ ok: false, tokenStatus: 'expired', error: 'the token is expired' });
   });
 });
 

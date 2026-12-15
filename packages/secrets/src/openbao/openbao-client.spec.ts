@@ -65,7 +65,7 @@ describe('OpenBaoHttp: redirecciones (revisión #3, M8)', () => {
       body: { role_id: 'r', secret_id: 'secreto' },
     });
     await expect(login).rejects.toBeInstanceOf(SecretProviderError);
-    await expect(login).rejects.toThrow(/redirección/);
+    await expect(login).rejects.toThrow(/redirect/);
     expect(seen).toEqual([]);
   });
 });

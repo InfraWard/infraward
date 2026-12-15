@@ -66,12 +66,12 @@ describe('RDAP', () => {
     expect(await rdap.lookup('ejemplo.es')).toMatchObject({ state: 'unsupported', expiresAt: null });
     expect(await rdap.lookup('nadie.com')).toMatchObject({
       state: 'error',
-      error: 'el registro no encuentra el dominio',
+      error: 'the registry does not find the domain',
     });
     const down = new RdapClient(() => Promise.reject(new DomainApiError('sin respuesta en 5000 ms', null)));
     expect(await down.lookup('ejemplo.com')).toMatchObject({
       state: 'error',
-      error: 'no se pudo leer el bootstrap de IANA (sin respuesta en 5000 ms)',
+      error: 'could not read the IANA bootstrap (sin respuesta en 5000 ms)',
     });
   });
 });

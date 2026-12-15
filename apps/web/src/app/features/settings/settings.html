@@ -1,11 +1,11 @@
 <header class="page-head">
   <div>
-    <h1><i class="bi bi-gear" aria-hidden="true"></i> Ajustes</h1>
+    <h1><i class="bi bi-gear" aria-hidden="true"></i> {{ 'settings.ajustes' | transloco }}</h1>
     <p>
       @if (restricted()) {
-        Tu perfil y la política de inventario.
+        {{ 'settings.tu_perfil_y_la' | transloco }}
       } @else {
-        Tu perfil, la política de inventario y lo que permite tu rol: conectores, usuarios, secretos o auditoría.
+        {{ 'settings.tu_perfil_la_politica' | transloco }}
       }
     </p>
   </div>
@@ -13,29 +13,29 @@
 
 <p-tabs [value]="shownTab()" (valueChange)="selectTab($event)" [lazy]="true" [scrollable]="true">
   <p-tablist>
-    <p-tab value="profile" data-tab="profile"><i class="bi bi-person" aria-hidden="true"></i> Perfil</p-tab>
-    <p-tab value="tokens" data-tab="tokens"><i class="bi bi-key" aria-hidden="true"></i> Tokens de API</p-tab>
-    <p-tab value="policy" data-tab="policy"><i class="bi bi-sliders" aria-hidden="true"></i> Inventario</p-tab>
+    <p-tab value="profile" data-tab="profile"><i class="bi bi-person" aria-hidden="true"></i> {{ 'settings.perfil' | transloco }}</p-tab>
+    <p-tab value="tokens" data-tab="tokens"><i class="bi bi-key" aria-hidden="true"></i> {{ 'settings.tokens_de_api' | transloco }}</p-tab>
+    <p-tab value="policy" data-tab="policy"><i class="bi bi-sliders" aria-hidden="true"></i> {{ 'settings.inventario' | transloco }}</p-tab>
     @if (canSee('connectors')) {
-      <p-tab value="connectors" data-tab="connectors"><i class="bi bi-cloud" aria-hidden="true"></i> Conectores</p-tab>
+      <p-tab value="connectors" data-tab="connectors"><i class="bi bi-cloud" aria-hidden="true"></i> {{ 'settings.conectores' | transloco }}</p-tab>
     }
     @if (canSee('users')) {
-      <p-tab value="users" data-tab="users"><i class="bi bi-people" aria-hidden="true"></i> Usuarios</p-tab>
+      <p-tab value="users" data-tab="users"><i class="bi bi-people" aria-hidden="true"></i> {{ 'settings.usuarios' | transloco }}</p-tab>
     }
     @if (canSee('access')) {
-      <p-tab value="access" data-tab="access"><i class="bi bi-terminal" aria-hidden="true"></i> Acceso</p-tab>
+      <p-tab value="access" data-tab="access"><i class="bi bi-terminal" aria-hidden="true"></i> {{ 'settings.acceso' | transloco }}</p-tab>
     }
     @if (canSee('providers')) {
-      <p-tab value="providers" data-tab="providers"><i class="bi bi-safe" aria-hidden="true"></i> Secretos</p-tab>
+      <p-tab value="providers" data-tab="providers"><i class="bi bi-safe" aria-hidden="true"></i> {{ 'settings.secretos' | transloco }}</p-tab>
     }
     @if (canSee('vault')) {
-      <p-tab value="vault" data-tab="vault"><i class="bi bi-safe2" aria-hidden="true"></i> Caja fuerte</p-tab>
+      <p-tab value="vault" data-tab="vault"><i class="bi bi-safe2" aria-hidden="true"></i> {{ 'settings.caja_fuerte' | transloco }}</p-tab>
     }
     @if (canSee('alerts')) {
-      <p-tab value="alerts" data-tab="alerts"><i class="bi bi-send" aria-hidden="true"></i> Alertas</p-tab>
+      <p-tab value="alerts" data-tab="alerts"><i class="bi bi-send" aria-hidden="true"></i> {{ 'settings.alertas' | transloco }}</p-tab>
     }
     @if (canSee('audit')) {
-      <p-tab value="audit" data-tab="audit"><i class="bi bi-journal-text" aria-hidden="true"></i> Auditoría</p-tab>
+      <p-tab value="audit" data-tab="audit"><i class="bi bi-journal-text" aria-hidden="true"></i> {{ 'settings.auditoria' | transloco }}</p-tab>
     }
   </p-tablist>
   <p-tabpanels>
@@ -44,7 +44,7 @@
         <app-profile-card />
         @if (restricted()) {
           <p-message severity="info" icon="bi bi-lock" data-viewer-notice>
-            Los conectores, los usuarios, los proveedores de secretos y la auditoría requieren otro rol (admin, editor o auditor).
+            {{ 'settings.los_conectores_los_usuarios' | transloco }}
           </p-message>
         }
       </ng-template>
@@ -56,6 +56,7 @@
       <ng-template #content>
         <app-inventory-policy-settings />
         <app-expiry-warnings-settings style="display: block; margin-top: 1rem" />
+        <app-auth-alerts-settings style="display: block; margin-top: 1rem" />
         <app-nat-forwards-settings style="display: block; margin-top: 1rem" />
         <app-tag-colors-settings style="display: block; margin-top: 1rem" />
       </ng-template>
@@ -84,13 +85,13 @@
       <p-tabpanel value="providers">
         <ng-template #content>
           <p-card styleClass="block" data-block="providers">
-            <ng-template #title>Proveedores de secretos</ng-template>
+            <ng-template #title>{{ 'settings.proveedores_de_secretos' | transloco }}</ng-template>
             <p class="text-muted intro">
-              En la base de datos solo hay referencias <code>secret://…</code>; los valores viven en el proveedor.
+              {{ 'settings.en_la_base_de' | transloco }} <code>secret://…</code>{{ 'settings.los_valores_viven_en' | transloco }}
             </p>
             @switch (providers().state) {
               @case ('loading') {
-                <p class="text-muted">Cargando…</p>
+                <p class="text-muted">{{ 'settings.cargando' | transloco }}</p>
               }
               @case ('error') {
                 @if (providers(); as p) {
@@ -107,9 +108,9 @@
                         <li [attr.data-provider]="provider.id">
                           <code class="id">{{ provider.id }}</code>
                           @if (provider.healthy) {
-                            <p-tag value="Operativo" severity="success" icon="bi bi-check-circle" />
+                            <p-tag [value]="'settings.operativo' | transloco" severity="success" icon="bi bi-check-circle" />
                           } @else {
-                            <p-tag value="Con problemas" severity="danger" icon="bi bi-x-circle" />
+                            <p-tag [value]="'settings.con_problemas' | transloco" severity="danger" icon="bi bi-x-circle" />
                           }
                           <span class="text-muted">
                             @for (c of provider.capabilities; track c; let last = $last) {
@@ -118,7 +119,7 @@
                           </span>
                         </li>
                       } @empty {
-                        <li class="text-muted">No hay proveedores activos.</li>
+                        <li class="text-muted">{{ 'settings.no_hay_proveedores_activos' | transloco }}</li>
                       }
                     </ul>
                   }

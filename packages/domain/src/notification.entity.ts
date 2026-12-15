@@ -37,8 +37,16 @@ export class Notification {
   @Column({ name: 'asset_name', type: 'varchar', length: 255, nullable: true })
   assetName: string | null;
 
+  /** En inglés: el de los canales de alertas y el de respaldo. */
   @Column({ type: 'text' })
   message: string;
+
+  /**
+   * El texto como clave y parámetros (`UiMessage`), para escribirlo en el idioma de quien lo lee
+   * (issue #6). `object`: el tipo recursivo de `UiMessage` desborda el `DeepPartial` de TypeORM.
+   */
+  @Column({ type: 'jsonb', nullable: true })
+  text: object | null;
 
   @Column({ type: 'jsonb', default: () => "'[]'" })
   items: NotificationItem[];

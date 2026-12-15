@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import {
   Component,
   computed,
@@ -25,7 +26,7 @@ export const TAG_MAX = 64;
  */
 @Component({
   selector: 'app-tag-editor',
-  imports: [FormsModule, AutoCompleteModule, TagChip],
+  imports: [TranslocoPipe, FormsModule, AutoCompleteModule, TagChip],
   template: `
     <span class="tag-editor" [class.compact]="compact()" data-tag-editor>
       @for (tag of tags(); track tag) {
@@ -55,8 +56,8 @@ export const TAG_MAX = 64;
               [autoOptionFocus]="false"
               [completeOnFocus]="true"
               [autofocus]="true"
-              placeholder="tag"
-              ariaLabel="Nuevo tag"
+              [placeholder]="'shared.tagEditor.tag' | transloco"
+              [ariaLabel]="'shared.tagEditor.nuevo_tag' | transloco"
               appendTo="body"
               data-tag-input
             />
@@ -69,14 +70,14 @@ export const TAG_MAX = 64;
             type="button"
             class="plus"
             [disabled]="busy()"
-            [attr.aria-label]="tags().length ? 'Añadir un tag' : 'Añadir tags'"
-            [title]="'Añadir un tag'"
+            [attr.aria-label]="tags().length ? ('shared.tagEditor.anadir_un_tag' | transloco) : ('shared.tagEditor.anadir_tags' | transloco)"
+            [title]="('shared.tagEditor.anadir_un_tag' | transloco)"
             (click)="start()"
             data-action="add-tag"
           >
             <i class="bi bi-plus" aria-hidden="true"></i>
             @if (!tags().length && !compact()) {
-              <span>Añadir tag</span>
+              <span>{{ 'shared.tagEditor.anadir_tag' | transloco }}</span>
             }
           </button>
         }
@@ -193,7 +194,7 @@ export class TagEditor {
     const tag = (value ?? '').trim();
     if (!tag) return;
     if (tag.length > TAG_MAX || !TAG_PATTERN.test(tag)) {
-      this.error.set('Sin espacios; empieza por letra o número (._:/- permitidos)');
+      this.error.set(translate('shared.tagEditor.sin_espacios_empieza_por'));
       return;
     }
     this.adding.set(false);

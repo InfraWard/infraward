@@ -42,12 +42,12 @@ export class GatewayApiClient {
       secret = readFileSync(config.get('GATEWAY_API_SECRET_FILE', { infer: true }), 'utf8').trim();
     } catch (error) {
       throw new Error(
-        `GATEWAY_API_SECRET_FILE: no se puede leer el fichero (${(error as NodeJS.ErrnoException).code ?? 'error'})`,
+        `GATEWAY_API_SECRET_FILE: cannot read the file (${(error as NodeJS.ErrnoException).code ?? 'error'})`,
         { cause: error },
       );
     }
     if (secret.length < 32)
-      throw new Error('GATEWAY_API_SECRET_FILE: el secreto debe tener al menos 32 caracteres');
+      throw new Error('GATEWAY_API_SECRET_FILE: the secret must have at least 32 characters');
     this.authorization = `${GATEWAY_AUTH_SCHEME} ${secret}`;
   }
 
@@ -85,7 +85,7 @@ export class GatewayApiClient {
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
     } catch {
-      throw new GatewayApiError('La API de InfraWard no responde', null);
+      throw new GatewayApiError('The InfraWard API does not respond', null);
     }
     if (res.status === 204) return null;
     const text = await res.text();

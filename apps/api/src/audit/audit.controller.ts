@@ -14,7 +14,7 @@ import { AuditService } from './audit.service.js';
 @ApiTags('audit')
 @ApiCookieAuth()
 @ApiUnauthorizedResponse()
-@ApiForbiddenResponse({ description: 'Requiere el permiso audit.read' })
+@ApiForbiddenResponse({ description: 'Requires the audit.read permission' })
 @Can('audit.read')
 @Controller('audit')
 export class AuditController {

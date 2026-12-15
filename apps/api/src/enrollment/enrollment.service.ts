@@ -1,3 +1,4 @@
+import { apiError } from '../common/api-error.js';
 import {
   BadRequestException,
   ConflictException,
@@ -23,6 +24,7 @@ import {
   SUDOERS_VERSION,
   ADMIN_ACCESS_VERSION,
   hasPermission,
+  trimEndChar,
   type Enrollment as EnrollmentContract,
   type EnrollServerResponse,
   type HostKeyFingerprint,
@@ -83,9 +85,7 @@ export class EnrollmentService {
     private readonly inventory: InventoryService,
     private readonly projects: ProjectsService,
   ) {
-    this.publicUrl = config
-      .get('PUBLIC_URL', { infer: true })
-      .replace(/\/+$/, '');
+    this.publicUrl = trimEndChar(config.get('PUBLIC_URL', { infer: true }), '/');
     this.tokenTtlMs =
       config.get('ENROLLMENT_TOKEN_TTL', { infer: true }) * 1000;
   }
@@ -102,19 +102,21 @@ export class EnrollmentService {
     // Organización y política desde el alta (QoL-6b): cada parte, con su permiso.
     const projectIds = [...new Set(dto.projectIds ?? [])];
     if (projectIds.length && !hasPermission(role, 'projects.write'))
-      throw new ForbiddenException('Elegir proyectos requiere projects.write');
+      throw new ForbiddenException(
+        apiError('enrollment.projects_permission_required', 'Choosing projects requires projects.write'),
+      );
     if (dto.policy && !hasPermission(role, 'policy.write'))
-      throw new ForbiddenException('Fijar la política requiere policy.write');
+      throw new ForbiddenException(apiError('enrollment.policy_permission_required', 'Setting the policy requires policy.write'));
     // Dar a InfraWard una cuenta con sudo en el servidor es cosa de un admin (§7).
     if (dto.adminAccess && !hasPermission(role, 'users.manage'))
       throw new ForbiddenException(
-        'Solo un admin puede activar el acceso interactivo de administración',
+        apiError('enrollment.admin_access_admin_only', 'Only an admin can turn on the interactive admin access'),
       );
     const assetId = randomUUID();
     const authMode = dto.authMode ?? (await this.defaultAuthMode());
     if (dto.adminAccess && authMode !== 'ca_certificate')
       throw new ConflictException(
-        'El acceso interactivo de administración requiere el modo CA (certificados)',
+        apiError('enrollment.admin_access_needs_ca', 'The interactive admin access requires CA mode (certificates)'),
       );
     const caKeys = authMode === 'ca_certificate' ? await this.caKeys() : [];
     let publicKey: string | null = null;
@@ -223,7 +225,7 @@ export class EnrollmentService {
         select: { id: true, name: true },
       });
       if (found.length !== projectIds.length)
-        throw new NotFoundException('Proyecto no encontrado');
+        throw new NotFoundException(apiError('project.not_found', 'Project not found'));
       for (const id of projectIds)
         await this.projects.applyMemberIn(m, id, assetId, 'include');
       details.projects = found.map((p) => p.name).sort();
@@ -248,7 +250,7 @@ export class EnrollmentService {
       order: { createdAt: 'DESC' },
     });
     if (!enrollment)
-      throw new NotFoundException('El asset no tiene enrolamientos');
+      throw new NotFoundException(apiError('enrollment.none', 'The asset has no enrollments'));
     return toEnrollment(enrollment);
   }
 
@@ -276,30 +278,30 @@ export class EnrollmentService {
       this.assertEnrollable(asset);
       if (asset.sshAuth === 'ca_certificate' && authMode === 'static_key')
         throw new ConflictException(
-          'El servidor usa certificados de la CA: para volver a una clave estática, dalo de baja y de alta de nuevo',
+          apiError('enrollment.ca_to_static', 'The server uses CA certificates: to go back to a static key, retire it and enroll it again'),
         );
       // Acceso humano solo con certificados de la CA (§7) y solo en servidores con SSH propio.
       if (adminAccess === 'operator' && authMode !== 'ca_certificate')
         throw new ConflictException(
-          'El acceso interactivo de administración requiere el modo CA (certificados)',
+          apiError('enrollment.admin_access_needs_ca', 'The interactive admin access requires CA mode (certificates)'),
         );
       if (adminAccess === 'operator' && asset.type !== 'server')
         throw new ConflictException(
-          'El acceso de administración se instala en el servidor; sus CT y contenedores se alcanzan a través de él',
+          apiError('enrollment.admin_access_server_only', 'The admin access is installed on the server; its CTs and containers are reached through it'),
         );
       const migrating =
         authMode === 'ca_certificate' && asset.sshAuth === 'static_key';
       const token = newToken();
       const open = await this.openEnrollment(m, assetId);
       if (open?.status === 'confirmed')
-        throw new ConflictException('Hay una verificación en curso');
+        throw new ConflictException(apiError('enrollment.verification_running', 'A verification is running'));
       const previous = await m.findOne(Enrollment, {
         where: { assetId },
         order: { createdAt: 'DESC' },
       });
       if (!previous)
         throw new ConflictException(
-          'El asset no se dio de alta con enrolamiento',
+          apiError('enrollment.not_enrolled', 'The asset was not enrolled'),
         );
       // Con clave estática, la del asset (la última que se instaló); en modo CA, ninguna.
       const publicKey =
@@ -429,8 +431,8 @@ export class EnrollmentService {
       if (open?.status !== 'pending')
         throw new ConflictException(
           open
-            ? 'Hay una verificación en curso'
-            : 'No hay ningún alta pendiente',
+            ? 'A verification is in progress'
+            : 'There is no pending enrollment',
         );
       // En modo CA solo vale el script (embebido: con las huellas pegadas), que configura sshd
       // para el usuario dedicado: no hay clave que añadir a mano.
@@ -439,7 +441,7 @@ export class EnrollmentService {
         (sshUser !== ENROLL_SSH_USER || hostKeys.length === 0)
       )
         throw new BadRequestException(
-          `En modo CA hay que ejecutar el script (usuario ${ENROLL_SSH_USER}) y pegar las huellas de las host keys que imprime`,
+          apiError('enrollment.ca_needs_fingerprints', 'In CA mode you must run the script (user {{ENROLL_SSH_USER}}) and paste the host key fingerprints it prints', { ENROLL_SSH_USER }),
         );
       Object.assign(open, {
         method: 'manual',
@@ -469,7 +471,7 @@ export class EnrollmentService {
         order: { createdAt: 'DESC' },
       });
       if (last?.status !== 'failed')
-        throw new ConflictException('El último enrolamiento no ha fallado');
+        throw new ConflictException(apiError('enrollment.not_failed', 'The last enrollment has not failed'));
       Object.assign(last, { status: 'confirmed', error: null });
       await m.save(last);
       return last.id;
@@ -502,7 +504,7 @@ export class EnrollmentService {
       );
       await repo.update(
         { id: enrollmentId },
-        { status: 'failed', error: 'No se pudo encolar la verificación' },
+        { status: 'failed', error: 'The verification could not be queued' },
       );
     }
     return toEnrollment(await repo.findOneByOrFail({ id: enrollmentId }));
@@ -554,12 +556,12 @@ export class EnrollmentService {
     const ca = this.secrets.sshCertificates();
     if (!ca)
       throw new BadRequestException(
-        'Ningún proveedor de secretos activo tiene CA SSH (hace falta OpenBao con el motor SSH)',
+        apiError('enrollment.no_ssh_ca', 'No active secrets provider has an SSH CA (OpenBao with the SSH engine is needed)'),
       );
     const keys = (await ca.sshCaPublicKeys()).map((k) => k.publicKey);
     if (keys.length === 0)
       throw new ConflictException(
-        `El proveedor ${ca.id} no tiene ninguna CA SSH (ejecuta pnpm openbao:bootstrap)`,
+        apiError('enrollment.provider_no_ca', 'The provider {{caId}} has no SSH CA (run pnpm openbao:bootstrap)', { caId: ca.id }),
       );
     return keys;
   }
@@ -593,7 +595,7 @@ export class EnrollmentService {
       .orderBy('e.createdAt', 'DESC')
       .getOne();
     if (!withKey?.publicKey)
-      throw new ConflictException('El asset no tiene clave estática');
+      throw new ConflictException(apiError('enrollment.no_static_key', 'The asset has no static key'));
     return withKey.publicKey;
   }
 
@@ -607,7 +609,7 @@ export class EnrollmentService {
 
   private async findAsset(m: EntityManager, id: string): Promise<Asset> {
     const asset = await m.findOneBy(Asset, { id });
-    if (!asset) throw new NotFoundException('Asset no encontrado');
+    if (!asset) throw new NotFoundException(apiError('asset.not_found', 'Asset not found'));
     return asset;
   }
 
@@ -617,17 +619,17 @@ export class EnrollmentService {
       where: { id },
       lock: { mode: 'pessimistic_write' },
     });
-    if (!asset) throw new NotFoundException('Asset no encontrado');
+    if (!asset) throw new NotFoundException(apiError('asset.not_found', 'Asset not found'));
     return asset;
   }
 
   private assertEnrollable(asset: Asset): void {
     if (asset.status === 'retired')
-      throw new ConflictException('El asset está retirado');
+      throw new ConflictException(apiError('asset.retired', 'The asset is retired'));
     const credentials =
       asset.sshAuth === 'ca_certificate' || asset.credentials.sshPrivateKey;
     if (!asset.connection || !credentials)
-      throw new ConflictException('El asset no tiene conexión SSH ni clave');
+      throw new ConflictException(apiError('enrollment.no_connection', 'The asset has no SSH connection or key'));
   }
 
   private openEnrollment(

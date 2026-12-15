@@ -1,4 +1,6 @@
-import { DatePipe } from '@angular/common';
+import { activeLocale } from '../../core/i18n/i18n';
+import { TranslocoPipe, translate } from '@jsverse/transloco';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, inject, input, LOCALE_ID, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -41,11 +43,13 @@ export const FINDINGS_PAGE = 25;
 
 /** «Urgente», «Alta o más»…, y «Todas». */
 export const PRIORITY_OPTIONS: { label: string; value: PriorityBand | null }[] = [
-  { label: 'Todas', value: null },
+  { get label() {
+    return translate('assetDetail.findings.todas');
+  }, value: null },
   ...[...PRIORITY_BANDS]
     .reverse()
     .map((b) => ({
-      label: b === 'urgent' ? PRIORITY_BAND_LABELS[b] : `${PRIORITY_BAND_LABELS[b]} o más`,
+      label: b === 'urgent' ? PRIORITY_BAND_LABELS[b] : translate('assetDetail.findings.o_mas', { b: PRIORITY_BAND_LABELS[b] }),
       value: b,
     })),
 ];
@@ -119,17 +123,31 @@ export function toQuery(
 }
 
 const STATUS_LABELS: Record<FindingStatus, string> = {
-  open: 'Abierto',
-  fixed: 'Corregido',
-  accepted: 'Aceptado',
+  get open() {
+    return translate('assetDetail.findings.abierto');
+  },
+  get fixed() {
+    return translate('assetDetail.findings.corregido');
+  },
+  get accepted() {
+    return translate('assetDetail.findings.aceptado');
+  },
 };
 
 const SCAN_STATUS_LABELS: Record<ContainerImageSummary['scanStatus'], string> =
   {
-    pending: 'Pendiente de escaneo',
-    scanned: 'Escaneada',
-    skipped: 'No escaneada',
-    failed: 'Escaneo fallido',
+    get pending() {
+    return translate('assetDetail.findings.pendiente_de_escaneo');
+  },
+    get scanned() {
+    return translate('assetDetail.findings.escaneada');
+  },
+    get skipped() {
+    return translate('assetDetail.findings.no_escaneada');
+  },
+    get failed() {
+    return translate('assetDetail.findings.escaneo_fallido');
+  },
   };
 
 /** «openssl, libssl3 +2» para la fila del CVE. */
@@ -145,8 +163,9 @@ export function packagesLabel(group: VulnerabilityGroup, shown = 2): string {
  */
 @Component({
   selector: 'app-asset-findings',
-  imports: [
+  imports: [TranslocoPipe, 
     DatePipe,
+    DecimalPipe,
     FormsModule,
     RouterLink,
     ButtonModule,
@@ -163,14 +182,14 @@ export function packagesLabel(group: VulnerabilityGroup, shown = 2): string {
     @if (image(); as img) {
       <p class="scan" data-scan>
         <i class="bi bi-layers" aria-hidden="true"></i>
-        Imagen <code>{{ img.repoTags[0] ?? img.imageId.slice(0, 19) }}</code
+        {{ 'assetDetail.findings.imagen' | transloco }} <code>{{ img.repoTags[0] ?? img.imageId.slice(0, 19) }}</code
         >:
         <p-tag
           [value]="scanLabels[img.scanStatus]"
           [severity]="img.scanStatus === 'scanned' ? 'success' : 'warn'"
         />
         @if (img.scannedAt) {
-          <span class="muted">el {{ img.scannedAt | date: 'short' }}</span>
+          <span class="muted">{{ 'assetDetail.findings.el' | transloco: { scannedAt: (img.scannedAt | date: 'short') } }}</span>
         }
         @if (img.trivyVersion) {
           <span class="muted">· Trivy {{ img.trivyVersion }}</span>
@@ -184,60 +203,58 @@ export function packagesLabel(group: VulnerabilityGroup, shown = 2): string {
     @if (scanDisabled()) {
       <p class="scan muted" data-scan-disabled>
         <i class="bi bi-slash-circle" aria-hidden="true"></i>
-        Escaneo desactivado por la política de inventario: no se vuelve a escanear y estas
-        vulnerabilidades no cuentan en el panel ni en las listas (se conservan aquí).
+        {{ 'assetDetail.findings.escaneo_desactivado_por_la' | transloco }}
       </p>
     }
     @if (sbom(); as sb) {
       <p class="scan" data-sbom>
         <i class="bi bi-box-seam" aria-hidden="true"></i>
-        SBOM: {{ sb.packageCount }} paquetes
+        {{ 'assetDetail.findings.sbom_paquetes' | transloco: { packageCount: sb.packageCount } }}
         @if (sb.os) {
           <span class="muted">· {{ sb.os.family }} {{ sb.os.name }}</span>
         }
         @if (sb.evaluatedAt) {
-          <span class="muted">· evaluado el {{ sb.evaluatedAt | date: 'short' }}</span>
+          <span class="muted">{{ 'assetDetail.findings.evaluado_el' | transloco: { evaluatedAt: (sb.evaluatedAt | date: 'short') } }}</span>
         }
         @if (sb.dbUpdatedAt) {
           <span class="muted"
-            >· BD de Trivy del {{ sb.dbUpdatedAt | date: 'shortDate' }}</span
+            >{{ 'assetDetail.findings.bd_de_trivy_del' | transloco: { dbUpdatedAt: (sb.dbUpdatedAt | date: 'shortDate') } }}</span
           >
         }
         @if (sb.evaluationError) {
           <span class="muted"
-            >· última re-evaluación fallida: {{ sb.evaluationError }}</span
+            >{{ 'assetDetail.findings.ultima_re_evaluacion_fallida' | transloco: { evaluationError: sb.evaluationError } }}</span
           >
         }
       </p>
     } @else if (loaded() && !image()) {
       <p class="scan muted" data-sbom>
         <i class="bi bi-box-seam" aria-hidden="true"></i>
-        Sin SBOM todavía: se genera al recoger el asset o con «Escanear vulnerabilidades».
+        {{ 'assetDetail.findings.sin_sbom_todavia_se' | transloco }}
       </p>
     }
 
     <p class="summary muted" data-total>
-      {{ total() }} {{ total() === 1 ? 'vulnerabilidad' : 'vulnerabilidades' }}
-      {{ filtered() ? 'con este filtro' : 'en total' }} (una fila por CVE).
+      {{ 'assetDetail.findings.una_fila_por_cve' | transloco: { total: total(), vulnerabilidades: (total() === 1 ? ('assetDetail.findings.vulnerabilidad_2' | transloco) : ('assetDetail.findings.vulnerabilidades' | transloco)), con_este_filtro: (filtered() ? ('assetDetail.findings.con_este_filtro' | transloco) : ('assetDetail.findings.en_total' | transloco)) } }}
       @if (hiddenCounts().length) {
         <span data-hidden>
-          Fuera de esta vista:
+          {{ 'assetDetail.findings.fuera_de_esta_vista' | transloco }}
           @for (h of hiddenCounts(); track h.reason; let last = $last) {
             <a
               href=""
               (click)="$event.preventDefault(); setNoise(true)"
               [attr.data-hidden-reason]="h.reason"
-              >{{ h.count.toLocaleString('es-ES') }} {{ hiddenLabels[h.reason] }}</a
+              >{{ formatCount(h.count) }} {{ hiddenLabels[h.reason] }}</a
             >{{ last ? '' : ' · ' }}
           }
-          (hallazgos).
+          {{ 'assetDetail.findings.hallazgos' | transloco }}
         </span>
       }
     </p>
 
     <div class="filters">
       <span class="field">
-        <label for="findingStatus">Estado</label>
+        <label for="findingStatus">{{ 'assetDetail.findings.estado' | transloco }}</label>
         <p-select
           inputId="findingStatus"
           [options]="statusOptions"
@@ -248,7 +265,7 @@ export function packagesLabel(group: VulnerabilityGroup, shown = 2): string {
         />
       </span>
       <span class="field">
-        <label for="minPriority">Prioridad mínima</label>
+        <label for="minPriority">{{ 'assetDetail.findings.prioridad_minima' | transloco }}</label>
         <p-select
           inputId="minPriority"
           [options]="priorityOptions"
@@ -260,7 +277,7 @@ export function packagesLabel(group: VulnerabilityGroup, shown = 2): string {
         />
       </span>
       <span class="field">
-        <label for="minSeverity">Severidad mínima</label>
+        <label for="minSeverity">{{ 'assetDetail.findings.severidad_minima' | transloco }}</label>
         <p-select
           inputId="minSeverity"
           [options]="severityOptions"
@@ -277,7 +294,7 @@ export function packagesLabel(group: VulnerabilityGroup, shown = 2): string {
           [ngModel]="filter().fixable"
           (ngModelChange)="update({ fixable: $event })"
         />
-        <label for="fixable">Solo con parche</label>
+        <label for="fixable">{{ 'assetDetail.findings.solo_con_parche' | transloco }}</label>
       </span>
       <span class="check">
         <p-checkbox
@@ -289,13 +306,13 @@ export function packagesLabel(group: VulnerabilityGroup, shown = 2): string {
         />
         <label
           for="assetNoise"
-          pTooltip="Kernels instalados que no están en ejecución (y sus cabeceras y herramientas) y lo que la distribución no va a corregir"
-          >Incluir lo oculto</label
+          [pTooltip]="'assetDetail.findings.kernels_instalados_que_no' | transloco"
+          >{{ 'assetDetail.findings.incluir_lo_oculto' | transloco }}</label
         >
       </span>
       @if (filtered()) {
         <p-button
-          label="Ver todas"
+          [label]="'assetDetail.findings.ver_todas' | transloco"
           icon="bi bi-funnel"
           severity="secondary"
           [text]="true"
@@ -304,7 +321,7 @@ export function packagesLabel(group: VulnerabilityGroup, shown = 2): string {
         />
       } @else {
         <p-button
-          label="Solo lo accionable"
+          [label]="'assetDetail.findings.solo_lo_accionable' | transloco"
           icon="bi bi-funnel-fill"
           severity="secondary"
           [text]="true"
@@ -331,12 +348,12 @@ export function packagesLabel(group: VulnerabilityGroup, shown = 2): string {
     >
       <ng-template #header>
         <tr>
-          <th style="width: 3rem"><span class="sr-only">Paquetes</span></th>
-          <th style="width: 7.5rem">Prioridad</th>
-          <th>Vulnerabilidad</th>
-          <th style="width: 7rem">Severidad</th>
-          <th>Paquetes afectados</th>
-          <th style="width: 8rem">Parche</th>
+          <th style="width: 3rem"><span class="sr-only">{{ 'assetDetail.findings.paquetes' | transloco }}</span></th>
+          <th style="width: 7.5rem">{{ 'assetDetail.findings.prioridad' | transloco }}</th>
+          <th>{{ 'assetDetail.findings.vulnerabilidad' | transloco }}</th>
+          <th style="width: 7rem">{{ 'assetDetail.findings.severidad' | transloco }}</th>
+          <th>{{ 'assetDetail.findings.paquetes_afectados' | transloco }}</th>
+          <th style="width: 8rem">{{ 'assetDetail.findings.parche' | transloco }}</th>
         </tr>
       </ng-template>
       <ng-template #body let-g let-expandedRow="expanded">
@@ -349,7 +366,7 @@ export function packagesLabel(group: VulnerabilityGroup, shown = 2): string {
               severity="secondary"
               size="small"
               [icon]="expandedRow ? 'bi bi-chevron-down' : 'bi bi-chevron-right'"
-              [ariaLabel]="(expandedRow ? 'Ocultar' : 'Ver') + ' los paquetes de ' + g.vulnerabilityId"
+              [ariaLabel]="(expandedRow ? ('assetDetail.findings.ocultar' | transloco) : ('assetDetail.findings.ver' | transloco)) + ('assetDetail.findings.los_paquetes_de' | transloco) + g.vulnerabilityId"
             />
           </td>
           <td><app-priority-score [priority]="g.priority" /></td>
@@ -371,14 +388,14 @@ export function packagesLabel(group: VulnerabilityGroup, shown = 2): string {
           <td>
             <code>{{ packagesLabel(g) }}</code>
             <span class="muted small" data-package-count>
-              · {{ g.packages.length }} {{ g.packages.length === 1 ? 'paquete' : 'paquetes' }}</span
+              · {{ g.packages.length }} {{ g.packages.length === 1 ? ('assetDetail.findings.paquete_2' | transloco) : ('assetDetail.findings.paquetes_2' | transloco) }}</span
             >
           </td>
           <td>
             @if (g.fixable) {
-              <p-tag value="Disponible" severity="success" icon="bi bi-check2" />
+              <p-tag [value]="'assetDetail.findings.disponible' | transloco" severity="success" icon="bi bi-check2" />
             } @else {
-              <span class="muted">Sin parche</span>
+              <span class="muted">{{ 'assetDetail.findings.sin_parche' | transloco }}</span>
             }
           </td>
         </tr>
@@ -390,11 +407,11 @@ export function packagesLabel(group: VulnerabilityGroup, shown = 2): string {
             <table class="packages" [attr.data-packages]="g.vulnerabilityId">
               <thead>
                 <tr>
-                  <th>Paquete</th>
-                  <th>Instalada</th>
-                  <th>Corregida en</th>
-                  <th>Estado</th>
-                  <th>Prioridad</th>
+                  <th>{{ 'assetDetail.findings.paquete' | transloco }}</th>
+                  <th>{{ 'assetDetail.findings.instalada' | transloco }}</th>
+                  <th>{{ 'assetDetail.findings.corregida_en' | transloco }}</th>
+                  <th>{{ 'assetDetail.findings.estado' | transloco }}</th>
+                  <th>{{ 'assetDetail.findings.prioridad' | transloco }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -411,7 +428,7 @@ export function packagesLabel(group: VulnerabilityGroup, shown = 2): string {
                       @if (p.fixedVersion) {
                         <code>{{ p.fixedVersion }}</code>
                       } @else {
-                        <span class="muted">sin parche</span>
+                        <span class="muted">{{ 'assetDetail.findings.sin_parche_2' | transloco }}</span>
                       }
                     </td>
                     <td>
@@ -440,14 +457,14 @@ export function packagesLabel(group: VulnerabilityGroup, shown = 2): string {
         <tr>
           <td colspan="6" class="muted">
             @if (filtered()) {
-              Nada que corregir con este filtro.
+              {{ 'assetDetail.findings.nada_que_corregir_con' | transloco }}
               <a
                 href=""
                 (click)="$event.preventDefault(); setFilter(showAll(filter()), true)"
-                >Ver todas</a
+                >{{ 'assetDetail.findings.ver_todas' | transloco }}</a
               >
             } @else {
-              Sin vulnerabilidades.
+              {{ 'assetDetail.findings.sin_vulnerabilidades' | transloco }}
             }
           </td>
         </tr>
@@ -529,6 +546,11 @@ export function packagesLabel(group: VulnerabilityGroup, shown = 2): string {
   `,
 })
 export class AssetFindings {
+  /** Como `toLocaleString` del idioma activo (sin agrupar 4 cifras en español). */
+  protected formatCount(n: number): string {
+    return n.toLocaleString(activeLocale());
+  }
+
   private readonly api = inject(FindingsApi);
   private readonly datePipe = new DatePipe(inject(LOCALE_ID));
 
@@ -560,17 +582,17 @@ export class AssetFindings {
   protected readonly scanLabels: Readonly<Record<string, string>> =
     SCAN_STATUS_LABELS;
   protected readonly statusOptions = [
-    { label: 'Todos', value: null },
+    { label: translate('assetDetail.findings.todos'), value: null },
     ...FINDING_STATUSES.map((s) => ({ label: STATUS_LABELS[s], value: s })),
   ];
   protected readonly hiddenLabels: Readonly<Record<string, string>> =
     HIDDEN_REASON_LABELS;
   protected readonly priorityOptions = PRIORITY_OPTIONS;
   protected readonly severityOptions = [
-    { label: 'Todas', value: null },
+    { label: translate('assetDetail.findings.todas'), value: null },
     ...[...SEVERITIES]
       .reverse()
-      .map((s) => ({ label: `${s} o más`, value: s })),
+      .map((s) => ({ label: translate('assetDetail.findings.o_mas_2', { s }), value: s })),
   ];
 
   /**
@@ -675,7 +697,7 @@ export class AssetFindings {
         error: () => {
           if (id !== this.request) return;
           this.loading.set(false);
-          this.error.set('No se pudieron cargar las vulnerabilidades.');
+          this.error.set(translate('assetDetail.findings.no_se_pudieron_cargar'));
         },
       });
   }

@@ -255,7 +255,7 @@ describe('DockerDiscoverer', () => {
         }).exec,
       ),
     ).rejects.toThrow(
-      'No se pudo listar Docker: docker ps falló (código 1): Cannot connect to the Docker daemon',
+      'Could not list Docker: docker ps failed (code 1): Cannot connect to the Docker daemon',
     );
     await expect(
       discoverer.discover(PARENT, host({ ps: 'hola; rm -rf /\n' }).exec),
@@ -312,7 +312,7 @@ describe('DockerDiscoverer', () => {
     expect(listing.complete).toBe(true);
     expect(dockerOf(listing.children[0].facts).repoDigests).toEqual([]);
     expect(listing.warnings).toEqual([
-      'docker image inspect falló (código 1): boom',
+      'docker image inspect failed (code 1): boom',
     ]);
   });
 
@@ -457,7 +457,7 @@ describe('DockerDiscoverer: volúmenes, redes e imágenes del host (Docker 26 re
       real({ volumeLs: { code: 1, stdout: '', stderr: 'Error: boom' } }).exec,
     );
     expect(listing.partialTypes).toEqual(['volume']);
-    expect(listing.warnings).toEqual(['docker volume ls falló (código 1): Error: boom']);
+    expect(listing.warnings).toEqual(['docker volume ls failed (code 1): Error: boom']);
   });
 
   it('un volumen borrado entre `ls` e `inspect`: listado parcial de volúmenes', async () => {
@@ -481,7 +481,7 @@ describe('DockerDiscoverer: volúmenes, redes e imágenes del host (Docker 26 re
       real({ volumeLs: 'datos\n--format=x\n' }).exec,
     );
     expect(listing.partialTypes).toContain('volume');
-    expect(listing.warnings).toContain('Respuesta de docker volume ls no válida');
+    expect(listing.warnings).toContain('Invalid response from docker volume ls');
   });
 
   it('`docker images` que falla: imágenes del host incompletas (no se quita ninguna)', async () => {

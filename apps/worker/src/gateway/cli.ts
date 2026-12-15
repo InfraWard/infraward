@@ -9,6 +9,7 @@
 import {
   parseTerminalClientMessage,
   terminalSocketUrl,
+  trimEndChar,
   type CreateTerminalSessionResponse,
   type TerminalServerMessage,
 } from '@infraward/shared-types';
@@ -27,7 +28,7 @@ if (!values.api || !values.asset) {
   process.stderr.write('Uso: cli.js --api <url de la API> --asset <id> [--gateway <ws://…>]\n');
   process.exit(2);
 }
-const api = values.api.replace(/\/+$/, '');
+const api = trimEndChar(values.api, '/');
 
 async function ask(question: string, hidden = false): Promise<string> {
   const rl = createInterface({ input: process.stdin, output: process.stderr, terminal: true });
@@ -87,7 +88,7 @@ const ticket = res.json as unknown as CreateTerminalSessionResponse;
 // Con una ruta relativa (`/gateway/terminal`, la web hace de proxy) hace falta --gateway o el
 // origen de la API.
 const url = values.gateway
-  ? `${values.gateway.replace(/\/+$/, '')}/terminal`
+  ? `${trimEndChar(values.gateway, '/')}/terminal`
   : terminalSocketUrl(ticket.gatewayUrl, new URL(api).origin);
 
 const size = () => ({ cols: process.stdout.columns || 80, rows: process.stdout.rows || 24 });
@@ -121,9 +122,9 @@ ws.on('message', (data, isBinary) => {
   } else if (message.type === 'exit') {
     code = message.code ?? (message.reason === 'exit' ? 0 : 1);
     restore();
-    process.stderr.write(
-      `\r\n[sesión cerrada: ${message.reason}${message.code !== null ? `, código ${message.code}` : ''}${message.message ? ` · ${message.message}` : ''}]\r\n`,
-    );
+    const exitCode = message.code !== null ? `, código ${message.code}` : '';
+    const detail = message.message ? ` · ${message.message}` : '';
+    process.stderr.write(`\r\n[sesión cerrada: ${message.reason}${exitCode}${detail}]\r\n`);
   }
 });
 ws.on('close', () => {

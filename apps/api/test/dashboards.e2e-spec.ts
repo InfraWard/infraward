@@ -233,7 +233,7 @@ describe('Paneles (e2e)', () => {
         version: 1,
       });
       expect(bad.statusCode).toBe(400);
-      expect(bad.json<{ message: string }>().message).toContain('se solapan');
+      expect(bad.json<{ message: string }>().message).toContain('overlap');
       const unknown = await request('PUT', '/dashboards/me', {
         layout: {
           schema: 1,

@@ -40,7 +40,7 @@ import { SecretsCheckThrottlerGuard } from './secrets-check-throttler.guard.js';
 @ApiTags('secrets')
 @ApiCookieAuth()
 @ApiUnauthorizedResponse()
-@ApiForbiddenResponse({ description: 'Requiere secrets.status (lista) o assets.write (comprobar)' })
+@ApiForbiddenResponse({ description: 'Requires secrets.status (list) or assets.write (check)' })
 @Controller('secrets')
 export class SecretsController {
   private readonly logger = new Logger(SecretsController.name);
@@ -61,10 +61,10 @@ export class SecretsController {
   @UseGuards(SecretsCheckThrottlerGuard)
   @HttpCode(HttpStatus.OK)
   @ApiTooManyRequestsResponse({
-    description: 'Demasiadas comprobaciones; reintentar tras Retry-After',
+    description: 'Too many checks; retry after Retry-After',
   })
   @ApiOkResponse({ type: CheckSecretResponseDto })
-  @ApiBadRequestResponse({ description: 'Referencia mal formada' })
+  @ApiBadRequestResponse({ description: 'Malformed reference' })
   async check(@Body() body: CheckSecretDto): Promise<CheckSecretResponse> {
     let provider: string;
     try {

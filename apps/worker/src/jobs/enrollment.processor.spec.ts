@@ -10,6 +10,7 @@ import type { ScannedHostKey } from '../ssh/host-keys.js';
 import type { SshClient } from '../ssh/ssh-client.js';
 import { EnrollmentProcessor, nextAdminAccess } from './enrollment.processor.js';
 import { SshIdentities } from '../ssh/ssh-identity.js';
+import { SshError } from '../ssh/ssh-client.js';
 
 const FP_GOOD = `SHA256:${'g'.repeat(43)}`;
 const FP_EVIL = `SHA256:${'e'.repeat(43)}`;
@@ -174,7 +175,7 @@ describe('EnrollmentProcessor', () => {
       }),
     ]);
     expect(t.qb.setParameter).toHaveBeenCalledWith('fingerprint', FP_GOOD);
-    expect(t.events().at(-1)).toBe('Conexión verificada');
+    expect(t.events().at(-1)).toBe('Connection verified');
     // Primera recolección encadenada, deduplicada por asset.
     expect(t.discovery.add).toHaveBeenCalledWith(
       'asset.collect',
@@ -195,7 +196,7 @@ describe('EnrollmentProcessor', () => {
       collectJobId: null,
     });
     expect(warned).toHaveBeenCalledWith(
-      expect.stringContaining('No se pudo encolar la recolección de a1'),
+      expect.stringContaining('Could not queue the collection of a1'),
     );
     warned.mockRestore();
   });
@@ -216,14 +217,14 @@ describe('EnrollmentProcessor', () => {
   it('host key que no coincide con las reportadas: falla sin resolver la clave ni conectar', async () => {
     const t = setup({ scanned: [FP_EVIL] });
     await expect(t.processor.process(t.job)).rejects.toThrow(
-      /posible suplantación/,
+      /possible impersonation/,
     );
     expect(t.secrets.resolve).not.toHaveBeenCalled();
     expect(t.ssh.exec).not.toHaveBeenCalled();
     expect(t.enrollmentUpdates).toEqual([
       [
         { id: 'e1', status: 'confirmed' },
-        { status: 'failed', error: expect.stringMatching(/no coincide/) },
+        { status: 'failed', error: expect.stringMatching(/matches none/) },
       ],
     ]);
   });
@@ -234,7 +235,7 @@ describe('EnrollmentProcessor', () => {
       scanned: [FP_EVIL],
       reported: [FP_EVIL],
     });
-    await expect(t.processor.process(t.job)).rejects.toThrow(/ha cambiado/);
+    await expect(t.processor.process(t.job)).rejects.toThrow(/has changed/);
     expect(t.ssh.exec).not.toHaveBeenCalled();
   });
 
@@ -254,7 +255,7 @@ describe('EnrollmentProcessor', () => {
     const error = (await t.processor
       .process(t.job)
       .catch((e: unknown) => e)) as Error;
-    expect(error.message).toBe('Error interno al verificar la conexión');
+    expect(error.message).toBe('Internal error while verifying the connection');
     expect(JSON.stringify(t.enrollmentUpdates)).not.toContain(PRIVATE_KEY);
     expect(t.events().join('\n')).not.toContain(PRIVATE_KEY);
     expect(logged).toHaveBeenCalledTimes(1);
@@ -265,7 +266,7 @@ describe('EnrollmentProcessor', () => {
   it('no hace nada si el enrolamiento no está pendiente de verificación', async () => {
     const t = setup({ status: 'cancelled' });
     await expect(t.processor.process(t.job)).rejects.toThrow(
-      /no está pendiente/,
+      /is not pending/,
     );
     expect(t.ssh.scanHostKeys).not.toHaveBeenCalled();
     expect(t.enrollmentUpdates).toEqual([]);
@@ -323,14 +324,14 @@ describe('EnrollmentProcessor', () => {
       adminAccess: 'operator',
       output: '1001\n7\n\n',
     });
-    await expect(t.processor.process(t.job)).rejects.toThrow(/acceso de administración/);
+    await expect(t.processor.process(t.job)).rejects.toThrow(/administration access/);
     expect(t.assetUpdates).toEqual([]);
   });
 
   it('alta en modo CA sin proveedor con CA: falla sin probar la clave estática ni borrarla', async () => {
     const t = setup({ authMode: 'ca_certificate', ca: false });
     await expect(t.processor.process(t.job)).rejects.toThrow(
-      /ningún proveedor de secretos activo tiene CA SSH/,
+      /no active secrets provider has an SSH CA/,
     );
     expect(t.ssh.exec).not.toHaveBeenCalled();
     expect(t.assetUpdates).toEqual([]);
@@ -343,6 +344,41 @@ describe('EnrollmentProcessor', () => {
     await expect(t.processor.process(t.job)).rejects.toThrow();
     expect(t.assetUpdates).toEqual([]);
     expect(t.secrets.remove).not.toHaveBeenCalled();
+  });
+});
+
+describe('connection.verify', () => {
+  const scanJob = (t: ReturnType<typeof setup>) =>
+    ({ ...t.job, name: 'connection.verify', data: { host: '192.0.2.20', port: 2222 } }) as unknown as Job;
+
+  it('devuelve las huellas de la dirección sin tocar la BD ni conectar', async () => {
+    const t = setup({ scanned: [FP_GOOD, FP_EVIL] });
+    await expect(t.processor.process(scanJob(t))).resolves.toEqual({
+      scanned: [
+        { type: 'ED25519', fingerprint: FP_GOOD },
+        { type: 'ED25519', fingerprint: FP_EVIL },
+      ],
+      error: null,
+    });
+    expect(t.ssh.scanHostKeys).toHaveBeenCalledWith('192.0.2.20', 2222);
+    expect(t.ssh.exec).not.toHaveBeenCalled();
+    expect(t.assetUpdates).toEqual([]);
+  });
+
+  it('si no responde, lista vacía con el motivo (no falla el job)', async () => {
+    const t = setup();
+    t.ssh.scanHostKeys.mockRejectedValueOnce(new SshError('No se pudo leer la host key de 192.0.2.20:2222'));
+    await expect(t.processor.process(scanJob(t))).resolves.toEqual({
+      scanned: [],
+      error: 'No se pudo leer la host key de 192.0.2.20:2222',
+    });
+  });
+
+  it('un error inesperado no filtra su mensaje', async () => {
+    const t = setup();
+    t.ssh.scanHostKeys.mockRejectedValueOnce(new Error(PRIVATE_KEY));
+    const result = await t.processor.process(scanJob(t));
+    expect(JSON.stringify(result)).not.toContain(PRIVATE_KEY);
   });
 });
 

@@ -1,3 +1,4 @@
+import { apiError } from '../common/api-error.js';
 import {
   ConflictException,
   Injectable,
@@ -64,10 +65,14 @@ export class ProjectsService {
     const project = await this.findProject(this.db.manager, id);
     const [stats, members] = await Promise.all([
       this.stats([id]),
-      this.db.getRepository(ProjectMembership).find({
-        where: { projectId: id },
-        relations: { asset: true },
-      }),
+      // Del asset, solo lo que pinta el resumen: la entidad entera traía también los facts.
+      this.db
+        .getRepository(ProjectMembership)
+        .createQueryBuilder('m')
+        .innerJoin('m.asset', 'a')
+        .addSelect(['a.id', 'a.name', 'a.type', 'a.status'])
+        .where('m.projectId = :id', { id })
+        .getMany(),
     ]);
     return {
       ...toProject(project),
@@ -372,7 +377,7 @@ export class ProjectsService {
         [tag],
       );
       const style = await m.findOneBy(TagStyle, { tag });
-      if (rows.length === 0 && !style) throw new NotFoundException('El tag no existe');
+      if (rows.length === 0 && !style) throw new NotFoundException(apiError('tag.not_found', 'The tag does not exist'));
       if (style) await m.delete(TagStyle, { tag });
       if (rows.length) await recomputePolicies(m);
       await this.audit.record(actor, 'tag.deleted', {
@@ -418,14 +423,17 @@ export class ProjectsService {
           GROUP BY p, f.severity`,
         [ids],
       ),
+      // CVE distintos por proyecto: DISTINCT con hash y luego contar; `count(DISTINCT …)` ordenaba
+      // todas las parejas (proyecto, CVE) (un 30 % más lento con 725 000 findings).
       this.db.query(
-        `SELECT p AS project_id, count(DISTINCT f.vulnerability_id)::int AS n
-           FROM findings f JOIN assets o ON o.id = f.asset_id,
-                unnest(o.effective_projects) AS p
-          WHERE f.status = 'open' AND o.status <> 'retired' AND ${scanEnabledSql('o')}
-            AND ${countsInSummarySql()}
-            AND p = ANY($1::uuid[])
-          GROUP BY p`,
+        `SELECT project_id, count(*)::int AS n
+           FROM (SELECT DISTINCT p AS project_id, f.vulnerability_id
+                   FROM findings f JOIN assets o ON o.id = f.asset_id,
+                        unnest(o.effective_projects) AS p
+                  WHERE f.status = 'open' AND o.status <> 'retired' AND ${scanEnabledSql('o')}
+                    AND ${countsInSummarySql()}
+                    AND p = ANY($1::uuid[])) d
+          GROUP BY project_id`,
         [ids],
       ),
     ]);
@@ -449,20 +457,20 @@ export class ProjectsService {
       return await fn();
     } catch (error) {
       if (isUniqueViolation(error))
-        throw new ConflictException('Ya hay un proyecto con ese nombre');
+        throw new ConflictException(apiError('project.name_taken', 'There is already a project with that name'));
       throw error;
     }
   }
 
   private async findProject(m: EntityManager, id: string): Promise<Project> {
     const project = await m.findOneBy(Project, { id });
-    if (!project) throw new NotFoundException('Proyecto no encontrado');
+    if (!project) throw new NotFoundException(apiError('project.not_found', 'Project not found'));
     return project;
   }
 
   private async findAsset(m: EntityManager, id: string): Promise<Asset> {
     const asset = await m.findOneBy(Asset, { id });
-    if (!asset) throw new NotFoundException('Asset no encontrado');
+    if (!asset) throw new NotFoundException(apiError('asset.not_found', 'Asset not found'));
     return asset;
   }
 }

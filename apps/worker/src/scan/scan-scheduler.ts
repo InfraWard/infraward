@@ -163,7 +163,7 @@ export class ScanScheduler {
     );
     if (gone.missing > 0 || gone.retired > 0)
       this.logger.log(
-        `Host ${hostId}: ${gone.missing} imágenes ya no están en ningún host (missing), ${gone.retired} retiradas`,
+        `Host ${hostId}: ${gone.missing} images no longer on any host (missing), ${gone.retired} retired`,
       );
 
     const queued: string[] = [];
@@ -172,13 +172,13 @@ export class ScanScheduler {
     for (const image of registered) {
       if (!automatic.has(image.assetId)) {
         this.logger.log(
-          `Imagen ${image.imageId}: su política no permite escanearla sola (escaneo desactivado o solo bajo demanda)`,
+          `Image ${image.imageId}: its policy does not allow scanning it automatically (scanning disabled or on demand only)`,
         );
         continue;
       }
       if (image.scanStatus === 'scanned') {
         this.logger.log(
-          `Imagen ${image.imageId} ya escaneada: ${byImage.get(image.imageId)?.length ?? 0} contenedores enlazados sin volver a analizarla`,
+          `Image ${image.imageId} already scanned: ${byImage.get(image.imageId)?.length ?? 0} containers linked without analyzing it again`,
         );
         continue;
       }
@@ -402,7 +402,7 @@ export class ScanScheduler {
       return job.id ?? null;
     } catch (error) {
       this.logger.warn(
-        `No se pudo encolar el escaneo de ${imageId}: ${(error as Error).name}`,
+        `Could not queue the scan of ${imageId}: ${(error as Error).name}`,
       );
       return null;
     }
@@ -426,18 +426,21 @@ export class ScanScheduler {
       return job.id ?? null;
     } catch (error) {
       this.logger.warn(
-        `No se pudo encolar el SBOM de ${assetId}: ${(error as Error).name}`,
+        `Could not queue the SBOM of ${assetId}: ${(error as Error).name}`,
       );
       return null;
     }
   }
 
-  /** Encola la re-evaluación de los SBOMs (deduplicada); null si no se pudo. */
-  async enqueueReevaluation(): Promise<string | null> {
+  /**
+   * Encola la re-evaluación de los SBOMs (deduplicada); null si no se pudo. `downloadDb`: antes,
+   * la BD de Trivy aunque no haya caducado (la vigilancia de CVEs, issue #5).
+   */
+  async enqueueReevaluation(downloadDb = false): Promise<string | null> {
     try {
       const job = await this.queues.add(
         JOB_NAMES.sbomReevaluate,
-        {} satisfies SbomReevaluateJobData,
+        (downloadDb ? { downloadDb } : {}) satisfies SbomReevaluateJobData,
         {
           jobId: randomUUID(),
           deduplication: { id: SBOM_REEVALUATE_ID },
@@ -447,7 +450,7 @@ export class ScanScheduler {
       return job.id ?? null;
     } catch (error) {
       this.logger.warn(
-        `No se pudo encolar la re-evaluación de los SBOMs: ${(error as Error).name}`,
+        `Could not queue the SBOM re-evaluation: ${(error as Error).name}`,
       );
       return null;
     }
@@ -463,7 +466,7 @@ export class ScanScheduler {
     if (hours <= 0) {
       if (current) {
         await this.sbomQueue.removeJobScheduler(SBOM_REEVALUATE_ID);
-        this.logger.log('Re-evaluación periódica de los SBOMs desactivada');
+        this.logger.log('Periodic SBOM re-evaluation disabled');
       }
       return;
     }
@@ -477,7 +480,7 @@ export class ScanScheduler {
         data: {} satisfies SbomReevaluateJobData,
       },
     );
-    this.logger.log(`Re-evaluación de los SBOMs programada cada ${hours} h`);
+    this.logger.log(`SBOM re-evaluation scheduled every ${hours} h`);
   }
 
   /**

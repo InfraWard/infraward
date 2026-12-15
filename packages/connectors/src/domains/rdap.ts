@@ -38,7 +38,7 @@ export class RdapClient {
     try {
       base = await this.serverFor(domain);
     } catch (e) {
-      return error(`no se pudo leer el bootstrap de IANA (${reason(e)})`);
+      return error(`could not read the IANA bootstrap (${reason(e)})`);
     }
     if (!base) return { ...empty(), state: 'unsupported' };
     let body: unknown;
@@ -48,7 +48,7 @@ export class RdapClient {
       );
     } catch (e) {
       if (e instanceof DomainApiError && e.status === 404)
-        return error('el registro no encuentra el dominio');
+        return error('the registry does not find the domain');
       return error(reason(e));
     }
     return parseRdapDomain(body);
@@ -82,7 +82,7 @@ export function parseBootstrap(
 ): Map<string, string> {
   const map = new Map<string, string>();
   if (!isObj(value) || !Array.isArray(value.services))
-    throw new DomainApiError('bootstrap RDAP sin servicios', null);
+    throw new DomainApiError('RDAP bootstrap without services', null);
   for (const service of value.services) {
     if (!Array.isArray(service) || service.length < 2) continue;
     const [tlds, urls] = service as [unknown, unknown];
@@ -102,7 +102,7 @@ export function parseBootstrap(
 
 /** Datos del registro de una respuesta RDAP de dominio (RFC 9083). */
 export function parseRdapDomain(value: unknown): RdapResult {
-  if (!isObj(value)) return error('respuesta RDAP que no se entiende');
+  if (!isObj(value)) return error('RDAP response that cannot be understood');
   const events = Array.isArray(value.events) ? value.events.filter(isObj) : [];
   const date = (action: string): string | null => {
     const event = events.find((e) => e.eventAction === action);

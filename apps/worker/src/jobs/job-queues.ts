@@ -25,7 +25,7 @@ export class JobQueues {
     let queue = this.queues.get(name);
     if (!queue) {
       if (!(Object.values(QUEUE_NAMES) as string[]).includes(name))
-        throw new Error(`Cola desconocida: ${name}`);
+        throw new Error(`Unknown queue: ${name}`);
       queue = this.moduleRef.get<Queue>(getQueueToken(name), { strict: false });
       this.queues.set(name, queue);
     }

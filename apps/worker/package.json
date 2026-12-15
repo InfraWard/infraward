@@ -37,7 +37,7 @@
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "typeorm": "^1.1.1",
-    "ws": "8.22.0"
+    "ws": "8.23.2"
   },
   "devDependencies": {
     "@nestjs/cli": "^12.0.0",

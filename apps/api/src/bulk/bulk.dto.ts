@@ -37,7 +37,7 @@ export class BulkAssetTargetDto implements BulkAssetTarget {
     type: [String],
     format: 'uuid',
     maxItems: BULK_ASSETS_MAX,
-    description: 'Los assets (no se combina con vulnerabilityIds)',
+    description: 'The assets (not combined with vulnerabilityIds)',
   })
   @IsOptional()
   @IsArray()
@@ -50,7 +50,7 @@ export class BulkAssetTargetDto implements BulkAssetTarget {
     type: [String],
     maxItems: BULK_VULNERABILITIES_MAX,
     description:
-      'Los assets con findings abiertos de estos CVE (servidores, CT e imágenes)',
+      'The assets with open findings of these CVEs (servers, CTs and images)',
   })
   @IsOptional()
   @IsArray()
@@ -62,7 +62,7 @@ export class BulkAssetTargetDto implements BulkAssetTarget {
 
   @ApiPropertyOptional({
     format: 'uuid',
-    description: 'Con vulnerabilityIds: solo los afectados de este proyecto',
+    description: 'With vulnerabilityIds: only the affected ones of this project',
   })
   @IsOptional()
   @IsUUID()
@@ -79,7 +79,7 @@ export class BulkAssetIdsDto implements BulkAssetIds {
     type: [String],
     format: 'uuid',
     maxItems: BULK_ASSETS_MAX,
-    description: 'Los assets',
+    description: 'The assets',
   })
   @IsArray()
   @ArrayMinSize(1)
@@ -92,7 +92,7 @@ export class BulkTagsDto extends BulkAssetIdsDto implements BulkTagsRequest {
   @ApiProperty({
     type: [String],
     maxItems: LABELS_MAX,
-    description: 'Tags que se añaden',
+    description: 'Tags to add',
   })
   @IsArray()
   @ArrayMaxSize(LABELS_MAX)
@@ -104,7 +104,7 @@ export class BulkTagsDto extends BulkAssetIdsDto implements BulkTagsRequest {
   @ApiProperty({
     type: [String],
     maxItems: LABELS_MAX,
-    description: 'Tags que se quitan',
+    description: 'Tags to remove',
   })
   @IsArray()
   @ArrayMaxSize(LABELS_MAX)
@@ -118,14 +118,14 @@ export class BulkProjectDto
   extends BulkAssetIdsDto
   implements BulkProjectRequest
 {
-  @ApiProperty({ format: 'uuid', description: 'Proyecto de destino' })
+  @ApiProperty({ format: 'uuid', description: 'Target project' })
   @IsUUID()
   project: string;
 
   @ApiProperty({
     enum: BULK_PROJECT_MODES,
     description:
-      '`include`, `exclude` (excepción) o `inherit` (quita la fila propia)',
+      '`include`, `exclude` (exception) or `inherit` (removes the own row)',
   })
   @IsIn(BULK_PROJECT_MODES)
   mode: BulkProjectMode;
@@ -138,14 +138,14 @@ export class BulkPolicyDto
   @ApiPropertyOptional({
     type: InventoryPolicyFieldsDto,
     description:
-      'Campos que se fijan en la regla propia de cada asset (null = heredar; los que no vienen, no cambian)',
+      'Fields set in the own rule of each asset (null = inherit; those not sent do not change)',
   })
   @IsOptional()
   @ValidateNested()
   @Type(() => InventoryPolicyFieldsDto)
   fields?: InventoryPolicyFieldsDto;
 
-  @ApiPropertyOptional({ description: 'Quita la regla propia de cada asset' })
+  @ApiPropertyOptional({ description: 'Removes the own rule of each asset' })
   @IsOptional()
   @IsBoolean()
   clear?: boolean;
@@ -168,7 +168,7 @@ class BulkSkippedDto extends BulkAssetRefDto implements BulkSkipped {
 }
 
 export class BulkOperationResultDto implements BulkOperationResult {
-  @ApiProperty({ format: 'uuid', description: 'Fila de la Actividad' })
+  @ApiProperty({ format: 'uuid', description: 'Activity row' })
   operationId: string;
 
   @ApiProperty()

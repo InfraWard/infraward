@@ -26,7 +26,7 @@ import { DashboardDocumentDto, SaveDashboardDto } from './dashboards.dto.js';
 import { DashboardsService } from './dashboards.service.js';
 
 const uuid = new ParseUUIDPipe();
-const STALE = { description: 'Alguien guardó otra versión antes (recarga)' };
+const STALE = { description: 'Someone saved another version first (reload)' };
 
 /**
  * Paneles guardados (QoL-8, DESIGN §15): el personal de cada usuario y el de cada proyecto. Leer
@@ -49,7 +49,7 @@ export class DashboardsController {
   @Put('dashboards/me')
   @ApiOkResponse({ type: DashboardDocumentDto })
   @ApiBadRequestResponse({
-    description: 'Diseño no válido (el motivo en el mensaje)',
+    description: 'Invalid layout (the reason is in the message)',
   })
   @ApiConflictResponse(STALE)
   saveMine(
@@ -80,9 +80,9 @@ export class DashboardsController {
   @Can('projects.write')
   @ApiOkResponse({ type: DashboardDocumentDto })
   @ApiBadRequestResponse({
-    description: 'Diseño no válido (el motivo en el mensaje)',
+    description: 'Invalid layout (the reason is in the message)',
   })
-  @ApiForbiddenResponse({ description: 'Sin el permiso projects.write' })
+  @ApiForbiddenResponse({ description: 'Without the projects.write permission' })
   @ApiNotFoundResponse()
   @ApiConflictResponse(STALE)
   saveProject(
@@ -97,7 +97,7 @@ export class DashboardsController {
   @Delete('projects/:id/dashboard')
   @Can('projects.write')
   @ApiOkResponse({ type: DashboardDocumentDto })
-  @ApiForbiddenResponse({ description: 'Sin el permiso projects.write' })
+  @ApiForbiddenResponse({ description: 'Without the projects.write permission' })
   @ApiNotFoundResponse()
   resetProject(
     @Param('id', uuid) id: string,

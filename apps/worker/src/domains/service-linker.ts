@@ -136,6 +136,7 @@ export class ServiceLinker {
         WHERE a.type::text = ANY($1::text[]) AND a.status = 'active'`,
       [HOST_TYPES],
     );
+    const gateways = await this.gateways(m);
     return rows.map((h) => ({
       id: h.id,
       name: h.name,
@@ -149,8 +150,25 @@ export class ServiceLinker {
         h.connection,
       ),
       ports: Array.isArray(h.ports) ? h.ports : null,
+      ...(gateways.has(h.id) && { gateways: gateways.get(h.id) }),
       ...(h.has_proxy && { proxy: h.proxy }),
     }));
+  }
+
+  /** Puertas de enlace de las redes de Docker/Podman activas de cada host (`subnets[].gateway`). */
+  private async gateways(m: EntityManager): Promise<Map<string, string[]>> {
+    const rows: { parent_id: string; gateways: string[] }[] = await m.query(
+      `SELECT p.parent_id, array_agg(DISTINCT s->>'gateway') AS gateways
+         FROM assets n
+         JOIN asset_relations p ON p.child_id = n.id AND p.type = 'contains'
+         CROSS JOIN LATERAL jsonb_array_elements(
+           CASE WHEN jsonb_typeof(n.facts->'docker'->'subnets') = 'array'
+                THEN n.facts->'docker'->'subnets' ELSE '[]'::jsonb END) s
+        WHERE n.type = 'network' AND n.status = 'active'
+          AND COALESCE(s->>'gateway', '') <> ''
+        GROUP BY p.parent_id`,
+    );
+    return new Map(rows.map((r) => [r.parent_id, r.gateways]));
   }
 
   /** Contenedores activos con lo que necesitan los resolutores (nunca el resto de los facts). */
@@ -291,7 +309,7 @@ export class ServiceLinker {
       );
     if (drop.length || add.length)
       this.logger.log(
-        `Caminos de los dominios: ${add.length} relaciones nuevas, ${drop.length} quitadas`,
+        `Domain paths: ${add.length} new relations, ${drop.length} removed`,
       );
     const count = (t: string) => [...want.values()].filter((v) => v === t).length;
     return { servedBy: count('served_by'), routesTo: count('routes_to') };

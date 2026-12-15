@@ -39,7 +39,7 @@ export function base32Decode(text: string): Buffer {
   const out: number[] = [];
   for (const char of clean) {
     const index = BASE32.indexOf(char);
-    if (index < 0) throw new TypeError('Base32 no válido');
+    if (index < 0) throw new TypeError('Invalid Base32');
     value = (value << 5) | index;
     bits += 5;
     if (bits >= 8) {

@@ -1,3 +1,4 @@
+import { apiError } from '../common/api-error.js';
 import type { AuditActor } from '../audit/audit-context.decorator.js';
 import { AuditService } from '../audit/audit.service.js';
 import {
@@ -74,7 +75,7 @@ export class InventoryService implements OnApplicationBootstrap {
       order: { scope: 'ASC', tag: 'ASC', createdAt: 'ASC' },
     });
     const global = rules.find((r) => r.scope === 'global');
-    if (!global) throw new NotFoundException('Falta la política global');
+    if (!global) throw new NotFoundException(apiError('policy.global_missing', 'The global policy is missing'));
     return {
       global: toRule(global),
       rules: rules.filter((r) => r.scope !== 'global').map(toRule),
@@ -87,7 +88,7 @@ export class InventoryService implements OnApplicationBootstrap {
   ): Promise<InventoryPolicyRule> {
     return this.mutate(async (m) => {
       const global = await m.findOneBy(InventoryPolicy, { scope: 'global' });
-      if (!global) throw new NotFoundException('Falta la política global');
+      if (!global) throw new NotFoundException(apiError('policy.global_missing', 'The global policy is missing'));
       const before = fieldsOf(global);
       for (const field of INVENTORY_POLICY_FIELDS)
         if (dto[field] !== undefined)
@@ -118,6 +119,7 @@ export class InventoryService implements OnApplicationBootstrap {
           reconcileIntervalMinutes: null,
           scanEnabled: null,
           scanPeriodic: null,
+          authAlerts: null,
           scanExclusions: null,
           ...fields,
         }),
@@ -137,7 +139,7 @@ export class InventoryService implements OnApplicationBootstrap {
       const rule = await this.findRule(m, id);
       if (rule.scope === 'global')
         throw new BadRequestException(
-          'La política global se cambia con PUT /inventory-policies/global',
+          apiError('policy.global_use_put', 'The global policy is changed with PUT /inventory-policies/global'),
         );
       const before = fieldsOf(rule);
       Object.assign(rule, pickFields(dto));
@@ -153,7 +155,7 @@ export class InventoryService implements OnApplicationBootstrap {
     await this.mutate(async (m) => {
       const rule = await this.findRule(m, id);
       if (rule.scope === 'global')
-        throw new ConflictException('La política global no se puede borrar');
+        throw new ConflictException(apiError('policy.global_cannot_delete', 'The global policy cannot be deleted'));
       const removed = await this.ruleById(m, id);
       await m.delete(InventoryPolicy, { id });
       await this.auditPolicy(m, actor, 'policy.rule_deleted', rule, fieldsOf(rule), removed, true);
@@ -240,6 +242,7 @@ export class InventoryService implements OnApplicationBootstrap {
         reconcileIntervalMinutes: null,
         scanEnabled: null,
         scanPeriodic: null,
+        authAlerts: null,
         scanExclusions: null,
       });
     const before = rule.id ? fieldsOf(rule) : null;
@@ -292,11 +295,11 @@ export class InventoryService implements OnApplicationBootstrap {
         .findOneBy({ childId: assetId, type: 'contains' });
       if (parent || !asset.connection || asset.type === 'image')
         throw new ConflictException(
-          'Solo se reconcilian nodos raíz con conexión (los demás se reconcilian con su raíz)',
+          apiError('reconcile.root_only', 'Only root nodes with a connection are reconciled (the rest are reconciled with their root)'),
         );
       if (asset.status !== 'active' || asset.duplicateOfId)
         throw new ConflictException(
-          'Solo se reconcilian nodos raíz activos y no duplicados',
+          apiError('reconcile.root_not_active', 'Only active, non-duplicate root nodes are reconciled'),
         );
     }
     const res = await this.jobs.enqueue(
@@ -327,11 +330,11 @@ export class InventoryService implements OnApplicationBootstrap {
     if (!actor) return;
     const label =
       rule.scope === 'global'
-        ? 'Política global'
+        ? 'Global policy'
         : rule.scope === 'tag'
-          ? `Etiqueta «${rule.tag}»`
+          ? `Tag «${rule.tag}»`
           : rule.scope === 'project'
-            ? `Proyecto «${view?.projectName ?? rule.projectId}»`
+            ? `Project «${view?.projectName ?? rule.projectId}»`
             : (view?.assetName ?? rule.assetId);
     await this.audit.record(actor, action, {
       target: {
@@ -369,7 +372,7 @@ export class InventoryService implements OnApplicationBootstrap {
     } catch (error) {
       if (pgErrorCode(error) === PG_UNIQUE_VIOLATION)
         throw new ConflictException(
-          'Ya hay una regla para ese asset, esa etiqueta o ese proyecto',
+          apiError('policy.rule_exists', 'There is already a rule for that asset, tag or project'),
         );
       throw error;
     }
@@ -377,13 +380,13 @@ export class InventoryService implements OnApplicationBootstrap {
 
   private async findAsset(m: EntityManager, id: string): Promise<Asset> {
     const asset = await m.findOneBy(Asset, { id });
-    if (!asset) throw new NotFoundException('Asset no encontrado');
+    if (!asset) throw new NotFoundException(apiError('asset.not_found', 'Asset not found'));
     return asset;
   }
 
   private async findProject(m: EntityManager, id: string): Promise<Project> {
     const project = await m.findOneBy(Project, { id });
-    if (!project) throw new NotFoundException('Proyecto no encontrado');
+    if (!project) throw new NotFoundException(apiError('project.not_found', 'Project not found'));
     return project;
   }
 
@@ -392,7 +395,7 @@ export class InventoryService implements OnApplicationBootstrap {
     id: string,
   ): Promise<InventoryPolicy> {
     const rule = await m.findOneBy(InventoryPolicy, { id });
-    if (!rule) throw new NotFoundException('Regla no encontrada');
+    if (!rule) throw new NotFoundException(apiError('policy.rule_not_found', 'Rule not found'));
     return rule;
   }
 
@@ -414,6 +417,7 @@ function fieldsOf(rule: InventoryPolicy): InventoryPolicyFields {
     reconcileIntervalMinutes: rule.reconcileIntervalMinutes,
     scanEnabled: rule.scanEnabled,
     scanPeriodic: rule.scanPeriodic,
+    authAlerts: rule.authAlerts,
     scanExclusions: normalizeScanExclusions(rule.scanExclusions),
   };
 }
@@ -451,7 +455,7 @@ function requireSomeField(fields: InventoryPolicyFields): void {
     )
   )
     throw new BadRequestException(
-      'La regla tiene que fijar al menos un campo (intervalo, escaneo, escaneo periódico o exclusiones)',
+      apiError('policy.rule_empty', 'The rule must set at least one field (interval, scanning, periodic scanning or exclusions)'),
     );
 }
 
@@ -469,6 +473,7 @@ function toRule(rule: InventoryPolicy): InventoryPolicyRule {
     reconcileIntervalMinutes: rule.reconcileIntervalMinutes,
     scanEnabled: rule.scanEnabled,
     scanPeriodic: rule.scanPeriodic,
+    authAlerts: rule.authAlerts,
     scanExclusions: normalizeScanExclusions(rule.scanExclusions),
     createdAt: rule.createdAt.toISOString(),
     updatedAt: rule.updatedAt.toISOString(),

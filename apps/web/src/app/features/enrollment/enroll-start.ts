@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { Component, DestroyRef, inject, signal, type OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -38,7 +39,7 @@ export const HOST_PATTERN = /^(?!-)[A-Za-z0-9.-]{1,253}$|^[0-9A-Fa-f:]{2,39}$/;
 /** Primer paso del alta: datos del servidor y opciones del script. */
 @Component({
   selector: 'app-enroll-start',
-  imports: [
+  imports: [TranslocoPipe, 
     ReactiveFormsModule,
     FormsModule,
     RouterLink,
@@ -55,60 +56,60 @@ export const HOST_PATTERN = /^(?!-)[A-Za-z0-9.-]{1,253}$|^[0-9A-Fa-f:]{2,39}$/;
     RadioButtonModule,
   ],
   template: `
-    <nav class="crumbs" aria-label="Ruta">
+    <nav class="crumbs" [attr.aria-label]="'enrollment.enrollStart.ruta' | transloco">
       <a routerLink="/inventory"
-        ><i class="bi bi-diagram-3" aria-hidden="true"></i> Inventario</a
+        ><i class="bi bi-diagram-3" aria-hidden="true"></i> {{ 'enrollment.enrollStart.inventario' | transloco }}</a
       >
       <i class="bi bi-chevron-right" aria-hidden="true"></i>
-      <span aria-current="page">Añadir servidor</span>
+      <span aria-current="page">{{ 'enrollment.enrollStart.anadir_servidor' | transloco }}</span>
     </nav>
     <header class="enroll-head">
       <span class="head-icon" aria-hidden="true"><i class="bi bi-hdd-rack"></i></span>
       <div>
-        <h1>Añadir servidor</h1>
-        <p class="muted">Genera un comando, ejecútalo en el servidor y InfraWard hace el resto.</p>
+        <h1>{{ 'enrollment.enrollStart.anadir_servidor' | transloco }}</h1>
+        <p class="muted">{{ 'enrollment.enrollStart.genera_un_comando_ejecutalo' | transloco }}</p>
       </div>
     </header>
 
     <div class="layout">
       <form [formGroup]="form" (ngSubmit)="submit()" class="form" novalidate>
         <section class="step">
-          <h2><span class="num">1</span> Servidor</h2>
+          <h2><span class="num">1</span> {{ 'enrollment.enrollStart.servidor' | transloco }}</h2>
           <div class="row top">
             <div class="field grow">
-              <label for="host">IP o hostname</label>
+              <label for="host">{{ 'enrollment.enrollStart.ip_o_hostname' | transloco }}</label>
               <input
                 pInputText
                 id="host"
                 formControlName="host"
-                placeholder="192.0.2.10 o srv1.example.com"
+                [placeholder]="'enrollment.enrollStart.192_0_2_10' | transloco"
                 autocomplete="off"
                 [invalid]="form.controls.host.invalid && form.controls.host.touched"
                 fluid
               />
-              <small class="muted">Con la que el worker de InfraWard llega al servidor por SSH.</small>
+              <small class="muted">{{ 'enrollment.enrollStart.con_la_que_el' | transloco }}</small>
             </div>
             <div class="field port">
-              <label for="port">Puerto SSH</label>
+              <label for="port">{{ 'enrollment.enrollStart.puerto_ssh' | transloco }}</label>
               <p-inputnumber inputId="port" formControlName="port" [min]="1" [max]="65535" [useGrouping]="false" fluid />
             </div>
           </div>
           <div class="field">
-            <label for="name">Nombre <span class="muted">(opcional)</span></label>
-            <input pInputText id="name" formControlName="name" placeholder="Por defecto, el host" fluid />
+            <label for="name">{{ 'enrollment.enrollStart.nombre' | transloco }} <span class="muted">{{ 'enrollment.enrollStart.opcional' | transloco }}</span></label>
+            <input pInputText id="name" formControlName="name" [placeholder]="'enrollment.enrollStart.por_defecto_el_host' | transloco" fluid />
           </div>
         </section>
 
         <section class="step">
-          <h2><span class="num">2</span> Acceso</h2>
+          <h2><span class="num">2</span> {{ 'enrollment.enrollStart.acceso' | transloco }}</h2>
           <fieldset class="tiles" data-field="authMode">
-            <legend>Cómo entra InfraWard en el servidor</legend>
+            <legend>{{ 'enrollment.enrollStart.como_entra_infraward_en' | transloco }}</legend>
             @if (caAvailable() === false) {
               <div class="tile disabled" data-option="ca-unavailable">
                 <i class="bi bi-slash-circle tile-icon" aria-hidden="true"></i>
                 <span class="tile-text">
-                  <strong>Certificados de vida corta: no disponibles</strong>
-                  <small class="muted">Ahora mismo, ningún proveedor de secretos activo tiene CA SSH (OpenBao).</small>
+                  <strong>{{ 'enrollment.enrollStart.certificados_de_vida_corta' | transloco }}</strong>
+                  <small class="muted">{{ 'enrollment.enrollStart.ahora_mismo_ningun_proveedor' | transloco }}</small>
                 </span>
               </div>
             } @else {
@@ -116,8 +117,8 @@ export const HOST_PATTERN = /^(?!-)[A-Za-z0-9.-]{1,253}$|^[0-9A-Fa-f:]{2,39}$/;
                 <p-radiobutton inputId="authCa" value="ca_certificate" formControlName="authMode" />
                 <i class="bi bi-patch-check tile-icon" aria-hidden="true"></i>
                 <span class="tile-text">
-                  <strong>Certificados de vida corta (CA SSH de OpenBao) <span class="badge">recomendado</span></strong>
-                  <small class="muted">Sin claves permanentes: cada tarea entra con un certificado que caduca en minutos.</small>
+                  <strong>{{ 'enrollment.enrollStart.certificados_de_vida_corta_2' | transloco }} <span class="badge">{{ 'enrollment.enrollStart.recomendado' | transloco }}</span></strong>
+                  <small class="muted">{{ 'enrollment.enrollStart.sin_claves_permanentes_cada' | transloco }}</small>
                 </span>
               </label>
             }
@@ -125,12 +126,12 @@ export const HOST_PATTERN = /^(?!-)[A-Za-z0-9.-]{1,253}$|^[0-9A-Fa-f:]{2,39}$/;
               <p-radiobutton inputId="authStatic" value="static_key" formControlName="authMode" />
               <i class="bi bi-key tile-icon" aria-hidden="true"></i>
               <span class="tile-text">
-                <strong>Clave estática
+                <strong>{{ 'enrollment.enrollStart.clave_estatica' | transloco }}
                   @if (caAvailable() !== false) {
-                    <span class="badge neutral">alternativa</span>
+                    <span class="badge neutral">{{ 'enrollment.enrollStart.alternativa' | transloco }}</span>
                   }
                 </strong>
-                <small class="muted">Una clave fija en authorized_keys; admite el alta manual.</small>
+                <small class="muted">{{ 'enrollment.enrollStart.una_clave_fija_en' | transloco }}</small>
               </span>
             </label>
           </fieldset>
@@ -139,10 +140,9 @@ export const HOST_PATTERN = /^(?!-)[A-Za-z0-9.-]{1,253}$|^[0-9A-Fa-f:]{2,39}$/;
             <label class="option" for="installSudo">
               <i class="bi bi-box-seam option-icon" aria-hidden="true"></i>
               <span class="tile-text">
-                <strong>Instalar sudo si falta (<code>--install-sudo</code>)</strong>
+                <strong>{{ 'enrollment.enrollStart.instalar_sudo_si_falta' | transloco }}<code>--install-sudo</code>)</strong>
                 <small class="muted">
-                  Con el gestor de paquetes del servidor; es lo único que instala, y solo con esta
-                  opción. El comando se ejecuta entonces como root, sin <code>sudo</code>.
+                  {{ 'enrollment.enrollStart.con_el_gestor_de' | transloco }} <code>sudo</code>.
                 </small>
               </span>
               <p-checkbox inputId="installSudo" formControlName="installSudo" [binary]="true" />
@@ -152,15 +152,12 @@ export const HOST_PATTERN = /^(?!-)[A-Za-z0-9.-]{1,253}$|^[0-9A-Fa-f:]{2,39}$/;
                 [class.disabled]="form.controls.authMode.value !== 'ca_certificate'">
                 <i class="bi bi-person-gear option-icon" aria-hidden="true"></i>
                 <span class="tile-text">
-                  <strong>Permitir acceso interactivo de administración</strong>
+                  <strong>{{ 'enrollment.enrollStart.permitir_acceso_interactivo_de' | transloco }}</strong>
                   <small class="muted">
                     @if (form.controls.authMode.value === 'ca_certificate') {
-                      Crea la cuenta <code>infraward-admin</code> con sudo, que solo acepta
-                      certificados de pocos minutos de la CA: es la que usa la terminal web. Da a
-                      InfraWard más confianza en este servidor; se puede retirar después desde la ficha.
+                      {{ 'enrollment.enrollStart.crea_la_cuenta' | transloco }} <code>infraward-admin</code> {{ 'enrollment.enrollStart.con_sudo_que_solo' | transloco }}
                     } @else {
-                      Solo con certificados de vida corta (CA SSH): no hay acceso humano con claves
-                      estáticas.
+                      {{ 'enrollment.enrollStart.solo_con_certificados_de' | transloco }}
                     }
                   </small>
                 </span>
@@ -173,13 +170,13 @@ export const HOST_PATTERN = /^(?!-)[A-Za-z0-9.-]{1,253}$|^[0-9A-Fa-f:]{2,39}$/;
         <section class="step">
           <details class="organize" data-enroll-organize [open]="organizeOpen()" (toggle)="toggleOrganize($any($event.target).open)">
             <summary>
-              <h2><span class="num">3</span> Organización y política <span class="muted optional">opcional</span></h2>
-              <small class="muted">Se aplican antes de la primera recolección y del primer escaneo</small>
+              <h2><span class="num">3</span> {{ 'enrollment.enrollStart.organizacion_y_politica' | transloco }} <span class="muted optional">{{ 'enrollment.enrollStart.opcional_2' | transloco }}</span></h2>
+              <small class="muted">{{ 'enrollment.enrollStart.se_aplican_antes_de' | transloco }}</small>
             </summary>
             @if (organizeOpen()) {
             <div class="organize-body">
               <div class="field">
-                <span class="label" id="enroll-tags-label">Tags</span>
+                <span class="label" id="enroll-tags-label">{{ 'enrollment.enrollStart.tags' | transloco }}</span>
                 <app-tag-editor
                   [tags]="tags()"
                   [editable]="true"
@@ -189,7 +186,7 @@ export const HOST_PATTERN = /^(?!-)[A-Za-z0-9.-]{1,253}$|^[0-9A-Fa-f:]{2,39}$/;
               </div>
               @if (auth.can('projects.write')) {
                 <div class="field">
-                  <label for="enroll-projects">Proyectos</label>
+                  <label for="enroll-projects">{{ 'enrollment.enrollStart.proyectos' | transloco }}</label>
                   <p-multiselect
                     inputId="enroll-projects"
                     [options]="store.projects()"
@@ -198,7 +195,7 @@ export const HOST_PATTERN = /^(?!-)[A-Za-z0-9.-]{1,253}$|^[0-9A-Fa-f:]{2,39}$/;
                     [ngModel]="projectIds()"
                     [ngModelOptions]="{ standalone: true }"
                     (ngModelChange)="projectIds.set($event ?? [])"
-                    placeholder="Ninguno (los hereda de dónde esté)"
+                    [placeholder]="'enrollment.enrollStart.ninguno_los_hereda_de' | transloco"
                     display="chip"
                     appendTo="body"
                     [fluid]="true"
@@ -208,7 +205,7 @@ export const HOST_PATTERN = /^(?!-)[A-Za-z0-9.-]{1,253}$|^[0-9A-Fa-f:]{2,39}$/;
               }
               @if (auth.can('policy.write')) {
                 <div class="field">
-                  <label for="enroll-preset">Plantilla de política</label>
+                  <label for="enroll-preset">{{ 'enrollment.enrollStart.plantilla_de_politica' | transloco }}</label>
                   <p-select
                     inputId="enroll-preset"
                     [options]="presets"
@@ -217,7 +214,7 @@ export const HOST_PATTERN = /^(?!-)[A-Za-z0-9.-]{1,253}$|^[0-9A-Fa-f:]{2,39}$/;
                     [ngModel]="preset()"
                     [ngModelOptions]="{ standalone: true }"
                     (ngModelChange)="applyPreset($event)"
-                    placeholder="A medida"
+                    [placeholder]="'enrollment.enrollStart.a_medida' | transloco"
                     appendTo="body"
                     [fluid]="true"
                     data-field="preset"
@@ -242,35 +239,35 @@ export const HOST_PATTERN = /^(?!-)[A-Za-z0-9.-]{1,253}$|^[0-9A-Fa-f:]{2,39}$/;
         <div class="actions">
           <p-button
             type="submit"
-            label="Generar comando de alta"
+            [label]="'enrollment.enrollStart.generar_comando_de_alta' | transloco"
             icon="bi bi-terminal"
             [loading]="loading()"
             [disabled]="form.invalid"
           />
-          <p-button label="Cancelar" severity="secondary" [text]="true" routerLink="/inventory" />
+          <p-button [label]="'enrollment.enrollStart.cancelar' | transloco" severity="secondary" [text]="true" routerLink="/inventory" />
         </div>
       </form>
 
       <aside class="aside">
         <section class="panel">
-          <h2>Qué va a pasar</h2>
+          <h2>{{ 'enrollment.enrollStart.que_va_a_pasar' | transloco }}</h2>
           <ol class="timeline">
             <li><i class="bi bi-terminal" aria-hidden="true"></i>
-              <span><strong>Generas el comando</strong><small class="muted">De un solo uso; caduca en unos minutos.</small></span></li>
+              <span><strong>{{ 'enrollment.enrollStart.generas_el_comando' | transloco }}</strong><small class="muted">{{ 'enrollment.enrollStart.de_un_solo_uso' | transloco }}</small></span></li>
             <li><i class="bi bi-hdd" aria-hidden="true"></i>
-              <span><strong>Lo ejecutas en el servidor</strong><small class="muted">Como root. Crea el usuario <code>inventory</code>, de solo lectura.</small></span></li>
+              <span><strong>{{ 'enrollment.enrollStart.lo_ejecutas_en_el' | transloco }}</strong><small class="muted">{{ 'enrollment.enrollStart.como_root_crea_el' | transloco }} <code>inventory</code>{{ 'enrollment.enrollStart.de_solo_lectura' | transloco }}</small></span></li>
             <li><i class="bi bi-shield-check" aria-hidden="true"></i>
-              <span><strong>InfraWard verifica y recolecta</strong><small class="muted">Comprueba la host key y descubre lo que contiene.</small></span></li>
+              <span><strong>{{ 'enrollment.enrollStart.infraward_verifica_y_recolecta' | transloco }}</strong><small class="muted">{{ 'enrollment.enrollStart.comprueba_la_host_key' | transloco }}</small></span></li>
           </ol>
         </section>
         <section class="panel requirements">
-          <h2>El servidor necesita</h2>
+          <h2>{{ 'enrollment.enrollStart.el_servidor_necesita' | transloco }}</h2>
           <ul>
-            <li><i class="bi bi-check2-circle" aria-hidden="true"></i> <span><strong>sudo</strong>: el usuario de inventario tiene un sudoers acotado (solo lectura).</span></li>
-            <li><i class="bi bi-check2-circle" aria-hidden="true"></i> <span><strong>python3</strong>: la recolección usa Ansible.</span></li>
+            <li><i class="bi bi-check2-circle" aria-hidden="true"></i> <span><strong>{{ 'enrollment.enrollStart.sudo' | transloco }}</strong>{{ 'enrollment.enrollStart.el_usuario_de_inventario' | transloco }}</span></li>
+            <li><i class="bi bi-check2-circle" aria-hidden="true"></i> <span><strong>{{ 'enrollment.enrollStart.python3' | transloco }}</strong>{{ 'enrollment.enrollStart.la_recoleccion_usa_ansible' | transloco }}</span></li>
           </ul>
           <p class="note"><i class="bi bi-info-circle" aria-hidden="true"></i>
-            <span><strong>Proxmox no trae sudo de serie.</strong> Marca «Instalar sudo si falta».</span></p>
+            <span><strong>{{ 'enrollment.enrollStart.proxmox_no_trae_sudo' | transloco }}</strong> {{ 'enrollment.enrollStart.marca_instalar_sudo_si' | transloco }}</span></p>
         </section>
       </aside>
     </div>
@@ -296,7 +293,7 @@ export class EnrollStart implements OnInit {
   protected presetDescription(): string {
     return (
       this.presets.find((p) => p.id === this.preset())?.description ??
-      'Regla propia a medida'
+      translate('enrollment.enrollStart.regla_propia_a_medida')
     );
   }
 
@@ -420,7 +417,7 @@ export class EnrollStart implements OnInit {
       await this.router.navigate(['/assets', res.asset.id, 'enrollment']);
     } catch (err) {
       this.error.set(
-        apiErrorMessage(err, 'No se pudo dar de alta el servidor.'),
+        apiErrorMessage(err, translate('enrollment.enrollStart.no_se_pudo_dar')),
       );
     } finally {
       this.loading.set(false);

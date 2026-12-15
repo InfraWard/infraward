@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { DatePipe } from '@angular/common';
 import { Component, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -32,15 +33,15 @@ import {
  */
 @Component({
   selector: 'app-service-path',
-  imports: [DatePipe, RouterLink, ButtonModule, CardModule, TagModule, AssetPicker],
+  imports: [TranslocoPipe, DatePipe, RouterLink, ButtonModule, CardModule, TagModule, AssetPicker],
   template: `
     @if (path(); as p) {
       <p-card styleClass="card" data-section="service-path">
-        <ng-template #title><i class="bi bi-signpost-split" aria-hidden="true"></i> Servido por</ng-template>
+        <ng-template #title><i class="bi bi-signpost-split" aria-hidden="true"></i> {{ 'assetDetail.servicePath.servido_por' | transloco }}</ng-template>
         <p class="usage-line">
           <p-tag [value]="statusLabels[p.status]" [severity]="statusSeverity[p.status]" [attr.data-path-status]="p.status" />
           @if (p.confidence && p.status !== 'manual') {
-            <p-tag [value]="p.confidence === 'confirmed' ? 'Confirmado' : 'Deducido'"
+            <p-tag [value]="p.confidence === 'confirmed' ? ('assetDetail.servicePath.confirmado' | transloco) : ('assetDetail.servicePath.deducido' | transloco)"
               [severity]="p.confidence === 'confirmed' ? 'success' : 'secondary'"
               [icon]="p.confidence === 'confirmed' ? 'bi bi-patch-check' : 'bi bi-lightbulb'" />
           }
@@ -53,7 +54,7 @@ import {
           </p>
         }
         @if (p.hops.length) {
-          <ol class="hops" aria-label="Camino">
+          <ol class="hops" [attr.aria-label]="'assetDetail.servicePath.camino' | transloco">
             <li class="hop start"><i class="bi bi-globe2" aria-hidden="true"></i><code>{{ p.record }}</code></li>
             @for (h of p.hops; track $index) {
               <li class="hop" [attr.data-hop]="h.resolver" [class.deduced]="h.confidence === 'deduced'">
@@ -64,7 +65,7 @@ import {
                   } @else {
                     <code>{{ h.label }}</code>
                   }
-                  <span class="muted small"> · {{ resolverLabels[h.resolver] }}@if (h.confidence === 'deduced') { · deducido }</span>
+                  <span class="muted small"> · {{ resolverLabels[h.resolver] }}@if (h.confidence === 'deduced') { {{ 'assetDetail.servicePath.deducido_2' | transloco }} }</span>
                   <div class="source muted small">{{ h.source }}</div>
                 </div>
               </li>
@@ -72,7 +73,7 @@ import {
             @if (p.cutReason) {
               <li class="hop cut" data-path-cut>
                 <i class="bi bi-x-octagon" aria-hidden="true"></i>
-                <div>Se corta aquí. <span class="muted">{{ cutText[p.cutReason] }}</span></div>
+                <div>{{ 'assetDetail.servicePath.se_corta_aqui' | transloco }} <span class="muted">{{ cutText[p.cutReason] }}</span></div>
               </li>
             }
           </ol>
@@ -80,26 +81,26 @@ import {
           <p class="muted" data-path-cut>{{ cutText[p.cutReason] }}</p>
         }
         @if (p.pinned; as pin) {
-          <p class="muted small">Fijado a mano {{ pin.at | date: 'short' }}@if (pin.by) { por {{ pin.by }} }. Gana al camino calculado, que se sigue mostrando arriba.</p>
+          <p class="muted small">{{ 'assetDetail.servicePath.fijado_a_mano' | transloco: { at: (pin.at | date: 'short') } }}@if (pin.by) { {{ 'assetDetail.servicePath.por' | transloco: { by: pin.by } }} }{{ 'assetDetail.servicePath.gana_al_camino_calculado' | transloco }}</p>
         }
         @if (canEdit) {
           <div class="actions">
             @if (p.pinned) {
-              <p-button label="Quitar el destino fijado" icon="bi bi-pin" size="small" severity="secondary"
+              <p-button [label]="'assetDetail.servicePath.quitar_el_destino_fijado' | transloco" icon="bi bi-pin" size="small" severity="secondary"
                 [text]="true" [loading]="busy()" (onClick)="unpin()" data-action="unpin-path" />
             } @else if (!picking()) {
-              <p-button label="Fijar el destino" icon="bi bi-pin-angle" size="small" severity="secondary"
+              <p-button [label]="'assetDetail.servicePath.fijar_el_destino' | transloco" icon="bi bi-pin-angle" size="small" severity="secondary"
                 [text]="p.status === 'complete'" [loading]="busy()" (onClick)="picking.set(true)" data-action="pin-path" />
             } @else {
-              <label class="pick-label" for="service-path-pin">Asset que sirve este nombre</label>
+              <label class="pick-label" for="service-path-pin">{{ 'assetDetail.servicePath.asset_que_sirve_este' | transloco }}</label>
               <app-asset-picker inputId="service-path-pin" [types]="pinTypes"
-                placeholder="Servidor, CT, contenedor…" (picked)="pin($event)" />
-              <p-button label="Cancelar" size="small" severity="secondary" [text]="true" (onClick)="picking.set(false)" />
+                [placeholder]="'assetDetail.servicePath.servidor_ct_contenedor' | transloco" (picked)="pin($event)" />
+              <p-button [label]="'assetDetail.servicePath.cancelar' | transloco" size="small" severity="secondary" [text]="true" (onClick)="picking.set(false)" />
             }
           </div>
         }
         @if (p.computedAt) {
-          <p class="muted small computed">Calculado {{ p.computedAt | date: 'short' }}</p>
+          <p class="muted small computed">{{ 'assetDetail.servicePath.calculado' | transloco: { computedAt: (p.computedAt | date: 'short') } }}</p>
         }
       </p-card>
     }
@@ -159,11 +160,11 @@ export class ServicePathCard {
   }
 
   protected pin(asset: AssetSummary): void {
-    this.run(this.api.pinServicePath(this.assetId(), asset.id), `Destino fijado: ${asset.name}`);
+    this.run(this.api.pinServicePath(this.assetId(), asset.id), translate('assetDetail.servicePath.destino_fijado', { name: asset.name }));
   }
 
   protected unpin(): void {
-    this.run(this.api.unpinServicePath(this.assetId()), 'Destino sin fijar');
+    this.run(this.api.unpinServicePath(this.assetId()), translate('assetDetail.servicePath.destino_sin_fijar'));
   }
 
   private run(request: Observable<ServicePathView>, summary: string): void {
@@ -179,8 +180,8 @@ export class ServicePathCard {
         this.busy.set(false);
         this.messages.add({
           severity: 'error',
-          summary: 'Error',
-          detail: apiErrorMessage(err, 'No se pudo cambiar el destino.'),
+          summary: translate('assetDetail.servicePath.error'),
+          detail: apiErrorMessage(err, translate('assetDetail.servicePath.no_se_pudo_cambiar')),
           life: 6000,
         });
       },

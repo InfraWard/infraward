@@ -19,12 +19,12 @@ import { IsIn, IsOptional, IsUUID, Matches, MaxLength, ValidateIf } from 'class-
 import { LABEL, LABEL_MAX } from '../assets/labels.js';
 
 export class AccessPoliciesQueryDto {
-  @ApiPropertyOptional({ format: 'uuid', description: 'Solo las reglas de ese asset' })
+  @ApiPropertyOptional({ format: 'uuid', description: 'Only the rules of that asset' })
   @IsOptional()
   @IsUUID()
   assetId?: string;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Solo las reglas de esa persona' })
+  @ApiPropertyOptional({ format: 'uuid', description: 'Only the rules of that person' })
   @IsOptional()
   @IsUUID()
   userId?: string;
@@ -51,7 +51,7 @@ export class CreateAccessPolicyDto implements CreateAccessPolicyRequest {
 
   @ApiProperty({
     enum: ACCESS_SCOPES,
-    description: 'asset (y lo que contiene), etiqueta o proyecto (miembros efectivos)',
+    description: 'asset (and what it contains), tag or project (effective members)',
   })
   @IsIn(ACCESS_SCOPES)
   scope: AccessScope;
@@ -83,7 +83,7 @@ export class AccessPolicyRuleDto implements AccessPolicyRule {
   @ApiProperty({
     type: 'object',
     additionalProperties: true,
-    description: '`{ type: user, userId, email, name }` o `{ type: role, role }`',
+    description: '`{ type: user, userId, email, name }` or `{ type: role, role }`',
   })
   subject: AccessSubject;
 
@@ -119,16 +119,16 @@ export class AssetAccessEntryDto implements AssetAccessEntry {
   @ApiProperty({
     type: 'object',
     additionalProperties: true,
-    description: '`own`, `inherited` (assetId), `tag` (tag) o `project` (projectId)',
+    description: '`own`, `inherited` (assetId), `tag` (tag) or `project` (projectId)',
   })
   source: AccessGrantSource;
 
-  @ApiProperty({ type: String, nullable: true, description: 'Nombre del antepasado o proyecto' })
+  @ApiProperty({ type: String, nullable: true, description: 'Name of the ancestor or project' })
   sourceName: string | null;
 }
 
 export class AssetAccessDto implements AssetAccess {
-  @ApiProperty({ enum: USER_ROLES, isArray: true, description: 'Roles que lo tienen siempre' })
+  @ApiProperty({ enum: USER_ROLES, isArray: true, description: 'Roles that always have it' })
   roles: UserRole[];
 
   @ApiProperty({ type: [AssetAccessEntryDto] })

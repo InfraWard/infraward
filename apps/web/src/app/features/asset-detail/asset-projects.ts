@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -23,11 +24,11 @@ import { apiErrorMessage } from '../../shared/api-errors';
 export function membershipLabel(source: ProjectMembershipSource): string {
   switch (source.kind) {
     case 'direct':
-      return 'directo';
+      return translate('assetDetail.projects.directo');
     case 'inherited':
-      return `heredado de ${source.from.name}`;
+      return translate('assetDetail.projects.heredado_de', { name: source.from.name });
     case 'holders':
-      return 'por los hosts y contenedores que la usan';
+      return translate('assetDetail.projects.por_los_hosts_y');
   }
 }
 
@@ -38,11 +39,11 @@ export function membershipLabel(source: ProjectMembershipSource): string {
  */
 @Component({
   selector: 'app-asset-projects',
-  imports: [FormsModule, RouterLink, ButtonModule, CardModule, SelectModule, TooltipModule],
+  imports: [TranslocoPipe, FormsModule, RouterLink, ButtonModule, CardModule, SelectModule, TooltipModule],
   template: `
     <p-card styleClass="card" data-section="projects">
       <ng-template #title>
-        <i class="bi bi-collection" aria-hidden="true"></i> Proyectos
+        <i class="bi bi-collection" aria-hidden="true"></i> {{ 'assetDetail.projects.proyectos' | transloco }}
       </ng-template>
       @if (data(); as d) {
         @if (d.projects.length) {
@@ -56,23 +57,23 @@ export function membershipLabel(source: ProjectMembershipSource): string {
                   <span class="spacer"></span>
                   @if (p.source.kind === 'direct') {
                     <p-button
-                      label="Quitar"
+                      [label]="'assetDetail.projects.quitar' | transloco"
                       severity="secondary"
                       [text]="true"
                       size="small"
                       [disabled]="busy()"
-                      [pTooltip]="'Quitar ' + asset().name + ' (y lo que contiene) de ' + p.name"
+                      [pTooltip]="('assetDetail.projects.quitar_2' | transloco) + asset().name + ('assetDetail.projects.y_lo_que_contiene' | transloco) + p.name"
                       (onClick)="remove(p)"
                       data-action="remove-membership"
                     />
                   } @else {
                     <p-button
-                      label="Excluir"
+                      [label]="'assetDetail.projects.excluir' | transloco"
                       severity="secondary"
                       [text]="true"
                       size="small"
                       [disabled]="busy()"
-                      [pTooltip]="'Excepción: sacar ' + asset().name + ' y lo que contiene de ' + p.name"
+                      [pTooltip]="('assetDetail.projects.excepcion_sacar' | transloco) + asset().name + ('assetDetail.projects.y_lo_que_contiene_2' | transloco) + p.name"
                       (onClick)="set(p, 'exclude')"
                       data-action="exclude"
                     />
@@ -82,10 +83,10 @@ export function membershipLabel(source: ProjectMembershipSource): string {
             }
           </ul>
         } @else {
-          <p class="muted">No pertenece a ningún proyecto.</p>
+          <p class="muted">{{ 'assetDetail.projects.no_pertenece_a_ningun' | transloco }}</p>
         }
         @if (d.excluded.length) {
-          <p class="muted small">Excluido (con lo que contiene) de:</p>
+          <p class="muted small">{{ 'assetDetail.projects.excluido_con_lo_que' | transloco }}</p>
           <ul class="list">
             @for (p of d.excluded; track p.id) {
               <li [attr.data-excluded]="p.name">
@@ -94,7 +95,7 @@ export function membershipLabel(source: ProjectMembershipSource): string {
                 @if (canWrite()) {
                   <span class="spacer"></span>
                   <p-button
-                    label="Quitar la excepción"
+                    [label]="'assetDetail.projects.quitar_la_excepcion' | transloco"
                     severity="secondary"
                     [text]="true"
                     size="small"
@@ -115,14 +116,14 @@ export function membershipLabel(source: ProjectMembershipSource): string {
               optionValue="id"
               [ngModel]="choice()"
               (ngModelChange)="choice.set($event)"
-              placeholder="Añadir a un proyecto…"
-              ariaLabel="Proyecto"
+              [placeholder]="'assetDetail.projects.anadir_a_un_proyecto' | transloco"
+              [ariaLabel]="'assetDetail.projects.proyecto' | transloco"
               appendTo="body"
               styleClass="pick"
               data-project-pick
             />
             <p-button
-              label="Añadir"
+              [label]="'assetDetail.projects.anadir' | transloco"
               icon="bi bi-plus-lg"
               size="small"
               [disabled]="!choice() || busy()"
@@ -130,10 +131,10 @@ export function membershipLabel(source: ProjectMembershipSource): string {
               data-action="add-to-project"
             />
           </div>
-          <small class="muted">Entra con todo lo que contiene (CT, contenedores, imágenes…).</small>
+          <small class="muted">{{ 'assetDetail.projects.entra_con_todo_lo' | transloco }}</small>
         }
       } @else if (error()) {
-        <p class="muted">No se pudieron cargar sus proyectos.</p>
+        <p class="muted">{{ 'assetDetail.projects.no_se_pudieron_cargar' | transloco }}</p>
       }
     </p-card>
   `,
@@ -217,18 +218,18 @@ export class AssetProjectsCard {
   add(): void {
     const id = this.choice();
     if (!id) return;
-    this.run(this.api.setMember(id, this.asset().id, 'include'), 'Añadido al proyecto');
+    this.run(this.api.setMember(id, this.asset().id, 'include'), translate('assetDetail.projects.anadido_al_proyecto'));
   }
 
   set(project: Project, mode: ProjectMembershipMode): void {
     this.run(
       this.api.setMember(project.id, this.asset().id, mode),
-      mode === 'exclude' ? `Excluido de ${project.name}` : 'Añadido al proyecto',
+      mode === 'exclude' ? translate('assetDetail.projects.excluido_de', { name: project.name }) : translate('assetDetail.projects.anadido_al_proyecto'),
     );
   }
 
   remove(project: Project): void {
-    this.run(this.api.removeMember(project.id, this.asset().id), 'Hecho');
+    this.run(this.api.removeMember(project.id, this.asset().id), translate('assetDetail.projects.hecho'));
   }
 
   private load(id: string): void {
@@ -256,8 +257,8 @@ export class AssetProjectsCard {
         this.busy.set(false);
         this.messages.add({
           severity: 'error',
-          summary: 'No se pudo cambiar',
-          detail: apiErrorMessage(err, 'Inténtalo de nuevo.'),
+          summary: translate('assetDetail.projects.no_se_pudo_cambiar'),
+          detail: apiErrorMessage(err, translate('assetDetail.projects.intentalo_de_nuevo')),
         });
       },
     });

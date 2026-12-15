@@ -101,7 +101,7 @@ describe('Login local desactivado y admin de emergencia (e2e)', () => {
     const res = await login(app, 'local@example.test', 'otra-contraseña-larga');
     expect(res.statusCode).toBe(401);
     expect(res.json<{ message: string }>().message).toBe(
-      'Credenciales inválidas',
+      'Invalid credentials',
     );
     expect(await lastFailure()).toMatchObject({
       actorEmail: 'local@example.test',

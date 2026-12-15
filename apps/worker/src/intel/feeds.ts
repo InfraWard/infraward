@@ -46,8 +46,8 @@ export async function fetchConditional(
     const name = (error as Error).name;
     throw new IntelFeedError(
       name === 'TimeoutError' || name === 'AbortError'
-        ? `sin respuesta en ${Math.round(timeoutMs / 1000)} s`
-        : 'no se pudo conectar',
+        ? `no response in ${Math.round(timeoutMs / 1000)} s`
+        : 'could not connect',
     );
   }
   if (res.status === 304) {
@@ -61,7 +61,7 @@ export async function fetchConditional(
   const length = Number(res.headers.get('content-length'));
   if (length > maxBytes) {
     await res.body?.cancel();
-    throw new IntelFeedError('respuesta demasiado grande');
+    throw new IntelFeedError('response too large');
   }
   const chunks: Buffer[] = [];
   let total = 0;
@@ -69,12 +69,12 @@ export async function fetchConditional(
     for await (const chunk of res.body ?? []) {
       total += chunk.length;
       if (total > maxBytes)
-        throw new IntelFeedError('respuesta demasiado grande');
+        throw new IntelFeedError('response too large');
       chunks.push(Buffer.from(chunk));
     }
   } catch (error) {
     if (error instanceof IntelFeedError) throw error;
-    throw new IntelFeedError('descarga interrumpida');
+    throw new IntelFeedError('download interrupted');
   }
   return {
     status: 'ok',
@@ -108,11 +108,11 @@ export function parseKev(body: Buffer): KevCatalog {
   try {
     json = JSON.parse(body.toString('utf8'));
   } catch {
-    throw new IntelFeedError('el catálogo KEV no es JSON');
+    throw new IntelFeedError('the KEV catalog is not JSON');
   }
   const r = json as { catalogVersion?: unknown; vulnerabilities?: unknown };
   if (!r || typeof r !== 'object' || !Array.isArray(r.vulnerabilities))
-    throw new IntelFeedError('catálogo KEV no reconocido');
+    throw new IntelFeedError('unrecognized KEV catalog');
   const seen = new Set<string>();
   const entries: KevCatalog['entries'] = [];
   for (const v of r.vulnerabilities as Record<string, unknown>[]) {
@@ -134,7 +134,7 @@ export function parseKev(body: Buffer): KevCatalog {
       name,
     });
   }
-  if (entries.length === 0) throw new IntelFeedError('catálogo KEV vacío');
+  if (entries.length === 0) throw new IntelFeedError('empty KEV catalog');
   const version =
     typeof r.catalogVersion === 'string' && r.catalogVersion.length <= 64
       ? r.catalogVersion
@@ -160,7 +160,7 @@ export function parseEpss(body: Buffer): EpssScores {
       gz ? gunzipSync(body, { maxOutputLength: EPSS_MAX_CSV }) : body
     ).toString('utf8');
   } catch {
-    throw new IntelFeedError('el fichero de EPSS no se pudo descomprimir');
+    throw new IntelFeedError('the EPSS file could not be decompressed');
   }
   let version: string | null = null;
   let columns: string[] | null = null;
@@ -194,6 +194,6 @@ export function parseEpss(body: Buffer): EpssScores {
     !columns.includes('epss') ||
     rows.length === 0
   )
-    throw new IntelFeedError('fichero de EPSS no reconocido');
+    throw new IntelFeedError('unrecognized EPSS file');
   return { version: version ?? new Date().toISOString().slice(0, 10), rows };
 }

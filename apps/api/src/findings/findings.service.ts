@@ -1,3 +1,4 @@
+import { apiError } from '../common/api-error.js';
 import {
   ConflictException,
   Injectable,
@@ -59,7 +60,8 @@ const DEFAULT_LIMIT = 50;
 
 /** Severidades de más a menos graves (el orden de las listas). */
 const SEVERITY_BY_RANK = [...SEVERITIES].reverse();
-const SEVERITY_RANK = `ARRAY[${SEVERITY_BY_RANK.map((s) => `'${s}'`).join(',')}]::text[]`;
+const SEVERITY_LIST = SEVERITY_BY_RANK.map((s) => `'${s}'`).join(',');
+const SEVERITY_RANK = `ARRAY[${SEVERITY_LIST}]::text[]`;
 
 interface VulnerabilityGroupRow {
   vulnerability_id: string;
@@ -144,7 +146,7 @@ export class FindingsService {
     const jobs = [];
     if (host) {
       if (asset.status !== 'active')
-        throw new ConflictException('Solo se escanean servidores y CT activos');
+        throw new ConflictException(apiError('scan.host_not_active', 'Only active servers and CTs are scanned'));
       jobs.push(
         await this.jobs.enqueue(
           JOB_NAMES.hostScan,
@@ -172,14 +174,14 @@ export class FindingsService {
       const image = await this.db
         .getRepository(ContainerImage)
         .findOneBy({ assetId: asset.id });
-      if (!image) throw new ConflictException('Imagen sin ficha de escaneo');
+      if (!image) throw new ConflictException(apiError('scan.image_no_record', 'Image without a scan record'));
       return [image.imageId];
     }
     if (asset.type === 'container') {
       const imageId = dockerOf(asset)?.imageId;
       if (asset.status !== 'active' || !imageId)
         throw new ConflictException(
-          'Solo se escanean contenedores activos con imagen conocida',
+          apiError('scan.container_not_active', 'Only active containers with a known image are scanned'),
         );
       return [imageId];
     }
@@ -193,13 +195,13 @@ export class FindingsService {
       );
       if (rows.length === 0 && !host)
         throw new ConflictException(
-          'El host no tiene contenedores activos: descúbrelos antes (POST /assets/:id/discover)',
+          apiError('scan.host_no_containers', 'The host has no active containers: discover them first (POST /assets/:id/discover)'),
         );
       return rows.map((r) => r.image_id);
     }
     if (!host)
       throw new ConflictException(
-        'Solo se escanean servidores con conexión, CT, contenedores, imágenes y hosts Docker o Podman',
+        apiError('scan.not_scannable', 'Only servers with a connection, CTs, containers, images and Docker or Podman hosts are scanned'),
       );
     return [];
   }
@@ -295,15 +297,20 @@ export class FindingsService {
     // En dos pasos: primero los CVE de la página (solo lo que ordena, sin uniones que multipliquen
     // filas) y después las columnas caras solo de esos. Agregarlo todo antes del LIMIT recorría
     // y ordenaba en disco todos los findings (de 2,1 s a 0,3 s con 725 000).
-    const rows: (VulnerabilityGroupRow & {
-      package_names: string[];
-      images: number;
-      containers: number;
-      other_assets: number;
-      unused_images: number;
-      public_domains: number | null;
-      public_sample: string | null;
-    })[] = await this.db.query(
+    // Lo que la vista deja fuera va a la vez que la página (antes, una segunda espera en serie).
+    const [rows, hidden]: [
+      (VulnerabilityGroupRow & {
+        package_names: string[];
+        images: number;
+        containers: number;
+        other_assets: number;
+        unused_images: number;
+        public_domains: number | null;
+        public_sample: string | null;
+      })[],
+      Partial<Record<HiddenReason, number>> | null,
+    ] = await Promise.all([
+      this.db.query(
       `WITH page AS (
          SELECT f.vulnerability_id, count(*) OVER ()::int AS total
            FROM ${from}
@@ -338,10 +345,12 @@ export class FindingsService {
         WHERE ${where.join(' AND ')}
         GROUP BY f.vulnerability_id, p.total
         ORDER BY ${groupOrder(query.sort)}`,
-      page.params,
-    );
+        page.params,
+      ),
+      this.hidden(query),
+    ]);
     return {
-      hidden: await this.hidden(query),
+      hidden,
       items: rows.map((r) => ({
         ...toGroup(r),
         exposure: r.public_domains
@@ -579,15 +588,16 @@ export class FindingsService {
         : { where: [], params: [] },
     );
     const page = pageParams(params, query);
+    const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+    const orderSql =
+      query.sort === 'severity'
+        ? `array_position(${SEVERITY_RANK}, f.severity::text), f.priority DESC NULLS LAST`
+        : `f.priority DESC NULLS LAST, array_position(${SEVERITY_RANK}, f.severity::text)`;
     const rows: (FindingRow & { total: number })[] = await this.db.query(
       `SELECT f.*, count(*) OVER ()::int AS total
          FROM findings f
-        ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
-        ORDER BY ${
-          query.sort === 'severity'
-            ? `array_position(${SEVERITY_RANK}, f.severity::text), f.priority DESC NULLS LAST`
-            : `f.priority DESC NULLS LAST, array_position(${SEVERITY_RANK}, f.severity::text)`
-        }, f.vulnerability_id, f.id
+        ${whereSql}
+        ORDER BY ${orderSql}, f.vulnerability_id, f.id
         ${page.sql}`,
       page.params,
     );
@@ -596,7 +606,7 @@ export class FindingsService {
       (
         (await this.db.query(
           `SELECT count(*)::int AS n FROM findings f
-            ${where.length ? `WHERE ${where.join(' AND ')}` : ''}`,
+            ${whereSql}`,
           params,
         )) as { n: number }[]
       )[0]!.n;
@@ -615,7 +625,7 @@ export class FindingsService {
 
   private async findAsset(id: string): Promise<Asset> {
     const asset = await this.db.getRepository(Asset).findOneBy({ id });
-    if (!asset) throw new NotFoundException('Asset no encontrado');
+    if (!asset) throw new NotFoundException(apiError('asset.not_found', 'Asset not found'));
     return asset;
   }
 }

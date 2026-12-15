@@ -33,6 +33,15 @@ import { AlertChannels1793313779000 } from './1793313779000-AlertChannels.js';
 import { TerminalAction1793313780000 } from './1793313780000-TerminalAction.js';
 import { CollectionLogs1793453112117 } from './1793453112117-CollectionLogs.js';
 import { JobRunTrigger1793487024000 } from './1793487024000-JobRunTrigger.js';
+import { AssetConnectionChange1793570000000 } from './1793570000000-AssetConnectionChange.js';
+import { PackageSources1793580000000 } from './1793580000000-PackageSources.js';
+import { CveWatch1793734034686 } from './1793734034686-CveWatch.js';
+import { PackageNameLower1793734500000 } from './1793734500000-PackageNameLower.js';
+import { AuthEvents1793735967366 } from './1793735967366-AuthEvents.js';
+import { UserLocale1793737989459 } from './1793737989459-UserLocale.js';
+import { NotificationText1793740000000 } from './1793740000000-NotificationText.js';
+import { SearchIndexes1793750000000 } from './1793750000000-SearchIndexes.js';
+import { AlertChannelAssetScope1793760000000 } from './1793760000000-AlertChannelAssetScope.js';
 
 export const migrations = [
   CreateUsers1791480572212,
@@ -69,4 +78,13 @@ export const migrations = [
   TerminalAction1793313780000,
   CollectionLogs1793453112117,
   JobRunTrigger1793487024000,
+  AssetConnectionChange1793570000000,
+  PackageSources1793580000000,
+  CveWatch1793734034686,
+  PackageNameLower1793734500000,
+  AuthEvents1793735967366,
+  UserLocale1793737989459,
+  NotificationText1793740000000,
+  SearchIndexes1793750000000,
+  AlertChannelAssetScope1793760000000,
 ];

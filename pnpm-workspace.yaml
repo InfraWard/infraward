@@ -34,4 +34,5 @@ overrides:
   "multer@^2": "^2.5.0"
   "undici@^8": "^8.12.2"
   "vite@^8": "^8.3.3"
+  "cross-spawn@^7": "^7.1.2"
   "@vitest/mocker@^4": "^4.1.12"

@@ -1,3 +1,4 @@
+import { translate } from '@jsverse/transloco';
 import type { Routes } from '@angular/router';
 import {
   authGuard,
@@ -15,27 +16,35 @@ export const routes: Routes = [
     // Exacta: si no, su canMatch también se evaluaría para /login/mfa (y redirigiría en bucle).
     pathMatch: 'full',
     canMatch: [guestGuard],
-    title: 'Entrar · InfraWard',
+    get title() {
+    return translate('appRoutesTs.appRoutes.entrar_infraward');
+  },
     loadComponent: () => import('./features/login/login').then((m) => m.Login),
   },
   {
     path: 'login/mfa',
     canMatch: [mfaVerifyGuard],
-    title: 'Verificación en dos pasos · InfraWard',
+    get title() {
+    return translate('appRoutesTs.appRoutes.verificacion_en_dos_pasos');
+  },
     loadComponent: () =>
       import('./features/mfa/mfa-verify').then((m) => m.MfaVerify),
   },
   {
     path: 'mfa-setup',
     canMatch: [mfaSetupGuard],
-    title: 'Configura la verificación en dos pasos · InfraWard',
+    get title() {
+    return translate('appRoutesTs.appRoutes.configura_la_verificacion_en');
+  },
     loadComponent: () =>
       import('./features/mfa/mfa-setup-page').then((m) => m.MfaSetupPage),
   },
   {
     path: 'change-password',
     canMatch: [passwordChangeGuard],
-    title: 'Cambiar contraseña · InfraWard',
+    get title() {
+    return translate('appRoutesTs.appRoutes.cambiar_contrasena_infraward');
+  },
     loadComponent: () =>
       import('./features/change-password/change-password').then(
         (m) => m.ChangePassword,
@@ -49,14 +58,18 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       {
         path: 'dashboard',
-        title: 'Panel · InfraWard',
+        get title() {
+    return translate('appRoutesTs.appRoutes.panel_infraward');
+  },
         loadComponent: () =>
           import('./features/dashboard/dashboard').then((m) => m.Dashboard),
         canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'inventory',
-        title: 'Inventario · InfraWard',
+        get title() {
+    return translate('appRoutesTs.appRoutes.inventario_infraward');
+  },
         loadComponent: () =>
           import('./features/inventory/inventory-tree').then(
             (m) => m.InventoryTree,
@@ -64,13 +77,17 @@ export const routes: Routes = [
       },
       {
         path: 'projects',
-        title: 'Proyectos · InfraWard',
+        get title() {
+    return translate('appRoutesTs.appRoutes.proyectos_infraward');
+  },
         loadComponent: () =>
           import('./features/projects/project-list').then((m) => m.ProjectList),
       },
       {
         path: 'projects/:id',
-        title: 'Proyecto · InfraWard',
+        get title() {
+    return translate('appRoutesTs.appRoutes.proyecto_infraward');
+  },
         canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/projects/project-detail').then(
@@ -79,15 +96,29 @@ export const routes: Routes = [
       },
       {
         path: 'vulnerabilities',
-        title: 'Vulnerabilidades · InfraWard',
+        get title() {
+    return translate('appRoutesTs.appRoutes.vulnerabilidades_infraward');
+  },
         loadComponent: () =>
           import('./features/vulnerabilities/vulnerability-list').then(
             (m) => m.VulnerabilityList,
           ),
       },
       {
+        path: 'vulnerabilities/affected',
+        get title() {
+    return translate('appRoutesTs.appRoutes.estoy_afectado_infraward');
+  },
+        loadComponent: () =>
+          import('./features/vulnerabilities/affected-page').then(
+            (m) => m.AffectedPage,
+          ),
+      },
+      {
         path: 'vulnerabilities/:id',
-        title: 'Vulnerabilidad · InfraWard',
+        get title() {
+    return translate('appRoutesTs.appRoutes.vulnerabilidad_infraward');
+  },
         loadComponent: () =>
           import('./features/vulnerabilities/vulnerability-detail').then(
             (m) => m.VulnerabilityDetail,
@@ -95,33 +126,43 @@ export const routes: Routes = [
       },
       {
         path: 'activity',
-        title: 'Actividad · InfraWard',
+        get title() {
+    return translate('appRoutesTs.appRoutes.actividad_infraward');
+  },
         loadComponent: () =>
           import('./features/activity/activity').then((m) => m.Activity),
       },
       {
         path: 'activity/:id',
-        title: 'Ejecución · Actividad · InfraWard',
+        get title() {
+    return translate('appRoutesTs.appRoutes.ejecucion_actividad_infraward');
+  },
         loadComponent: () =>
           import('./features/activity/activity-run').then((m) => m.ActivityRun),
       },
       {
         path: 'vault',
         canMatch: [permissionGuard('vault.manage')],
-        title: 'Caja fuerte · InfraWard',
+        get title() {
+    return translate('appRoutesTs.appRoutes.caja_fuerte_infraward');
+  },
         loadComponent: () =>
           import('./features/vault/vault-page').then((m) => m.VaultPage),
       },
       {
         path: 'settings',
-        title: 'Ajustes · InfraWard',
+        get title() {
+    return translate('appRoutesTs.appRoutes.ajustes_infraward');
+  },
         loadComponent: () =>
           import('./features/settings/settings').then((m) => m.Settings),
       },
       {
         path: 'enroll',
         canMatch: [permissionGuard('assets.write')],
-        title: 'Añadir servidor · InfraWard',
+        get title() {
+    return translate('appRoutesTs.appRoutes.anadir_servidor_infraward');
+  },
         loadComponent: () =>
           import('./features/enrollment/enroll-start').then(
             (m) => m.EnrollStart,
@@ -129,7 +170,9 @@ export const routes: Routes = [
       },
       {
         path: 'assets/:id/enrollment',
-        title: 'Alta · InfraWard',
+        get title() {
+    return translate('appRoutesTs.appRoutes.alta_infraward');
+  },
         loadComponent: () =>
           import('./features/enrollment/enroll-progress').then(
             (m) => m.EnrollProgress,
@@ -138,7 +181,9 @@ export const routes: Routes = [
       {
         // Terminal web (sesión 22): su propia pestaña; pregunta antes de salir con la sesión abierta.
         path: 'assets/:id/terminal',
-        title: 'Terminal · InfraWard',
+        get title() {
+    return translate('appRoutesTs.appRoutes.terminal_infraward');
+  },
         canDeactivate: [
           (page: { canLeave(): boolean }) => page.canLeave(),
         ],
@@ -147,7 +192,9 @@ export const routes: Routes = [
       },
       {
         path: 'assets/:id',
-        title: 'Asset · InfraWard',
+        get title() {
+    return translate('appRoutesTs.appRoutes.asset_infraward');
+  },
         loadComponent: () =>
           import('./features/asset-detail/asset-detail').then(
             (m) => m.AssetDetail,

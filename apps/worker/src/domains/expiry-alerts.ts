@@ -2,8 +2,13 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { expiryWarningDays, Notification } from '@infraward/domain';
 import {
-  NOTIFICATION_MAX_ITEMS,
+  andMore,
   type AssetType,
+  NOTIFICATION_MAX_ITEMS,
+  pluralMessage,
+  renderUiMessage,
+  uiMessage,
+  type UiMessage,
 } from '@infraward/shared-types';
 import { DataSource } from 'typeorm';
 
@@ -26,14 +31,14 @@ export function crossedThresholds(
 }
 
 /** «caduca en 6 días», «caducó hace 2 días», «caduca hoy». */
-export function expiryPhrase(notAfter: Date, now: Date): string {
+export function expiryPhrase(notAfter: Date, now: Date): UiMessage {
   const days = Math.ceil((notAfter.getTime() - now.getTime()) / 86_400_000);
   if (notAfter <= now) {
     const ago = Math.floor((now.getTime() - notAfter.getTime()) / 86_400_000);
-    return ago === 0 ? 'caducó hoy' : `caducó hace ${ago} ${ago === 1 ? 'día' : 'días'}`;
+    return ago === 0 ? uiMessage('messages.expired_today') : pluralMessage('messages.expired_ago', ago);
   }
-  if (days <= 1) return 'caduca en menos de un día';
-  return `caduca en ${days} días`;
+  if (days <= 1) return uiMessage('messages.expires_within_day');
+  return pluralMessage('messages.expires_in', days);
 }
 
 /**
@@ -85,24 +90,29 @@ export class ExpiryAlerts {
       }
       if (notified.length === 0) return 0;
       notified.sort((a, b) => a.item.not_after.getTime() - b.item.not_after.getTime());
-      const parts = notified
-        .slice(0, 5)
-        .map(
-          (n) =>
-            `${n.item.name} (${n.item.type === 'domain' ? 'dominio' : 'certificado'}) ${expiryPhrase(n.item.not_after, now)}`,
-        );
-      const more = notified.length > 5 ? ` y ${notified.length - 5} más` : '';
+      const text = uiMessage('messages.expiry_warning', {
+        head: pluralMessage('messages.expiry_head', notified.length),
+        parts: notified.slice(0, 5).map((n) =>
+          uiMessage('messages.expiry_item', {
+            name: n.item.name,
+            what: uiMessage(n.item.type === 'domain' ? 'messages.domain' : 'messages.certificate'),
+            when: expiryPhrase(n.item.not_after, now),
+          }),
+        ),
+        more: andMore(notified.length, 5),
+      });
       await m.insert(Notification, {
         kind: 'expiry_warning',
         assetId: notified.length === 1 ? notified[0].item.id : null,
         assetName: notified.length === 1 ? notified[0].item.name : null,
-        message: `${notified.length === 1 ? 'Caducidad' : `${notified.length} caducidades`}: ${parts.join('; ')}${more}`,
+        message: renderUiMessage(text),
+        text,
         items: notified
           .slice(0, NOTIFICATION_MAX_ITEMS)
           .map((n) => ({ id: n.item.id, name: n.item.name, type: n.item.type })),
         total: notified.length,
       });
-      this.logger.log(`Avisos de caducidad: ${notified.length}`);
+      this.logger.log(`Expiry alerts: ${notified.length}`);
       return notified.length;
     });
   }

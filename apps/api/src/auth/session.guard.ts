@@ -67,7 +67,7 @@ export class SessionGuard implements CanActivate {
         throw new ForbiddenException({
           statusCode: 403,
           code: SESSION_REQUIRED,
-          message: 'Este endpoint exige la sesión web, no un token de API',
+          message: 'This endpoint requires the web session, not an API token',
         });
       const { token, user } = resolved;
       request.user = {
@@ -112,7 +112,7 @@ export class SessionGuard implements CanActivate {
       throw new ForbiddenException({
         statusCode: 403,
         code: MFA_PENDING,
-        message: 'Falta el código de verificación',
+        message: 'The verification code is missing',
       });
     }
     if (
@@ -122,7 +122,7 @@ export class SessionGuard implements CanActivate {
       throw new ForbiddenException({
         statusCode: 403,
         code: PASSWORD_CHANGE_REQUIRED,
-        message: 'Debes cambiar la contraseña temporal',
+        message: 'You must change the temporary password',
       });
     }
     if (
@@ -134,7 +134,7 @@ export class SessionGuard implements CanActivate {
         statusCode: 403,
         code: MFA_SETUP_REQUIRED,
         message:
-          'Los administradores deben configurar la verificación en dos pasos antes de seguir',
+          'Administrators must set up two-step verification before continuing',
       });
     return true;
   }

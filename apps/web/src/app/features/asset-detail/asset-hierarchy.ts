@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type {
@@ -69,7 +70,7 @@ export function buildHierarchy(
             key: `more:${level}:${list[0]?.id}`,
             data: {
               id: null,
-              name: `y ${rest} más`,
+              name: translate('assetDetail.hierarchy.y_mas', { rest }),
               type: null,
               state: null,
               inactive: false,
@@ -103,7 +104,7 @@ function stateLabel(
 
 @Component({
   selector: 'app-asset-hierarchy',
-  imports: [RouterLink, OrganizationChartModule],
+  imports: [TranslocoPipe, RouterLink, OrganizationChartModule],
   template: `
     <div class="scroller" data-hierarchy>
       <p-organization-chart [value]="tree()" [collapsible]="true">
@@ -128,7 +129,7 @@ function stateLabel(
         </ng-template>
       </p-organization-chart>
     </div>
-    <p class="hint">Solo la jerarquía «contiene». Las imágenes, volúmenes y redes están en el <em>Mapa</em>.</p>
+    <p class="hint">{{ 'assetDetail.hierarchy.solo_la_jerarquia_contiene' | transloco }} <em>{{ 'assetDetail.hierarchy.mapa' | transloco }}</em>.</p>
   `,
   styles: `
     .scroller {

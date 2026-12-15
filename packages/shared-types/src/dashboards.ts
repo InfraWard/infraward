@@ -1,3 +1,4 @@
+import { uiText } from './i18n.js';
 // Paneles personalizables (QoL-8, DESIGN §15): catálogo de widgets, diseño guardado y validación.
 import {
   ASSET_STATUSES,
@@ -105,18 +106,42 @@ export const ATTENTION_KINDS = [
 export type AttentionKind = (typeof ATTENTION_KINDS)[number];
 
 export const ATTENTION_KIND_LABELS: Record<AttentionKind, string> = {
-  duplicates: 'Servidores duplicados',
-  certificatesExpiring: 'Certificados que caducan',
-  domainsExpiring: 'Dominios que caducan',
-  dnsDangling: 'Registros DNS colgantes',
-  dnsUnknown: 'DNS a IPs desconocidas',
-  clones: 'Clones sin regenerar el machine-id',
-  sshCaOutdated: 'CA SSH desactualizada',
-  sshdPasswordLogin: 'sshd con root o contraseñas',
-  vaultRotationOverdue: 'Credenciales sin rotar',
-  sudoersOutdated: 'Sudoers desactualizado',
-  partialCollection: 'Recolección parcial',
-  failedJobs: 'Tareas fallidas (24 h)',
+  get duplicates() {
+    return uiText('dashboards.servidores_duplicados');
+  },
+  get certificatesExpiring() {
+    return uiText('dashboards.certificados_que_caducan');
+  },
+  get domainsExpiring() {
+    return uiText('dashboards.dominios_que_caducan');
+  },
+  get dnsDangling() {
+    return uiText('dashboards.registros_dns_colgantes');
+  },
+  get dnsUnknown() {
+    return uiText('dashboards.dns_a_ips_desconocidas');
+  },
+  get clones() {
+    return uiText('dashboards.clones_sin_regenerar_el');
+  },
+  get sshCaOutdated() {
+    return uiText('dashboards.ca_ssh_desactualizada');
+  },
+  get sshdPasswordLogin() {
+    return uiText('dashboards.sshd_con_root_o');
+  },
+  get vaultRotationOverdue() {
+    return uiText('dashboards.credenciales_sin_rotar');
+  },
+  get sudoersOutdated() {
+    return uiText('dashboards.sudoers_desactualizado');
+  },
+  get partialCollection() {
+    return uiText('dashboards.recoleccion_parcial');
+  },
+  get failedJobs() {
+    return uiText('dashboards.tareas_fallidas_24_h');
+  },
 };
 
 export const TREND_METRICS = [
@@ -142,9 +167,15 @@ export const TREND_RANGE_DAYS: Record<TrendRange, number> = {
 };
 
 const PRIORITY_CHOICES: WidgetChoice[] = [
-  { value: 'medium', label: 'Media o más' },
-  { value: 'high', label: 'Alta o más' },
-  { value: 'urgent', label: 'Solo urgentes' },
+  { value: 'medium', get label() {
+    return uiText('dashboards.media_o_mas');
+  } },
+  { value: 'high', get label() {
+    return uiText('dashboards.alta_o_mas');
+  } },
+  { value: 'urgent', get label() {
+    return uiText('dashboards.solo_urgentes');
+  } },
 ];
 const LIMIT_CHOICES = ['5', '10', '20'].map((v) => ({ value: v, label: v }));
 
@@ -172,9 +203,12 @@ const ALL_FILTERS = ['projectId', 'tags', 'types', 'site'] as const;
 /** Catálogo de widgets (DESIGN §15). */
 export const DASHBOARD_WIDGETS: Record<WidgetType, WidgetDefinition> = {
   'asset-summary': {
-    label: 'Resumen de assets',
-    description:
-      'Cuántos assets hay (sin retirados) y de qué tipos, como la tarjeta de un proyecto.',
+    get label() {
+    return uiText('dashboards.resumen_de_assets');
+  },
+    get description() {
+    return uiText('dashboards.cuantos_assets_hay_sin');
+  },
     icon: 'bi-diagram-3',
     size: { w: 4, h: 3 },
     min: { w: 3, h: 2 },
@@ -183,9 +217,12 @@ export const DASHBOARD_WIDGETS: Record<WidgetType, WidgetDefinition> = {
     ttl: null,
   },
   'fixable-vulnerabilities': {
-    label: 'Vulnerabilidades con parche',
-    description:
-      'Hallazgos críticos y altos con parche, CVE abiertos y hallazgos por severidad.',
+    get label() {
+    return uiText('dashboards.vulnerabilidades_con_parche');
+  },
+    get description() {
+    return uiText('dashboards.hallazgos_criticos_y_altos');
+  },
     icon: 'bi-bandaid',
     size: { w: 4, h: 3 },
     min: { w: 3, h: 2 },
@@ -194,9 +231,12 @@ export const DASHBOARD_WIDGETS: Record<WidgetType, WidgetDefinition> = {
     ttl: null,
   },
   'vulnerability-counts': {
-    label: 'Vulnerabilidades prioritarias',
-    description:
-      'CVE urgentes, altos y medios de la vista principal, y cuántos están en KEV.',
+    get label() {
+    return uiText('dashboards.vulnerabilidades_prioritarias');
+  },
+    get description() {
+    return uiText('dashboards.cve_urgentes_altos_y');
+  },
     icon: 'bi-shield-exclamation',
     size: { w: 4, h: 2 },
     min: { w: 3, h: 2 },
@@ -205,9 +245,12 @@ export const DASHBOARD_WIDGETS: Record<WidgetType, WidgetDefinition> = {
     ttl: null,
   },
   'asset-counts': {
-    label: 'Assets por tipo o estado',
-    description:
-      'Cuántos assets hay de cada tipo o en cada estado, enlazados al inventario.',
+    get label() {
+    return uiText('dashboards.assets_por_tipo_o');
+  },
+    get description() {
+    return uiText('dashboards.cuantos_assets_hay_de');
+  },
     icon: 'bi-diagram-3',
     size: { w: 4, h: 5 },
     min: { w: 3, h: 2 },
@@ -215,10 +258,16 @@ export const DASHBOARD_WIDGETS: Record<WidgetType, WidgetDefinition> = {
     options: {
       groupBy: {
         kind: 'select',
-        label: 'Agrupar por',
+        get label() {
+    return uiText('dashboards.agrupar_por');
+  },
         choices: [
-          { value: 'type', label: 'Tipo' },
-          { value: 'status', label: 'Estado' },
+          { value: 'type', get label() {
+    return uiText('dashboards.tipo');
+  } },
+          { value: 'status', get label() {
+    return uiText('dashboards.estado');
+  } },
         ],
         default: 'type',
       },
@@ -226,8 +275,12 @@ export const DASHBOARD_WIDGETS: Record<WidgetType, WidgetDefinition> = {
     ttl: null,
   },
   'pending-enrollment': {
-    label: 'Pendientes de alta',
-    description: 'Servidores esperando al script de alta.',
+    get label() {
+    return uiText('dashboards.pendientes_de_alta');
+  },
+    get description() {
+    return uiText('dashboards.servidores_esperando_al_script');
+  },
     icon: 'bi-hourglass-split',
     size: { w: 4, h: 2 },
     min: { w: 3, h: 2 },
@@ -235,17 +288,24 @@ export const DASHBOARD_WIDGETS: Record<WidgetType, WidgetDefinition> = {
     options: {
       limit: {
         kind: 'select',
-        label: 'Mostrar',
-        choices: [{ value: '0', label: 'Solo el número' }, ...LIMIT_CHOICES],
+        get label() {
+    return uiText('dashboards.mostrar');
+  },
+        choices: [{ value: '0', get label() {
+    return uiText('dashboards.solo_el_numero');
+  } }, ...LIMIT_CHOICES],
         default: '0',
       },
     },
     ttl: null,
   },
   'running-jobs': {
-    label: 'Tareas en curso',
-    description:
-      'Recolecciones, descubrimientos y escaneos en cola o en marcha.',
+    get label() {
+    return uiText('dashboards.tareas_en_curso');
+  },
+    get description() {
+    return uiText('dashboards.recolecciones_descubrimientos_y_escaneos');
+  },
     icon: 'bi-arrow-repeat',
     size: { w: 4, h: 2 },
     min: { w: 3, h: 2 },
@@ -254,8 +314,12 @@ export const DASHBOARD_WIDGETS: Record<WidgetType, WidgetDefinition> = {
     ttl: 5,
   },
   'top-vulnerabilities': {
-    label: 'Lo más prioritario',
-    description: 'Los CVE más prioritarios con su puntuación y su porqué.',
+    get label() {
+    return uiText('dashboards.lo_mas_prioritario');
+  },
+    get description() {
+    return uiText('dashboards.los_cve_mas_prioritarios');
+  },
     icon: 'bi-list-ol',
     size: { w: 4, h: 5 },
     min: { w: 3, h: 3 },
@@ -263,13 +327,17 @@ export const DASHBOARD_WIDGETS: Record<WidgetType, WidgetDefinition> = {
     options: {
       limit: {
         kind: 'select',
-        label: 'Cuántos',
+        get label() {
+    return uiText('dashboards.cuantos');
+  },
         choices: LIMIT_CHOICES,
         default: '5',
       },
       minPriority: {
         kind: 'select',
-        label: 'Prioridad',
+        get label() {
+    return uiText('dashboards.prioridad');
+  },
         choices: PRIORITY_CHOICES,
         default: 'medium',
       },
@@ -277,9 +345,12 @@ export const DASHBOARD_WIDGETS: Record<WidgetType, WidgetDefinition> = {
     ttl: null,
   },
   'new-vulnerabilities': {
-    label: 'CVE nuevos',
-    description:
-      'Los CVE que han aparecido desde tu última visita o en los últimos días.',
+    get label() {
+    return uiText('dashboards.cve_nuevos');
+  },
+    get description() {
+    return uiText('dashboards.los_cve_que_han');
+  },
     icon: 'bi-stars',
     size: { w: 6, h: 5 },
     min: { w: 3, h: 3 },
@@ -287,17 +358,27 @@ export const DASHBOARD_WIDGETS: Record<WidgetType, WidgetDefinition> = {
     options: {
       since: {
         kind: 'select',
-        label: 'Desde',
+        get label() {
+    return uiText('dashboards.desde');
+  },
         choices: [
-          { value: 'lastVisit', label: 'Tu última visita' },
-          { value: '7d', label: 'Últimos 7 días' },
-          { value: '30d', label: 'Últimos 30 días' },
+          { value: 'lastVisit', get label() {
+    return uiText('dashboards.tu_ultima_visita');
+  } },
+          { value: '7d', get label() {
+    return uiText('dashboards.ultimos_7_dias');
+  } },
+          { value: '30d', get label() {
+    return uiText('dashboards.ultimos_30_dias');
+  } },
         ],
         default: 'lastVisit',
       },
       limit: {
         kind: 'select',
-        label: 'Cuántos',
+        get label() {
+    return uiText('dashboards.cuantos');
+  },
         choices: LIMIT_CHOICES,
         default: '5',
       },
@@ -305,9 +386,12 @@ export const DASHBOARD_WIDGETS: Record<WidgetType, WidgetDefinition> = {
     ttl: null,
   },
   attention: {
-    label: 'Avisos',
-    description:
-      'Duplicados, caducidades, DNS colgantes, sshd, sudoers, fallos… con los primeros assets.',
+    get label() {
+    return uiText('dashboards.avisos');
+  },
+    get description() {
+    return uiText('dashboards.duplicados_caducidades_dns_colgantes');
+  },
     icon: 'bi-exclamation-triangle',
     size: { w: 4, h: 5 },
     min: { w: 3, h: 3 },
@@ -315,7 +399,9 @@ export const DASHBOARD_WIDGETS: Record<WidgetType, WidgetDefinition> = {
     options: {
       kinds: {
         kind: 'multi',
-        label: 'Avisos',
+        get label() {
+    return uiText('dashboards.avisos');
+  },
         choices: ATTENTION_KINDS.map((k) => ({
           value: k,
           label: ATTENTION_KIND_LABELS[k],
@@ -326,8 +412,12 @@ export const DASHBOARD_WIDGETS: Record<WidgetType, WidgetDefinition> = {
     ttl: null,
   },
   expirations: {
-    label: 'Caducidades',
-    description: 'Dominios y certificados ordenados por fecha de caducidad.',
+    get label() {
+    return uiText('dashboards.caducidades');
+  },
+    get description() {
+    return uiText('dashboards.dominios_y_certificados_ordenados');
+  },
     icon: 'bi-calendar-x',
     size: { w: 6, h: 5 },
     min: { w: 3, h: 3 },
@@ -335,24 +425,36 @@ export const DASHBOARD_WIDGETS: Record<WidgetType, WidgetDefinition> = {
     options: {
       kinds: {
         kind: 'multi',
-        label: 'Qué',
+        get label() {
+    return uiText('dashboards.que');
+  },
         choices: [
-          { value: 'domain', label: 'Dominios' },
-          { value: 'certificate', label: 'Certificados' },
+          { value: 'domain', get label() {
+    return uiText('dashboards.dominios');
+  } },
+          { value: 'certificate', get label() {
+    return uiText('dashboards.certificados');
+  } },
         ],
         default: ['domain', 'certificate'],
       },
       horizonDays: {
         kind: 'number',
-        label: 'Que caduquen en menos de (días)',
+        get label() {
+    return uiText('dashboards.que_caduquen_en_menos');
+  },
         min: 1,
         max: 730,
         default: null,
-        hint: 'Vacío: el umbral mayor de los avisos de caducidad',
+        get hint() {
+    return uiText('dashboards.vacio_el_umbral_mayor');
+  },
       },
       limit: {
         kind: 'select',
-        label: 'Cuántos',
+        get label() {
+    return uiText('dashboards.cuantos');
+  },
         choices: LIMIT_CHOICES,
         default: '10',
       },
@@ -360,8 +462,12 @@ export const DASHBOARD_WIDGETS: Record<WidgetType, WidgetDefinition> = {
     ttl: null,
   },
   'recent-activity': {
-    label: 'Actividad reciente',
-    description: 'Las últimas ejecuciones del worker.',
+    get label() {
+    return uiText('dashboards.actividad_reciente');
+  },
+    get description() {
+    return uiText('dashboards.las_ultimas_ejecuciones_del');
+  },
     icon: 'bi-clock-history',
     size: { w: 12, h: 4 },
     min: { w: 4, h: 3 },
@@ -369,17 +475,27 @@ export const DASHBOARD_WIDGETS: Record<WidgetType, WidgetDefinition> = {
     options: {
       limit: {
         kind: 'select',
-        label: 'Cuántas',
+        get label() {
+    return uiText('dashboards.cuantas');
+  },
         choices: ['5', '8', '15'].map((v) => ({ value: v, label: v })),
         default: '8',
       },
       state: {
         kind: 'select',
-        label: 'Estado',
+        get label() {
+    return uiText('dashboards.estado');
+  },
         choices: [
-          { value: 'all', label: 'Todas' },
-          { value: 'failed', label: 'Fallidas' },
-          { value: 'running', label: 'En curso' },
+          { value: 'all', get label() {
+    return uiText('dashboards.todas');
+  } },
+          { value: 'failed', get label() {
+    return uiText('dashboards.fallidas');
+  } },
+          { value: 'running', get label() {
+    return uiText('dashboards.en_curso');
+  } },
         ],
         default: 'all',
       },
@@ -387,9 +503,12 @@ export const DASHBOARD_WIDGETS: Record<WidgetType, WidgetDefinition> = {
     ttl: 5,
   },
   trend: {
-    label: 'Evolución',
-    description:
-      'Gráfico de hallazgos abiertos, nuevos y corregidos, CVE prioritarios o assets en el tiempo.',
+    get label() {
+    return uiText('dashboards.evolucion');
+  },
+    get description() {
+    return uiText('dashboards.grafico_de_hallazgos_abiertos');
+  },
     icon: 'bi-graph-up',
     size: { w: 6, h: 4 },
     min: { w: 4, h: 3 },
@@ -397,28 +516,46 @@ export const DASHBOARD_WIDGETS: Record<WidgetType, WidgetDefinition> = {
     options: {
       metric: {
         kind: 'select',
-        label: 'Qué',
+        get label() {
+    return uiText('dashboards.que');
+  },
         choices: [
-          { value: 'open-findings', label: 'Hallazgos abiertos por severidad' },
-          { value: 'new-vs-fixed', label: 'Hallazgos nuevos y corregidos' },
+          { value: 'open-findings', get label() {
+    return uiText('dashboards.hallazgos_abiertos_por_severidad');
+  } },
+          { value: 'new-vs-fixed', get label() {
+    return uiText('dashboards.hallazgos_nuevos_y_corregidos');
+  } },
           {
             value: 'cves-by-band',
-            label: 'CVE por prioridad (muestras diarias)',
+            get label() {
+    return uiText('dashboards.cve_por_prioridad_muestras');
+  },
           },
           {
             value: 'assets-by-status',
-            label: 'Assets por estado (muestras diarias)',
+            get label() {
+    return uiText('dashboards.assets_por_estado_muestras');
+  },
           },
         ],
         default: 'open-findings',
       },
       range: {
         kind: 'select',
-        label: 'Periodo',
+        get label() {
+    return uiText('dashboards.periodo');
+  },
         choices: [
-          { value: '30d', label: '30 días' },
-          { value: '90d', label: '90 días' },
-          { value: '1y', label: 'Un año' },
+          { value: '30d', get label() {
+    return uiText('dashboards.30_dias');
+  } },
+          { value: '90d', get label() {
+    return uiText('dashboards.90_dias');
+  } },
+          { value: '1y', get label() {
+    return uiText('dashboards.un_ano');
+  } },
         ],
         default: '90d',
       },
@@ -458,7 +595,7 @@ function optionError(spec: WidgetOptionSpec, value: unknown): string | null {
       return typeof value === 'string' &&
         spec.choices.some((c) => c.value === value)
         ? null
-        : 'valor no permitido';
+        : uiText('dashboards.valor_no_permitido');
     case 'multi':
       return Array.isArray(value) &&
         value.length > 0 &&
@@ -467,7 +604,7 @@ function optionError(spec: WidgetOptionSpec, value: unknown): string | null {
             typeof v === 'string' && spec.choices.some((c) => c.value === v),
         )
         ? null
-        : 'valores no permitidos';
+        : uiText('dashboards.valores_no_permitidos');
     case 'number':
       return value === null ||
         (typeof value === 'number' &&
@@ -475,7 +612,7 @@ function optionError(spec: WidgetOptionSpec, value: unknown): string | null {
           value >= spec.min &&
           value <= spec.max)
         ? null
-        : `entero entre ${spec.min} y ${spec.max}`;
+        : uiText('dashboards.entero_entre_y', { min: spec.min, max: spec.max });
   }
 }
 
@@ -505,23 +642,23 @@ export function validateDashboardLayout(
   lockedProject?: string,
 ): DashboardValidation {
   const fail = (error: string): DashboardValidation => ({ ok: false, error });
-  if (!isRecord(input)) return fail('El diseño no es un objeto');
+  if (!isRecord(input)) return fail(uiText('dashboards.el_diseno_no_es'));
   if (input['schema'] !== DASHBOARD_SCHEMA)
     return fail(
-      `Versión del diseño no soportada (se espera ${DASHBOARD_SCHEMA})`,
+      uiText('dashboards.version_del_diseno_no', { DASHBOARD_SCHEMA }),
     );
   const raw = input['widgets'];
-  if (!Array.isArray(raw)) return fail('Faltan los widgets');
+  if (!Array.isArray(raw)) return fail(uiText('dashboards.faltan_los_widgets'));
   if (raw.length > DASHBOARD_MAX_WIDGETS)
-    return fail(`Como mucho ${DASHBOARD_MAX_WIDGETS} widgets`);
+    return fail(uiText('dashboards.como_mucho_widgets', { DASHBOARD_MAX_WIDGETS }));
   const ids = new Set<string>();
   const widgets: DashboardWidget[] = [];
   for (const [i, w] of raw.entries()) {
-    const at = `Widget ${i + 1}`;
+    const at = uiText('dashboards.widget', { i: i + 1 });
     if (!isRecord(w)) return fail(`${at}: no es un objeto`);
     const { id, type, x, y, w: width, h, title, filters, options } = w;
     if (typeof id !== 'string' || !WIDGET_ID.test(id))
-      return fail(`${at}: id no válido`);
+      return fail(uiText('dashboards.id_no_valido', { at }));
     if (ids.has(id)) return fail(`${at}: id repetido`);
     ids.add(id);
     if (
@@ -536,20 +673,20 @@ export function validateDashboardLayout(
       return fail(`${at}: alto entre ${def.min.h} y ${DASHBOARD_MAX_HEIGHT}`);
     if (!isInt(x, 0, DASHBOARD_COLUMNS - width))
       return fail(`${at}: se sale de la rejilla`);
-    if (!isInt(y, 0, 1000)) return fail(`${at}: fila no válida`);
+    if (!isInt(y, 0, 1000)) return fail(uiText('dashboards.fila_no_valida', { at }));
     if (
       title !== undefined &&
       title !== null &&
       (typeof title !== 'string' || title.length > DASHBOARD_TITLE_MAX)
     )
-      return fail(`${at}: título de hasta ${DASHBOARD_TITLE_MAX} caracteres`);
+      return fail(uiText('dashboards.titulo_de_hasta_caracteres', { at, DASHBOARD_TITLE_MAX }));
     const f = filters ?? {};
-    if (!isRecord(f)) return fail(`${at}: filtros no válidos`);
+    if (!isRecord(f)) return fail(uiText('dashboards.filtros_no_validos', { at }));
     const parsedFilters = parseFilters(f, def.filters, lockedProject);
     if (typeof parsedFilters === 'string')
       return fail(`${at}: ${parsedFilters}`);
     const o = options ?? {};
-    if (!isRecord(o)) return fail(`${at}: opciones no válidas`);
+    if (!isRecord(o)) return fail(uiText('dashboards.opciones_no_validas', { at }));
     for (const [key, spec] of Object.entries(def.options)) {
       if (o[key] === undefined) continue;
       const err = optionError(spec, o[key]);
@@ -570,7 +707,7 @@ export function validateDashboardLayout(
   }
   const overlap = findOverlap(widgets);
   if (overlap)
-    return fail(`Los widgets ${overlap[0]} y ${overlap[1]} se solapan`);
+    return fail(uiText('dashboards.los_widgets_y_se', { overlap: overlap[0], overlap1: overlap[1] }));
   return {
     ok: true,
     layout: { schema: DASHBOARD_SCHEMA, widgets: sortWidgets(widgets) },
@@ -587,7 +724,7 @@ function parseFilters(
   if (lockedProject) out.projectId = lockedProject;
   else if (projectId !== undefined && projectId !== null) {
     if (typeof projectId !== 'string' || !UUID.test(projectId))
-      return 'proyecto no válido';
+      return uiText('dashboards.proyecto_no_valido');
     if (allowed.includes('projectId')) out.projectId = projectId.toLowerCase();
   }
   if (tags !== undefined && tags !== null) {
@@ -596,7 +733,7 @@ function parseFilters(
       tags.length > DASHBOARD_TAGS_MAX ||
       !tags.every((t) => typeof t === 'string' && t.trim() && t.length <= 255)
     )
-      return `hasta ${DASHBOARD_TAGS_MAX} tags`;
+      return uiText('dashboards.hasta_tags', { DASHBOARD_TAGS_MAX });
     const clean = [...new Set((tags as string[]).map((t) => t.trim()))];
     if (clean.length && allowed.includes('tags')) out.tags = clean;
   }
@@ -605,12 +742,12 @@ function parseFilters(
       !Array.isArray(types) ||
       !types.every((t) => (ASSET_TYPES as readonly unknown[]).includes(t))
     )
-      return 'tipo de asset no válido';
+      return uiText('dashboards.tipo_de_asset_no');
     const clean = [...new Set(types as AssetType[])];
     if (clean.length && allowed.includes('types')) out.types = clean;
   }
   if (site !== undefined && site !== null) {
-    if (typeof site !== 'string' || site.length > 100) return 'sitio no válido';
+    if (typeof site !== 'string' || site.length > 100) return uiText('dashboards.sitio_no_valido');
     if (site.trim()) out.site = site.trim();
   }
   return out;

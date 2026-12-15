@@ -679,7 +679,7 @@ describe('Organización del inventario (e2e)', () => {
       );
     expect(policy).toEqual({
       target_type: 'project',
-      target_label: 'Proyecto «Homelab»',
+      target_label: 'Project «Homelab»',
     });
     for (const banned of ['PRIVATE KEY'])
       expect(

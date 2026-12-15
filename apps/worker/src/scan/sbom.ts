@@ -17,6 +17,9 @@ export interface SbomPackage {
   ecosystem: string;
   purl: string | null;
   pkgPath: string | null;
+  /** Paquete de origen de la distro (issue #5); null si Trivy no lo da o es el mismo nombre. */
+  srcName: string | null;
+  srcVersion: string | null;
 }
 
 /** SBOM CycloneDX de Trivy, listo para guardarse. */
@@ -42,17 +45,17 @@ export interface ParsedSbom {
  */
 export function parseCycloneDx(json: string): ParsedSbom {
   if (Buffer.byteLength(json) > MAX_SBOM_BYTES)
-    throw new TrivyError('SBOM demasiado grande: no se guarda');
+    throw new TrivyError('SBOM too large: not saved');
   let doc: unknown;
   try {
     doc = JSON.parse(json);
   } catch {
-    throw new TrivyError('El SBOM de Trivy no es JSON');
+    throw new TrivyError('The Trivy SBOM is not JSON');
   }
   const bom = record(doc);
   const specVersion = str(bom?.specVersion, 16);
   if (bom?.bomFormat !== 'CycloneDX' || !specVersion)
-    throw new TrivyError('SBOM de Trivy no reconocido (CycloneDX)');
+    throw new TrivyError('Unrecognized Trivy SBOM (CycloneDX)');
   delete bom.vulnerabilities;
 
   const metadata = record(bom.metadata);
@@ -69,7 +72,7 @@ export function parseCycloneDx(json: string): ParsedSbom {
 
   const components = flatten(bom.components);
   if (components.length > MAX_COMPONENTS)
-    throw new TrivyError('SBOM con demasiados componentes: no se guarda');
+    throw new TrivyError('SBOM with too many components: not saved');
   let os: ParsedSbom['os'] = null;
   const seen = new Map<string, SbomPackage>();
   for (const c of components) {
@@ -118,7 +121,25 @@ function packageOf(c: Record<string, unknown>): SbomPackage | null {
     ecosystem: ecosystem.slice(0, 32),
     purl,
     pkgPath: property(c, 'aquasecurity:trivy:FilePath', 1024),
+    ...sourceOf(c, name),
   };
+}
+
+/**
+ * Paquete de origen que da Trivy en los paquetes de distro (`SrcName`, `SrcVersion`, `SrcRelease`,
+ * `SrcEpoch`), con la versión como la escribe la distro (`epoch:versión-release`).
+ */
+function sourceOf(
+  c: Record<string, unknown>,
+  name: string,
+): Pick<SbomPackage, 'srcName' | 'srcVersion'> {
+  const srcName = property(c, 'aquasecurity:trivy:SrcName', 255);
+  const version = property(c, 'aquasecurity:trivy:SrcVersion', 200);
+  if (!srcName || !version) return { srcName: null, srcVersion: null };
+  const release = property(c, 'aquasecurity:trivy:SrcRelease', 40);
+  const epoch = property(c, 'aquasecurity:trivy:SrcEpoch', 10);
+  const full = `${epoch && epoch !== '0' ? `${epoch}:` : ''}${version}${release ? `-${release}` : ''}`;
+  return { srcName: srcName === name ? null : srcName, srcVersion: full.slice(0, 255) };
 }
 
 function packageKey(p: SbomPackage): string {

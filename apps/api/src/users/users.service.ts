@@ -1,3 +1,4 @@
+import { apiError } from '../common/api-error.js';
 import {
   BadRequestException,
   ConflictException,
@@ -95,7 +96,7 @@ export class UsersService {
   ): Promise<TemporaryPasswordResponse> {
     if (!this.localLogin)
       throw new ConflictException(
-        'El login local está desactivado: los usuarios se crean al entrar con el proveedor OIDC',
+        apiError('user.local_login_disabled', 'Local sign-in is turned off: users are created when they sign in with the OIDC provider'),
       );
     const temporaryPassword = generateTemporaryPassword();
     const expiresAt = this.tempExpiry();
@@ -126,7 +127,7 @@ export class UsersService {
       };
     } catch (error) {
       if (isUniqueViolation(error))
-        throw new ConflictException('Ya existe un usuario con ese email');
+        throw new ConflictException(apiError('user.email_taken', 'A user with that email already exists'));
       throw error;
     }
   }
@@ -156,7 +157,7 @@ export class UsersService {
       if (dto.role !== undefined && dto.role !== target.role) {
         if (this.oidcEnabled && target.oidcSubject)
           throw new ConflictException(
-            'El rol de un usuario enlazado al proveedor OIDC lo decide el proveedor en cada login',
+            apiError('user.role_from_oidc', 'The role of a user linked to the OIDC provider is decided by the provider on each sign-in'),
           );
         if (target.role === 'admin' && !target.disabledAt)
           assertAnotherActiveAdmin(admins, id);
@@ -182,7 +183,7 @@ export class UsersService {
    */
   async deactivate(id: string, actor: AuditActor): Promise<UserSummary> {
     if (id === actor.actorId)
-      throw new BadRequestException('No puedes desactivar tu propia cuenta');
+      throw new BadRequestException(apiError('user.cannot_deactivate_self', 'You cannot deactivate your own account'));
     let revoked: string[] = [];
     const user = await this.db.transaction(async (m) => {
       const admins = await this.lockActiveAdmins(m);
@@ -242,11 +243,11 @@ export class UsersService {
       const target = await this.lockUser(m, id);
       if (target.origin === 'oidc')
         throw new ConflictException(
-          'Un usuario creado por OIDC no tiene contraseña: entra con el proveedor',
+          apiError('user.oidc_no_password', 'A user created by OIDC has no password: they sign in with the provider'),
         );
       if (!this.localLogin && target.email !== this.emergencyEmail)
         throw new ConflictException(
-          'El login local está desactivado: solo el admin de emergencia usa contraseña',
+          apiError('user.local_login_disabled_emergency', 'Local sign-in is turned off: only the emergency admin uses a password'),
         );
       Object.assign(target, {
         passwordHash,
@@ -309,13 +310,13 @@ export class UsersService {
     const repo = m.getRepository(User);
     const taken = await repo.findOne({ where: { email: to }, select: { id: true } });
     if (taken && taken.id !== target.id)
-      throw new ConflictException('Ya existe un usuario con ese email');
+      throw new ConflictException(apiError('user.email_taken', 'A user with that email already exists'));
     const from = target.email;
     try {
       await repo.update({ id: target.id }, { email: to });
     } catch (error) {
       if (isUniqueViolation(error))
-        throw new ConflictException('Ya existe un usuario con ese email');
+        throw new ConflictException(apiError('user.email_taken', 'A user with that email already exists'));
       throw error;
     }
     target.email = to;
@@ -336,7 +337,7 @@ export class UsersService {
     const user = await m
       .getRepository(User)
       .findOne({ where: { id }, lock: { mode: 'pessimistic_write' } });
-    if (!user) throw new NotFoundException('Usuario no encontrado');
+    if (!user) throw new NotFoundException(apiError('user.not_found', 'User not found'));
     return user;
   }
 
@@ -364,7 +365,7 @@ export function assertAnotherActiveAdmin(
 ): void {
   if (!activeAdminIds.some((id) => id !== exceptId))
     throw new ConflictException(
-      'Es el último administrador activo: no se puede desactivar ni quitarle el rol admin',
+      apiError('user.last_admin', 'It is the last active administrator: it cannot be deactivated or lose the admin role'),
     );
 }
 
@@ -374,9 +375,9 @@ export function emailChangeBlockedReason(
   emergencyEmail: string | null,
 ): string | null {
   if (user.origin === 'oidc' || user.oidcSubject)
-    return 'El email de una cuenta del proveedor OIDC lo gestiona el proveedor';
+    return 'The email of an OIDC provider account is managed by the provider';
   if (emergencyEmail !== null && user.email === emergencyEmail)
-    return 'El email del admin de emergencia se configura con LOCAL_LOGIN_EMERGENCY_EMAIL';
+    return 'The emergency admin email is set with LOCAL_LOGIN_EMERGENCY_EMAIL';
   return null;
 }
 
@@ -407,10 +408,10 @@ export function assertPasswordPolicy(password: string, email: string): void {
     password.length > PASSWORD_MAX_LENGTH
   )
     throw new BadRequestException(
-      `La contraseña debe tener entre ${PASSWORD_MIN_LENGTH} y ${PASSWORD_MAX_LENGTH} caracteres`,
+      apiError('user.password_length', 'The password must have between {{PASSWORD_MIN_LENGTH}} and {{PASSWORD_MAX_LENGTH}} characters', { PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH }),
     );
   if (password.trim().toLowerCase() === normalizeEmail(email))
-    throw new BadRequestException('La contraseña no puede ser tu email');
+    throw new BadRequestException(apiError('user.password_is_email', 'The password cannot be your email'));
 }
 
 export function userTarget(user: Pick<User, 'id' | 'email'>) {
@@ -426,6 +427,7 @@ export function toUserProfile(u: User): UserProfile {
     origin: u.origin,
     oidcLinked: Boolean(u.oidcSubject),
     mfaEnabled: Boolean(u.totpSecretRef),
+    locale: u.locale ?? null,
     createdAt: u.createdAt.toISOString(),
   };
 }

@@ -78,7 +78,7 @@ export class LeaderElection {
         if (held !== this.leading) await this.setLeading(held);
       } catch (error) {
         // Sin Redis no se sabe si el lease sigue: el líder deja de serlo hasta poder renovarlo.
-        this.logger.warn(`Elección de líder: ${(error as Error).name}`);
+        this.logger.warn(`Leader election: ${(error as Error).name}`);
         if (this.leading) await this.setLeading(false);
       }
     });
@@ -88,14 +88,14 @@ export class LeaderElection {
     this.leading = leading;
     this.logger.log(
       leading
-        ? `${this.name} es ahora el líder`
-        : `${this.name} deja de ser el líder`,
+        ? `${this.name} is now the leader`
+        : `${this.name} is no longer the leader`,
     );
     try {
       await (leading ? this.hooks?.elected() : this.hooks?.demoted());
     } catch (error) {
       this.logger.warn(
-        `Tareas del líder al ${leading ? 'empezar' : 'terminar'}: ${(error as Error).name}`,
+        `Leader tasks on ${leading ? 'start' : 'stop'}: ${(error as Error).name}`,
       );
     }
   }

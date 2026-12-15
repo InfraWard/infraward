@@ -10,7 +10,7 @@ const RULES: [RegExp, string | ((...m: string[]) => string)][] = [
   // Claves privadas PEM/OpenSSH (enteras, o hasta el final si llegan cortadas).
   [
     /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|$)/g,
-    '[clave privada censurada]',
+    '[private key redacted]',
   ],
   // Credenciales en una URL (`https://user:pass@host`).
   [/\b([a-z][a-z0-9+.-]*:\/\/)([^\s:@/]+):([^\s@/]+)@/gi, `$1$2:${REDACTED}@`],
@@ -18,7 +18,7 @@ const RULES: [RegExp, string | ((...m: string[]) => string)][] = [
   [
     /\b(authorization\s*[:=]\s*)(?:(bearer|basic|token)\s+)?[^\s"',;]+/gi,
     (_m, head: string, scheme?: string) =>
-      `${head}${scheme ? `${scheme} ` : ''}${REDACTED}`,
+      scheme ? `${head}${scheme} ${REDACTED}` : `${head}${REDACTED}`,
   ],
   [/\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]{8,}/gi, `$1 ${REDACTED}`],
   // `clave=valor`, `clave: valor` y `"clave": "valor"` con nombres de secreto.

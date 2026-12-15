@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { Component, inject, signal, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
@@ -27,48 +28,47 @@ import { apiErrorMessage } from '../../shared/api-errors';
  */
 @Component({
   selector: 'app-vault-settings',
-  imports: [FormsModule, ButtonModule, CardModule, InputNumberModule, MessageModule, TagModule, ToggleSwitchModule],
+  imports: [TranslocoPipe, FormsModule, ButtonModule, CardModule, InputNumberModule, MessageModule, TagModule, ToggleSwitchModule],
   template: `
     <p-card styleClass="block" data-block="vault-status">
-      <ng-template #title>Almacén de la caja fuerte</ng-template>
+      <ng-template #title>{{ 'settings.vaultSettings.almacen_de_la_caja' | transloco }}</ng-template>
       @if (status(); as s) {
         @if (s.provider === 'none') {
           <p-message severity="warn" icon="bi bi-exclamation-triangle">
-            Sin configurar. En la API (nunca en el worker): <code>VAULT_PROVIDER=local</code> con
-            <code>VAULT_LOCAL_MASTER_KEY_FILE</code> (una clave distinta de la de los secretos) u
-            <code>openbao</code> con la AppRole <code>infraward-vault</code> que crea
+            {{ 'settings.vaultSettings.sin_configurar_en_la' | transloco }} <code>VAULT_PROVIDER=local</code> {{ 'settings.vaultSettings.con' | transloco }}
+            <code>VAULT_LOCAL_MASTER_KEY_FILE</code> {{ 'settings.vaultSettings.una_clave_distinta_de' | transloco }}
+            <code>openbao</code> {{ 'settings.vaultSettings.con_la_approle' | transloco }} <code>infraward-vault</code> {{ 'settings.vaultSettings.que_crea' | transloco }}
             <code>pnpm openbao:bootstrap</code>.
           </p-message>
         } @else {
           <p class="status">
-            <strong>{{ s.provider === 'openbao' ? 'OpenBao' : 'Local (cifrado en la BD con su propia clave)' }}</strong>
+            <strong>{{ s.provider === 'openbao' ? 'OpenBao' : ('settings.vaultSettings.local_cifrado_en_la' | transloco) }}</strong>
             @if (s.healthy) {
-              <p-tag value="Operativo" severity="success" icon="bi bi-check-circle" />
+              <p-tag [value]="'settings.vaultSettings.operativo' | transloco" severity="success" icon="bi bi-check-circle" />
             } @else {
-              <p-tag value="Con problemas" severity="danger" icon="bi bi-x-circle" />
+              <p-tag [value]="'settings.vaultSettings.con_problemas' | transloco" severity="danger" icon="bi bi-x-circle" />
             }
-            <span class="text-muted">· conserva {{ s.maxVersions }} versiones por credencial</span>
+            <span class="text-muted">{{ 'settings.vaultSettings.conserva_versiones_por_credencial' | transloco: { maxVersions: s.maxVersions } }}</span>
           </p>
           <p class="text-muted small">
-            Separado de los secretos de la app: el worker no tiene ni su clave ni su AppRole, así que no
-            puede leerlo.
+            {{ 'settings.vaultSettings.separado_de_los_secretos' | transloco }}
           </p>
         }
       }
     </p-card>
 
     <p-card styleClass="block" data-block="vault-settings">
-      <ng-template #title>Rotación, avisos y papelera</ng-template>
+      <ng-template #title>{{ 'settings.vaultSettings.rotacion_avisos_y_papelera' | transloco }}</ng-template>
       <div class="form">
-        <label for="vault-rotation-days">Plazo de rotación por defecto (días)</label>
+        <label for="vault-rotation-days">{{ 'settings.vaultSettings.plazo_de_rotacion_por' | transloco }}</label>
         <p-inputnumber inputId="vault-rotation-days" [(ngModel)]="form.rotationWarnDays" [min]="rotationMin"
           [max]="rotationMax" [disabled]="!canEdit" data-field="rotation-days" />
-        <small class="text-muted">Pasado el plazo desde la última rotación, la credencial sale como vencida. Cada una puede tener el suyo.</small>
+        <small class="text-muted">{{ 'settings.vaultSettings.pasado_el_plazo_desde' | transloco }}</small>
 
-        <label for="vault-notify">Avisar a los demás admins de cada revelado</label>
+        <label for="vault-notify">{{ 'settings.vaultSettings.avisar_a_los_demas' | transloco }}</label>
         <p-toggleswitch inputId="vault-notify" [(ngModel)]="form.notifyOnReveal" [disabled]="!canEdit" data-field="notify" />
 
-        <label for="vault-retention">Días en la papelera antes de destruirla</label>
+        <label for="vault-retention">{{ 'settings.vaultSettings.dias_en_la_papelera' | transloco }}</label>
         <p-inputnumber inputId="vault-retention" [(ngModel)]="form.deleteRetentionDays" [min]="retentionMin"
           [max]="retentionMax" [disabled]="!canEdit" data-field="retention" />
       </div>
@@ -77,10 +77,10 @@ import { apiErrorMessage } from '../../shared/api-errors';
       }
       @if (canEdit) {
         <div class="actions">
-          <p-button label="Guardar" icon="bi bi-check-lg" [loading]="busy()" (onClick)="save()" data-action="save-vault-settings" />
+          <p-button [label]="'settings.vaultSettings.guardar' | transloco" icon="bi bi-check-lg" [loading]="busy()" (onClick)="save()" data-action="save-vault-settings" />
         </div>
       } @else {
-        <p class="text-muted small">Solo un admin los cambia.</p>
+        <p class="text-muted small">{{ 'settings.vaultSettings.solo_un_admin_los' | transloco }}</p>
       }
     </p-card>
   `,
@@ -135,7 +135,7 @@ export class VaultSettingsCard implements OnInit {
     this.api.status().subscribe({ next: (s) => this.status.set(s), error: () => undefined });
     this.api.settings().subscribe({
       next: (s) => (this.form = { ...s }),
-      error: (err: unknown) => this.error.set(apiErrorMessage(err, 'No se pudieron leer los ajustes.')),
+      error: (err: unknown) => this.error.set(apiErrorMessage(err, translate('settings.vaultSettings.no_se_pudieron_leer'))),
     });
   }
 
@@ -146,11 +146,11 @@ export class VaultSettingsCard implements OnInit {
       next: (s) => {
         this.busy.set(false);
         this.form = { ...s };
-        this.messages.add({ severity: 'success', summary: 'Ajustes de la caja fuerte guardados', life: 4000 });
+        this.messages.add({ severity: 'success', summary: translate('settings.vaultSettings.ajustes_de_la_caja'), life: 4000 });
       },
       error: (err: unknown) => {
         this.busy.set(false);
-        this.error.set(apiErrorMessage(err, 'No se pudieron guardar los ajustes.'));
+        this.error.set(apiErrorMessage(err, translate('settings.vaultSettings.no_se_pudieron_guardar')));
       },
     });
   }

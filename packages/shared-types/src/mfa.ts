@@ -1,3 +1,4 @@
+import { uiText } from './i18n.js';
 import { hasPermission, PERMISSIONS, type Permission, type UserRole } from './auth.js';
 
 /** Código del 403 de la sesión intermedia del login: falta el segundo factor (POST /auth/mfa/verify). */
@@ -20,21 +21,57 @@ export const RECOVERY_CODES_COUNT = 10;
  * la web enseña su etiqueta en el diálogo de reautenticación.
  */
 export const SENSITIVE_ACTIONS = {
-  'asset.purge': 'Purgar un asset',
-  'user.role_change': 'Cambiar el rol de un usuario',
-  'user.deactivate': 'Desactivar un usuario',
-  'user.mfa_reset': 'Restablecer la verificación en dos pasos de un usuario',
-  'api_token.create_write': 'Crear un token de API con permisos de escritura',
-  'mfa.disable': 'Desactivar tu verificación en dos pasos',
-  'mfa.replace': 'Cambiar el dispositivo de tu verificación en dos pasos',
-  'mfa.recovery_regenerate': 'Generar códigos de recuperación nuevos',
-  'terminal.open': 'Abrir una terminal',
-  'vault.reveal': 'Revelar una credencial de la caja fuerte',
-  'vault.version_restore': 'Restaurar una versión anterior de una credencial',
-  'vault.settings_change': 'Cambiar los ajustes de la caja fuerte',
-  'admin_access.enable': 'Activar el acceso interactivo de administración',
-  'access.grant': 'Dar acceso a la terminal',
-  'alerts.channel_change': 'Cambiar los canales de alertas',
+  get 'asset.purge'() {
+    return uiText('mfa.purgar_un_asset');
+  },
+  get 'asset.connection_change'() {
+    return uiText('mfa.cambiar_la_direccion_de');
+  },
+  get 'asset.merge_duplicate'() {
+    return uiText('mfa.unir_un_duplicado_con');
+  },
+  get 'user.role_change'() {
+    return uiText('mfa.cambiar_el_rol_de');
+  },
+  get 'user.deactivate'() {
+    return uiText('mfa.desactivar_un_usuario');
+  },
+  get 'user.mfa_reset'() {
+    return uiText('mfa.restablecer_la_verificacion_en');
+  },
+  get 'api_token.create_write'() {
+    return uiText('mfa.crear_un_token_de');
+  },
+  get 'mfa.disable'() {
+    return uiText('mfa.desactivar_tu_verificacion_en');
+  },
+  get 'mfa.replace'() {
+    return uiText('mfa.cambiar_el_dispositivo_de');
+  },
+  get 'mfa.recovery_regenerate'() {
+    return uiText('mfa.generar_codigos_de_recuperacion');
+  },
+  get 'terminal.open'() {
+    return uiText('mfa.abrir_una_terminal');
+  },
+  get 'vault.reveal'() {
+    return uiText('mfa.revelar_una_credencial_de');
+  },
+  get 'vault.version_restore'() {
+    return uiText('mfa.restaurar_una_version_anterior');
+  },
+  get 'vault.settings_change'() {
+    return uiText('mfa.cambiar_los_ajustes_de');
+  },
+  get 'admin_access.enable'() {
+    return uiText('mfa.activar_el_acceso_interactivo');
+  },
+  get 'access.grant'() {
+    return uiText('mfa.dar_acceso_a_la');
+  },
+  get 'alerts.channel_change'() {
+    return uiText('mfa.cambiar_los_canales_de');
+  },
 } as const;
 export type SensitiveAction = keyof typeof SENSITIVE_ACTIONS;
 

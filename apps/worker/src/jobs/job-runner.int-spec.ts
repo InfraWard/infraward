@@ -119,7 +119,7 @@ describe('JobRunner (BullMQ real)', () => {
     expect((await queue.getJob(job.id!))!.attemptsMade).toBe(1);
     expect(tracked).toContainEqual([
       job.id,
-      { state: 'queued', message: 'Devuelto a la cola al parar worker-2' },
+      { state: 'queued', message: 'Returned to the queue when worker-2 stopped' },
     ]);
   });
 
@@ -178,7 +178,7 @@ describe('JobRunner (BullMQ real)', () => {
     );
     expect(max).toBe(1);
     expect(
-      tracked.some(([, u]) => u.message?.startsWith('Otra ejecución de esta operación')),
+      tracked.some(([, u]) => u.message?.startsWith('Another run of this operation')),
     ).toBe(true);
     await second.close();
   });

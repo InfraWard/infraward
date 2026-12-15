@@ -1,5 +1,5 @@
 import { of, defer } from 'rxjs';
-import { pollWhile } from './poll';
+import { pollWhile, whenVisible } from './poll';
 
 describe('pollWhile', () => {
   beforeEach(() => vi.useFakeTimers());
@@ -25,5 +25,30 @@ describe('pollWhile', () => {
     // Sin trabajo pendiente no vuelve a pedir.
     await vi.advanceTimersByTimeAsync(30_000);
     expect(calls).toBe(3);
+  });
+
+  it('con la pestaña oculta no pide hasta que vuelve a estar a la vista', async () => {
+    let state: DocumentVisibilityState = 'visible';
+    const doc = document;
+    const spy = vi.spyOn(doc, 'visibilityState', 'get').mockImplementation(() => state);
+    let calls = 0;
+    pollWhile(() => defer(() => of(++calls)), () => true, 3000, doc).subscribe();
+    expect(calls).toBe(1);
+    state = 'hidden';
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(calls).toBe(1);
+    state = 'visible';
+    doc.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(calls).toBe(2);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(calls).toBe(3);
+    spy.mockRestore();
+  });
+
+  it('whenVisible emite al momento si la pestaña está a la vista', () => {
+    let seen = 0;
+    whenVisible().subscribe(() => seen++);
+    expect(seen).toBe(1);
   });
 });

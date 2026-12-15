@@ -22,7 +22,11 @@ import type { TreeExtras } from './tree-extras.js';
 
 export function toAsset(
   asset: Asset,
-  links?: { duplicateOf: AssetSummary | null; duplicates: AssetSummary[] },
+  links?: {
+    duplicateOf: AssetSummary | null;
+    duplicateOfHostKey?: string | null;
+    duplicates: AssetSummary[];
+  },
   options: { notes?: boolean } = {},
 ): AssetContract {
   return {
@@ -39,6 +43,8 @@ export function toAsset(
     tags: asset.tags,
     facts: asset.facts,
     connection: asset.connection,
+    previousConnection: asset.previousConnection ?? null,
+    connectionSuggestion: asset.connectionSuggestion ?? null,
     // Solo referencias: los valores nunca están en la BD.
     credentials: asset.credentials,
     sshAuth: asset.sshAuth,
@@ -164,6 +170,7 @@ export function effectivePolicyOf(
       reconcileIntervalMinutes: global,
       scanEnabled: global,
       scanPeriodic: global,
+      authAlerts: global,
     },
   };
 }

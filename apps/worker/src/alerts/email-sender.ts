@@ -30,7 +30,7 @@ export class EmailSender {
 
   async send(message: EmailMessage): Promise<void> {
     const host = this.config.get('SMTP_HOST', { infer: true });
-    if (!host) throw new AlertSendError('El worker no tiene SMTP configurado (SMTP_HOST)');
+    if (!host) throw new AlertSendError('The worker has no SMTP configured (SMTP_HOST)');
     const user = this.config.get('SMTP_USER', { infer: true });
     const ref = this.config.get('SMTP_PASSWORD_REF', { infer: true });
     let pass: string | undefined;
@@ -39,7 +39,7 @@ export class EmailSender {
         pass = await this.secrets.resolve(ref, { fresh: true });
       } catch (error) {
         throw new AlertSendError(
-          `No se pudo leer la contraseña SMTP (${(error as Error).name})`,
+          `Could not read the SMTP password (${(error as Error).name})`,
         );
       }
     }
@@ -68,7 +68,7 @@ export class EmailSender {
     } catch (error) {
       const e = error as { code?: string; responseCode?: number };
       throw new AlertSendError(
-        `SMTP: ${e.responseCode ? `${e.responseCode}` : (e.code ?? 'error')}`,
+        `SMTP: ${e.responseCode ? String(e.responseCode) : (e.code ?? 'error')}`,
       );
     } finally {
       transport.close();

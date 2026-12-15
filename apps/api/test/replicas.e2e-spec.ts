@@ -118,11 +118,15 @@ describe('Réplicas del worker (e2e)', () => {
     );
     const stopping = run!.worker!;
     const w = workers.get(stopping)!;
-    await stopWorker(w);
+    // La réplica tiene 2 s de gracia, pero antes suelta el liderazgo y después devuelve el job y
+    // cierra las colas: en un runner de CI cargado eso se va de los 10 s de stopWorker. El margen
+    // es para no confundir una parada lenta con una que no termina (que sí sería un fallo).
+    const stop = await stopWorker(w, { killAfterMs: 45_000 });
     workers.delete(stopping);
+    const log = w.output.join('');
     // Parada limpia (Nest termina con la misma señal tras sus hooks), sin llegar al SIGKILL.
-    expect(w.child.signalCode).not.toBe('SIGKILL');
-    expect(w.output.join('')).toContain(`Devuelto a la cola al parar ${stopping}`);
+    expect(stop.killed, `${stopping} no paró en ${stop.elapsedMs} ms:\n${log}`).toBe(false);
+    expect(log).toContain(`Returned to the queue when ${stopping} stopped`);
     await waitFor(
       async () => (run = await row(id))?.state === 'completed',
       60_000,
@@ -131,7 +135,7 @@ describe('Réplicas del worker (e2e)', () => {
     expect(run!.worker).not.toBe(stopping);
     expect(run!.attempt).toBe(2);
     await start(stopping);
-  }, 120_000);
+  }, 180_000);
 
   it('un job que ya no está en la cola no se queda «en curso»: el líder lo da por perdido', async () => {
     const id = randomUUID();
@@ -149,7 +153,7 @@ describe('Réplicas del worker (e2e)', () => {
       () => `${JSON.stringify(run)}\n${output()}`,
     );
     expect(run!.error).toBe(
-      'El job se perdió: e2e-muerto dejó de responder y ya no está en la cola',
+      'The job was lost: e2e-muerto stopped responding and it is no longer in the queue',
     );
   }, 120_000);
 });

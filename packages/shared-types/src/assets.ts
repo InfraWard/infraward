@@ -6,6 +6,7 @@ import type {
   SshAuthMode,
 } from './enrollment.js';
 import type { SshdRiskLevel } from './collection.js';
+import type { ConnectionSuggestion } from './connection.js';
 import type { AdminAccess } from './terminal.js';
 import type { DnsCheckLevel } from './domains.js';
 import type { Severity } from './findings.js';
@@ -169,6 +170,13 @@ export interface Asset {
   facts: AssetFacts;
   /** Cómo se conecta el worker (servidores enrolados). */
   connection: AssetConnection | null;
+  /** Dirección anterior, si se cambió a mano (`PATCH /assets/:id/connection`). */
+  previousConnection: AssetConnection | null;
+  /**
+   * Dirección nueva sugerida (por Proxmox o un registro DNS) cuando el servidor deja de
+   * responder; nunca se aplica sola.
+   */
+  connectionSuggestion: ConnectionSuggestion | null;
   /** Solo referencias `secret://…`. */
   credentials: AssetCredentials;
   /** Clave estática o certificados de la CA SSH (DESIGN §6). */
@@ -187,6 +195,11 @@ export interface Asset {
   duplicateOfId: string | null;
   /** Solo en `GET /assets/:id`: el asset del que este es duplicado. */
   duplicateOf?: AssetSummary | null;
+  /**
+   * Solo en `GET /assets/:id` de un duplicado: la huella fijada del original. Si es distinta de
+   * la de este, unirlos exige `assets.host_key` y escribir el nombre del original.
+   */
+  duplicateOfHostKey?: string | null;
   /** Solo en `GET /assets/:id`: assets marcados como duplicados de este. */
   duplicates?: AssetSummary[];
   /** Política de inventario efectiva (DESIGN §10); el detalle, en `GET /assets/:id/policy`. */

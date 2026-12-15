@@ -6,6 +6,7 @@ import type {
   JobStatus,
   Page,
 } from '@infraward/shared-types';
+import { recordQueuedJob } from '@infraward/domain';
 import { randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
 import { ORPHAN_ERROR } from '../src/jobs/job-runs.service.js';
@@ -103,7 +104,7 @@ describe('Jobs: API → cola → worker (e2e)', () => {
     });
     expect(status.finishedAt).toBeDefined();
     expect(status.events.map((e) => e.progress)).toEqual([0, 25, 50, 75, 100]);
-    expect(status.events.at(-1)?.message).toBe('Paso 4/4');
+    expect(status.events.at(-1)?.message).toBe('Step 4/4');
     const times = status.events.map((e) => Date.parse(e.at));
     expect(times).toEqual([...times].sort((a, b) => a - b));
     // Con 4 pasos de 100 ms el sondeo ve el job en curso antes de terminar.
@@ -131,7 +132,7 @@ describe('Jobs: API → cola → worker (e2e)', () => {
       queue: 'system',
       assetId: null,
       progress: 100,
-      message: 'Paso 4/4',
+      message: 'Step 4/4',
       error: null,
       parentJobId: null,
       parent: null,
@@ -161,6 +162,44 @@ describe('Jobs: API → cola → worker (e2e)', () => {
     const run = res.json<Page<JobRunSummary>>().items.find((r) => r.id === id);
     expect(run).toMatchObject({ state: 'failed', error: ORPHAN_ERROR });
     expect(run!.finishedAt).not.toBeNull();
+  });
+
+  it('job_runs: si el worker se adelanta al registro, la fila conserva el job que lo encoló', async () => {
+    const db = app.get(DataSource);
+    // El JobRunTracker crea la fila con el evento `active` antes de que quien encoló el job
+    // llegue a registrarlo (y sin saber de qué cadena viene).
+    const tracked = async () => {
+      const id = randomUUID();
+      await db.query(
+        `INSERT INTO job_runs (id, name, queue, state, started_at, created_at)
+         VALUES ($1, 'asset.discover', 'discovery', 'active', now(), now())`,
+        [id],
+      );
+      return id;
+    };
+    const row = async (id: string) =>
+      ((await db.query(
+        'SELECT state, parent_job_id FROM job_runs WHERE id = $1',
+        [id],
+      )) as { state: string; parent_job_id: string | null }[])[0];
+    const job = (id: string, requested = id) => ({
+      id,
+      name: 'asset.discover',
+      queueName: 'discovery',
+      data: {},
+      timestamp: Date.now(),
+      opts: { jobId: requested },
+    });
+
+    const parent = randomUUID();
+    const late = await tracked();
+    await recordQueuedJob(db.manager, job(late), parent);
+    expect(await row(late)).toEqual({ state: 'active', parent_job_id: parent });
+
+    // Deduplicado contra uno que ya estaba en cola: su origen no cambia.
+    const dedup = await tracked();
+    await recordQueuedJob(db.manager, job(dedup, randomUUID()), parent);
+    expect(await row(dedup)).toEqual({ state: 'active', parent_job_id: null });
   });
 
   it('GET /jobs/:id devuelve 404 si el job no existe y 400 si el id no es un UUID', async () => {
@@ -211,7 +250,7 @@ describe('Jobs: API → cola → worker (e2e)', () => {
         [
           collect,
           JSON.stringify([
-            { at: new Date().toISOString(), level: 'error', kind: 'result', message: 'Fallido: sin SSH' },
+            { at: new Date().toISOString(), level: 'error', kind: 'result', message: 'Failed: sin SSH' },
           ]),
         ],
       );
@@ -256,6 +295,25 @@ describe('Jobs: API → cola → worker (e2e)', () => {
       expect((await get('/jobs?origin=otro')).statusCode).toBe(400);
     });
 
+    it('GET /jobs: el mismo total exacto en cualquier página (incompleta, llena o fuera de rango)', async () => {
+      const [{ n }]: { n: number }[] = await app
+        .get(DataSource)
+        .query(`SELECT count(*)::int AS n FROM job_runs`);
+      expect(n).toBeGreaterThan(3);
+      const page = async (query: string) =>
+        (await get(`/jobs?${query}`)).json<Page<JobRunSummary>>();
+      const all = await page('limit=100');
+      expect(all.items).toHaveLength(n);
+      for (const query of ['limit=2', 'limit=2&offset=2', 'limit=100&offset=1', 'limit=10&offset=500'])
+        expect((await page(query)).total, query).toBe(n);
+      expect((await page('limit=2&offset=2')).items.map((r) => r.id)).toEqual(
+        all.items.slice(2, 4).map((r) => r.id),
+      );
+      // Con filtro, el total es el del filtro.
+      expect((await page('origin=schedule&limit=1')).total).toBe(1);
+      expect((await page('origin=schedule&limit=1&offset=1')).total).toBe(1);
+    });
+
     it('GET /jobs/runs/:id: el detalle, con sus tareas; 404 si no existe', async () => {
       const res = await get(`/jobs/runs/${bulk}`, viewer);
       expect(res.statusCode).toBe(200);
@@ -275,7 +333,7 @@ describe('Jobs: API → cola → worker (e2e)', () => {
       expect(res.statusCode).toBe(200);
       const log = res.json<JobRunLog>();
       expect(log.run).toMatchObject({ id: collect, origin: 'bulk', hasLog: true });
-      expect(log.attempts[0]!.entries[0]!.message).toBe('Fallido: sin SSH');
+      expect(log.attempts[0]!.entries[0]!.message).toBe('Failed: sin SSH');
       // Sin asset ni log: vacío, no 404.
       const empty = await get(`/jobs/runs/${bulk}/log`);
       expect(empty.json<JobRunLog>().attempts).toEqual([]);

@@ -23,10 +23,10 @@ const ACCOUNT = /^[a-z_][a-z0-9_-]{0,31}$/;
 const shellScript = (cli: 'docker' | 'podman') =>
   [
     'id=$1',
-    `[ "$(${cli} inspect -f '{{.State.Running}}' "$id" 2>/dev/null)" = true ] || { echo 'El contenedor no está en marcha' >&2; exit 125; }`,
+    `[ "$(${cli} inspect -f '{{.State.Running}}' "$id" 2>/dev/null)" = true ] || { echo 'The container is not running' >&2; exit 125; }`,
     `if ${cli} exec "$id" /bin/bash -c : 2>/dev/null; then exec ${cli} exec -it "$id" /bin/bash`,
     `elif ${cli} exec "$id" /bin/sh -c : 2>/dev/null; then exec ${cli} exec -it "$id" /bin/sh`,
-    "else echo 'El contenedor no tiene shell (sh ni bash)' >&2; exit 127; fi",
+    "else echo 'The container has no shell (neither sh nor bash)' >&2; exit 127; fi",
   ].join('\n');
 export const DOCKER_SHELL_SCRIPT = shellScript('docker');
 /** Lo mismo con Podman como root (solo contenedores rootful: Podman no tiene demonio). */
@@ -78,20 +78,20 @@ export class InteractiveRoutes {
     action: TerminalAction | null,
   ): Promise<Omit<InteractiveRoute, 'readOnly'>> {
     if (!ACCOUNT.test(account) || account === ENROLL_SSH_USER || account === 'root')
-      throw new InteractiveRouteError('Cuenta de administración no válida');
+      throw new InteractiveRouteError('Invalid administration account');
     const asset = await this.db.getRepository(Asset).findOneBy({ id: assetId });
-    if (!asset) throw new InteractiveRouteError('El asset no existe');
+    if (!asset) throw new InteractiveRouteError('The asset does not exist');
     if (action) return this.actionRoute(asset, account, action);
     switch (asset.type) {
       case 'server': {
         const base = await this.route(asset);
-        if (base.via) throw new InteractiveRouteError('El servidor no tiene SSH propio');
+        if (base.via) throw new InteractiveRouteError('The server has no SSH of its own');
         return { ...this.connection(base, account), hops: [], command: null };
       }
       case 'lxc': {
         const base = await this.route(asset);
         const vmid = base.via?.kind === 'pct' ? String(base.via.vmid) : '';
-        if (!VMID.test(vmid)) throw new InteractiveRouteError('El CT no tiene vmid');
+        if (!VMID.test(vmid)) throw new InteractiveRouteError('The CT has no vmid');
         return {
           ...this.connection(base, account),
           hops: [{ kind: 'pct', vmid: Number(vmid) }],
@@ -104,10 +104,10 @@ export class InteractiveRoutes {
           | undefined;
         const id = facts?.id;
         if (typeof id !== 'string' || !CONTAINER_ID.test(id))
-          throw new InteractiveRouteError('El contenedor no tiene su id de Docker');
+          throw new InteractiveRouteError('The container has no Docker id');
         if (facts?.rootlessUser !== undefined)
           throw new InteractiveRouteError(
-            'La terminal no entra en contenedores de Podman rootless',
+            'The terminal does not enter rootless Podman containers',
           );
         const podman = facts?.engine === 'podman';
         const parent = await this.parent(asset);
@@ -127,7 +127,7 @@ export class InteractiveRoutes {
             command: ['sudo', '-n', ...docker],
           };
         const vmid = String(base.via.vmid);
-        if (!VMID.test(vmid)) throw new InteractiveRouteError('El CT no tiene vmid');
+        if (!VMID.test(vmid)) throw new InteractiveRouteError('The CT has no vmid');
         return {
           ...this.connection(base, account),
           hops: [{ kind: 'pct', vmid: Number(vmid) }, hop],
@@ -135,7 +135,7 @@ export class InteractiveRoutes {
         };
       }
       default:
-        throw new InteractiveRouteError('Solo se abren terminales en servidores, CT y contenedores');
+        throw new InteractiveRouteError('Terminals only open on servers, CTs and containers');
     }
   }
 
@@ -150,24 +150,24 @@ export class InteractiveRoutes {
     raw: TerminalAction,
   ): Promise<Omit<InteractiveRoute, 'readOnly'>> {
     const action = parseTerminalAction(raw);
-    if (!action) throw new InteractiveRouteError('Acción no válida');
+    if (!action) throw new InteractiveRouteError('Invalid action');
     const script = ['sh', '-c', PODMAN_ENABLE_SCRIPT, 'sh', ...action.users];
     if (asset.type === 'server') {
       const base = await this.route(asset);
-      if (base.via) throw new InteractiveRouteError('El servidor no tiene SSH propio');
+      if (base.via) throw new InteractiveRouteError('The server has no SSH of its own');
       return { ...this.connection(base, account), hops: [], command: ['sudo', '-n', ...script] };
     }
     if (asset.type === 'lxc') {
       const base = await this.route(asset);
       const vmid = base.via?.kind === 'pct' ? String(base.via.vmid) : '';
-      if (!VMID.test(vmid)) throw new InteractiveRouteError('El CT no tiene vmid');
+      if (!VMID.test(vmid)) throw new InteractiveRouteError('The CT has no vmid');
       return {
         ...this.connection(base, account),
         hops: [{ kind: 'pct', vmid: Number(vmid) }],
         command: ['sudo', '-n', 'pct', 'exec', vmid, '--', ...script],
       };
     }
-    throw new InteractiveRouteError('Esta acción solo se ejecuta en servidores y CT');
+    throw new InteractiveRouteError('This action only runs on servers and CTs');
   }
 
   private async route(asset: Asset) {
@@ -186,7 +186,7 @@ export class InteractiveRoutes {
       ? await this.db.getRepository(Asset).findOneBy({ id: relation.parentId })
       : null;
     if (!parent || (parent.type !== 'server' && parent.type !== 'lxc'))
-      throw new InteractiveRouteError('El contenedor no tiene un host Docker');
+      throw new InteractiveRouteError('The container has no Docker host');
     return parent;
   }
 
@@ -195,9 +195,9 @@ export class InteractiveRoutes {
     account: string,
   ): Pick<InteractiveRoute, 'connection' | 'pinned' | 'host'> {
     if (base.auth !== 'ca_certificate')
-      throw new InteractiveRouteError(`${base.host.name} no está en modo CA`);
+      throw new InteractiveRouteError(`${base.host.name} is not in CA mode`);
     if (!base.pinned)
-      throw new InteractiveRouteError(`${base.host.name} no tiene la host key fijada`);
+      throw new InteractiveRouteError(`${base.host.name} has no pinned host key`);
     return {
       connection: { ...base.connection, user: account },
       pinned: base.pinned,

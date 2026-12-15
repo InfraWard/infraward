@@ -59,8 +59,8 @@ export class OrphanSweeper {
           row.id,
           'failed',
           row.state === 'active'
-            ? `El job se perdió: ${row.worker ?? 'la réplica que lo ejecutaba'} dejó de responder y ya no está en la cola`
-            : 'El job ya no está en la cola (caducó o se borró)',
+            ? `The job was lost: ${row.worker ?? 'the replica running it'} stopped responding and it is no longer in the queue`
+            : 'The job is no longer in the queue (expired or deleted)',
         );
         fixed++;
       } else if (state === 'completed') {
@@ -71,19 +71,19 @@ export class OrphanSweeper {
         await this.runs.finishById(
           row.id,
           'failed',
-          job?.failedReason || 'El job falló',
+          job?.failedReason || 'The job failed',
         );
         fixed++;
       } else if (row.state === 'active' && WAITING.has(state)) {
         await this.runs.requeuedById(
           row.id,
-          (worker) => `Vuelve a la cola: ${worker} lo soltó sin terminarlo`,
+          (worker) => `Back to the queue: ${worker} released it without finishing`,
         );
         fixed++;
       }
     }
     if (fixed)
-      this.logger.log(`${fixed} ejecuciones de la Actividad conciliadas con la cola`);
+      this.logger.log(`${fixed} Activity runs reconciled with the queue`);
     return fixed;
   }
 }

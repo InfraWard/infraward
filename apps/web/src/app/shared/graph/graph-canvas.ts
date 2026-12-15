@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import {
   afterNextRender,
   Component,
@@ -44,24 +45,24 @@ export type GraphLayout = 'concentric' | 'fcose';
  */
 @Component({
   selector: 'app-graph-canvas',
-  imports: [ButtonModule],
+  imports: [TranslocoPipe, ButtonModule],
   template: `
     <div class="canvas" #canvas role="img" [attr.aria-label]="label()"></div>
     @if (!ready()) {
-      <p class="loading"><i class="bi bi-hourglass-split" aria-hidden="true"></i> Cargando el mapa…</p>
+      <p class="loading"><i class="bi bi-hourglass-split" aria-hidden="true"></i> {{ 'shared.graphCanvas.cargando_el_mapa' | transloco }}</p>
     }
     <ng-content />
-    <div class="zoom" role="toolbar" aria-label="Vista del mapa">
-      <p-button icon="bi bi-plus-lg" [text]="true" severity="secondary" size="small" ariaLabel="Acercar" title="Acercar" (onClick)="zoom(1.25)" />
-      <p-button icon="bi bi-dash-lg" [text]="true" severity="secondary" size="small" ariaLabel="Alejar" title="Alejar" (onClick)="zoom(0.8)" />
-      <p-button icon="bi bi-bullseye" [text]="true" severity="secondary" size="small" ariaLabel="Encuadrar todo" title="Encuadrar todo" (onClick)="fit()" data-fit />
+    <div class="zoom" role="toolbar" [attr.aria-label]="'shared.graphCanvas.vista_del_mapa' | transloco">
+      <p-button icon="bi bi-plus-lg" [text]="true" severity="secondary" size="small" [ariaLabel]="'shared.graphCanvas.acercar' | transloco" [title]="'shared.graphCanvas.acercar' | transloco" (onClick)="zoom(1.25)" />
+      <p-button icon="bi bi-dash-lg" [text]="true" severity="secondary" size="small" [ariaLabel]="'shared.graphCanvas.alejar' | transloco" [title]="'shared.graphCanvas.alejar' | transloco" (onClick)="zoom(0.8)" />
+      <p-button icon="bi bi-bullseye" [text]="true" severity="secondary" size="small" [ariaLabel]="'shared.graphCanvas.encuadrar_todo' | transloco" [title]="'shared.graphCanvas.encuadrar_todo' | transloco" (onClick)="fit()" data-fit />
       <p-button
         [icon]="fullscreen() ? 'bi bi-fullscreen-exit' : 'bi bi-fullscreen'"
         [text]="true"
         severity="secondary"
         size="small"
-        [ariaLabel]="fullscreen() ? 'Salir de pantalla completa' : 'Pantalla completa'"
-        [title]="fullscreen() ? 'Salir de pantalla completa (Esc)' : 'Pantalla completa'"
+        [ariaLabel]="fullscreen() ? ('shared.graphCanvas.salir_de_pantalla_completa' | transloco) : ('shared.graphCanvas.pantalla_completa' | transloco)"
+        [title]="fullscreen() ? ('shared.graphCanvas.salir_de_pantalla_completa_2' | transloco) : ('shared.graphCanvas.pantalla_completa' | transloco)"
         (onClick)="toggleFullscreen()"
         data-fullscreen
       />
@@ -121,7 +122,7 @@ export class GraphCanvas {
   /** Nodo que se mantiene seleccionado (p. ej. el que muestra el panel). */
   readonly selectedId = input<string | null>(null);
   /** Resumen para lectores de pantalla (la alternativa textual es la vista de lista). */
-  readonly label = input('Mapa de relaciones');
+  readonly label = input(translate('shared.graphCanvas.mapa_de_relaciones'));
 
   readonly nodeSelected = output<string | null>();
   readonly nodeActivated = output<string>();

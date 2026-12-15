@@ -104,7 +104,7 @@ describe('TrivyDb', () => {
     );
     const r = await new TrivyDb(cache).lookup('CVE-2023-45853');
     expect(r).toMatchObject({ status: 'unavailable', details: null });
-    expect(r.reason).toMatch(/Esquema de la BD de Trivy no reconocido \(versión 3/);
+    expect(r.reason).toMatch(/Unrecognized Trivy database schema \(version 3/);
   });
 
   it('sin BD descargada da unavailable', async () => {
@@ -152,7 +152,7 @@ describe('TrivyDb', () => {
     await writeFile(path, data);
     const r = await new TrivyDb(cache).lookup('CVE-2023-45853');
     expect(r).toMatchObject({ status: 'unavailable' });
-    expect(r.reason).toMatch(/cabecera de BoltDB/);
+    expect(r.reason).toMatch(/BoltDB header/);
   });
 
   it('con la meta antigua corrupta usa la vigente', async () => {

@@ -68,7 +68,7 @@ const NO_STORE = 'no-store';
 @ApiCookieAuth()
 @ApiUnauthorizedResponse()
 @ApiForbiddenResponse({
-  description: 'Requiere vault.manage (o vault.admin) y la sesión web',
+  description: 'Requires vault.manage (or vault.admin) and the web session',
 })
 @Can('vault.manage')
 @SessionOnly()
@@ -95,7 +95,7 @@ export class VaultController {
   @Post()
   @Header('Cache-Control', NO_STORE)
   @ApiCreatedResponse({ type: VaultEntryDto })
-  @ApiConflictResponse({ description: 'Caja fuerte sin configurar' })
+  @ApiConflictResponse({ description: 'Vault not configured' })
   create(
     @Body() body: CreateVaultEntryDto,
     @CurrentUser() user: AuthenticatedUser,
@@ -180,7 +180,7 @@ export class VaultController {
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', NO_STORE)
   @ApiOkResponse({ type: VaultEntryDto })
-  @ApiNotFoundResponse({ description: 'El almacén ya no conserva esa versión' })
+  @ApiNotFoundResponse({ description: 'The store no longer keeps that version' })
   restoreVersion(
     @Param('id', uuid) id: string,
     @Param('version', ParseIntPipe) version: number,
@@ -199,7 +199,7 @@ export class VaultController {
   @Header('Cache-Control', NO_STORE)
   @Header('Pragma', 'no-cache')
   @ApiOkResponse({ type: RevealVaultSecretResponseDto })
-  @ApiTooManyRequestsResponse({ description: 'Demasiados revelados seguidos' })
+  @ApiTooManyRequestsResponse({ description: 'Too many reveals in a row' })
   reveal(
     @Param('id', uuid) id: string,
     @Body() body: RevealVaultSecretDto,
@@ -214,7 +214,7 @@ export class VaultController {
 @ApiTags('vault')
 @ApiCookieAuth()
 @ApiUnauthorizedResponse()
-@ApiForbiddenResponse({ description: 'Requiere vault.manage (cambiar: vault.admin)' })
+@ApiForbiddenResponse({ description: 'Requires vault.manage (changing it: vault.admin)' })
 @Can('vault.manage')
 @SessionOnly()
 @Controller('vault')

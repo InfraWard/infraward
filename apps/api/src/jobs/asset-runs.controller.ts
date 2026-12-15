@@ -34,7 +34,7 @@ export class AssetRunsController {
   /** Ejecuciones del asset (y, si es un contenedor, las de su imagen), de la más reciente. */
   @Get(':id/runs')
   @ApiOkResponse({ type: JobRunPageDto })
-  @ApiNotFoundResponse({ description: 'El asset no existe' })
+  @ApiNotFoundResponse({ description: 'The asset does not exist' })
   list(
     @Param('id', uuid) id: string,
     @Query() query: AssetRunListQueryDto,
@@ -46,9 +46,9 @@ export class AssetRunsController {
   @Get(':id/runs/:runId/log')
   @Can('assets.operate')
   @ApiOkResponse({ type: JobRunLogDto })
-  @ApiForbiddenResponse({ description: 'Requiere assets.operate (admin, editor u operador)' })
+  @ApiForbiddenResponse({ description: 'Requires assets.operate (admin, editor or operator)' })
   @ApiNotFoundResponse({
-    description: 'El asset no existe o la ejecución no es suya (o ya se borró)',
+    description: 'The asset does not exist or the run is not its own (or was already deleted)',
   })
   log(
     @Param('id', uuid) id: string,

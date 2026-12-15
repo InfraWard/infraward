@@ -153,7 +153,7 @@ describe('Búsqueda con filtros, lote de vulnerabilidades y exclusiones (e2e)', 
     expect(ct.effective.values.scanEnabled).toBe(true);
     const scan = await request('POST', `/assets/${inv.images.nginx}/scan`);
     expect(scan.statusCode).toBe(409);
-    expect(scan.json<{ message: string }>().message).toContain('Excluido del escaneo por la regla de pve-lab');
+    expect(scan.json<{ message: string }>().message).toContain('Excluded from scanning by the rule of pve-lab');
     // Siguen en el inventario, pero sus CVE salen de las listas.
     expect(await cves('tag:prueba')).toEqual([]);
     // Quitar la exclusión lo devuelve todo.

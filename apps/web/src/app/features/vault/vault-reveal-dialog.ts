@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import {
   Component,
   DestroyRef,
@@ -33,10 +34,10 @@ import { copyEphemeral } from './clipboard';
  */
 @Component({
   selector: 'app-vault-reveal-dialog',
-  imports: [FormsModule, ButtonModule, DialogModule, InputTextModule, MessageModule, ProgressBarModule],
+  imports: [TranslocoPipe, FormsModule, ButtonModule, DialogModule, InputTextModule, MessageModule, ProgressBarModule],
   template: `
     <p-dialog
-      header="Revelar credencial"
+      [header]="'vault.revealDialog.revelar_credencial' | transloco"
       [visible]="!!entry()"
       (visibleChange)="!$event && close()"
       [modal]="true"
@@ -50,7 +51,7 @@ import { copyEphemeral } from './clipboard';
             · {{ e.asset.name }}
           }
           @if (e.username) {
-            <br /><span class="text-muted">Usuario:</span>&nbsp;<code>{{ e.username }}</code>
+            <br /><span class="text-muted">{{ 'vault.revealDialog.usuario' | transloco }}</span>&nbsp;<code>{{ e.username }}</code>
           }
         </p>
         @if (value(); as v) {
@@ -58,25 +59,24 @@ import { copyEphemeral } from './clipboard';
             <code data-revealed-value>{{ v }}</code>
           </div>
           <p-progressbar [value]="(remaining() / seconds) * 100" [showValue]="false" styleClass="bar" />
-          <small class="text-muted">Se oculta en {{ remaining() }} s.</small>
+          <small class="text-muted">{{ 'vault.revealDialog.se_oculta_en_s' | transloco: { remaining: remaining() } }}</small>
         } @else if (copiedFor() > 0) {
           <p-message severity="success" icon="bi bi-clipboard-check" data-block="copied">
-            Copiada al portapapeles: se borra de él en {{ copiedFor() }} s.
+            {{ 'vault.revealDialog.copiada_al_portapapeles_se' | transloco: { copiedFor: copiedFor() } }}
           </p-message>
         } @else {
-          <label for="reveal-reason">Motivo (opcional, queda en la auditoría)</label>
+          <label for="reveal-reason">{{ 'vault.revealDialog.motivo_opcional_queda_en' | transloco }}</label>
           <input
             pInputText
             id="reveal-reason"
             [(ngModel)]="reason"
             [maxlength]="reasonMax"
-            placeholder="Consola de emergencia, incidencia #123…"
+            [placeholder]="'vault.revealDialog.consola_de_emergencia_incidencia' | transloco"
             autocomplete="off"
             data-field="reason"
           />
           <p-message severity="secondary" icon="bi bi-eye" styleClass="mt">
-            Se registra quién la revela y cuándo, y se avisa a los demás admins si está
-            activado en los ajustes.
+            {{ 'vault.revealDialog.se_registra_quien_la' | transloco }}
           </p-message>
         }
         @if (error(); as message) {
@@ -85,11 +85,11 @@ import { copyEphemeral } from './clipboard';
       }
       <ng-template #footer>
         @if (value() || copiedFor() > 0) {
-          <p-button label="Ocultar y cerrar" icon="bi bi-eye-slash" (onClick)="close()" data-action="hide" />
+          <p-button [label]="'vault.revealDialog.ocultar_y_cerrar' | transloco" icon="bi bi-eye-slash" (onClick)="close()" data-action="hide" />
         } @else {
-          <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="close()" />
+          <p-button [label]="'vault.revealDialog.cancelar' | transloco" severity="secondary" [text]="true" (onClick)="close()" />
           <p-button
-            label="Copiar"
+            [label]="'vault.revealDialog.copiar' | transloco"
             icon="bi bi-clipboard"
             severity="secondary"
             [loading]="busy() === 'copy'"
@@ -98,7 +98,7 @@ import { copyEphemeral } from './clipboard';
             data-action="reveal-copy"
           />
           <p-button
-            [label]="'Mostrar ' + seconds + ' s'"
+            [label]="('vault.revealDialog.mostrar' | transloco) + seconds + ' s'"
             icon="bi bi-eye"
             [loading]="busy() === 'show'"
             [disabled]="!!busy()"
@@ -190,12 +190,12 @@ export class VaultRevealDialog {
           await copyEphemeral(res.value, res.expiresInSeconds);
           this.countdown(res.expiresInSeconds, this.copiedFor, () => this.close());
         } catch {
-          this.error.set('El navegador no deja usar el portapapeles: usa «Mostrar».');
+          this.error.set(translate('vault.revealDialog.el_navegador_no_deja'));
         }
       },
       error: (err: unknown) => {
         this.busy.set(null);
-        this.error.set(apiErrorMessage(err, 'No se pudo revelar la credencial.'));
+        this.error.set(apiErrorMessage(err, translate('vault.revealDialog.no_se_pudo_revelar')));
       },
     });
   }

@@ -595,7 +595,7 @@ export class OidcService {
   }
 
   private required(): OidcSettings {
-    if (!this.settings) throw new Error('OIDC no está configurado');
+    if (!this.settings) throw new Error('OIDC is not configured');
     return this.settings;
   }
 

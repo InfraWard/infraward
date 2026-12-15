@@ -1,3 +1,4 @@
+import { apiError } from '../common/api-error.js';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import type {
@@ -33,6 +34,7 @@ export class NotificationsService {
         asset_id: string | null;
         asset_name: string | null;
         message: string;
+        text: NotificationPage['items'][number]['text'];
         items: NotificationPage['items'][number]['items'];
         total: number;
         created_at: Date;
@@ -40,7 +42,7 @@ export class NotificationsService {
       { total: number; unread: number }[],
     ] = await Promise.all([
       this.db.query(
-        `SELECT id, kind, asset_id, asset_name, message, items, total, created_at
+        `SELECT id, kind, asset_id, asset_name, message, text, items, total, created_at
            FROM notifications WHERE ${visibleTo(3)}
           ORDER BY created_at DESC, id LIMIT $1 OFFSET $2`,
         [limit, offset, userId, role],
@@ -59,6 +61,7 @@ export class NotificationsService {
         assetId: r.asset_id,
         assetName: r.asset_name,
         message: r.message,
+        text: r.text,
         items: r.items,
         total: r.total,
         createdAt: r.created_at.toISOString(),
@@ -85,7 +88,7 @@ export class NotificationsService {
       `UPDATE users SET notifications_seen_at = now() WHERE id = $1 RETURNING id`,
       [userId],
     );
-    if (!rows.length) throw new NotFoundException('Usuario no encontrado');
+    if (!rows.length) throw new NotFoundException(apiError('user.not_found', 'User not found'));
     return { unread: 0 };
   }
 
@@ -97,7 +100,7 @@ export class NotificationsService {
       `SELECT notifications_seen_at AS seen, role::text AS role FROM users WHERE id = $1`,
       [userId],
     );
-    if (!row) throw new NotFoundException('Usuario no encontrado');
+    if (!row) throw new NotFoundException(apiError('user.not_found', 'User not found'));
     return row;
   }
 }

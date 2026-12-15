@@ -575,3 +575,14 @@ h3.flush {
   align-items: center;
   margin-left: auto;
 }
+
+.affected-link {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  margin-top: 0.25rem;
+}
+
+.affected-link .early {
+  color: var(--p-red-500);
+}

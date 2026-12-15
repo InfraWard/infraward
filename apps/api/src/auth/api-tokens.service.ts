@@ -1,3 +1,4 @@
+import { apiError } from '../common/api-error.js';
 import {
   BadRequestException,
   ConflictException,
@@ -51,15 +52,15 @@ export class ApiTokensService {
     actor: AuditActor,
   ): Promise<CreatedApiTokenResponse> {
     const name = dto.name.trim();
-    if (!name) throw new BadRequestException('El nombre es obligatorio');
+    if (!name) throw new BadRequestException(apiError('api_token.name_required', 'The name is required'));
     const expiresAt = new Date(dto.expiresAt);
     const now = Date.now();
     if (Number.isNaN(expiresAt.getTime()) || expiresAt.getTime() <= now)
-      throw new BadRequestException('La caducidad tiene que ser futura');
+      throw new BadRequestException(apiError('api_token.expiry_past', 'The expiry must be in the future'));
     // Un minuto de margen para el reloj del navegador.
     if (expiresAt.getTime() > now + API_TOKEN_MAX_DAYS * DAY_MS + 60_000)
       throw new BadRequestException(
-        `La caducidad no puede pasar de ${API_TOKEN_MAX_DAYS} días`,
+        apiError('api_token.expiry_too_far', 'The expiry cannot be more than {{API_TOKEN_MAX_DAYS}} days away', { API_TOKEN_MAX_DAYS }),
       );
 
     const secret = API_TOKEN_PREFIX + randomBytes(32).toString('base64url');
@@ -72,11 +73,11 @@ export class ApiTokensService {
       );
       if (active.length >= API_TOKENS_MAX_ACTIVE)
         throw new ConflictException(
-          `Ya tienes ${API_TOKENS_MAX_ACTIVE} tokens vigentes: revoca alguno`,
+          apiError('api_token.too_many', 'You already have {{API_TOKENS_MAX_ACTIVE}} active tokens: revoke some', { API_TOKENS_MAX_ACTIVE }),
         );
       if (active.some((t) => t.name.toLowerCase() === name.toLowerCase()))
         throw new ConflictException(
-          'Ya tienes un token vigente con ese nombre',
+          apiError('api_token.name_taken', 'You already have an active token with that name'),
         );
       const token = await repo.save(
         repo.create({
@@ -175,7 +176,7 @@ export class ApiTokensService {
       relations: { user: true },
     });
     if (!token || (options.ownerId && token.userId !== options.ownerId))
-      throw new NotFoundException('Token no encontrado');
+      throw new NotFoundException(apiError('api_token.not_found', 'Token not found'));
     if (token.revokedAt) return this.summary(token, !options.ownerId);
     await this.tokens.manager.transaction(async (m) => {
       token.revokedAt = new Date();

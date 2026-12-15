@@ -71,9 +71,9 @@ export const FINGERPRINT = /^SHA256:[A-Za-z0-9+/]{43}$/;
 export const ENROLL_PROJECTS_MAX = 20;
 
 export class EnrollServerDto implements EnrollServerRequest {
-  @ApiProperty({ example: '192.0.2.10', description: 'IP o hostname' })
+  @ApiProperty({ example: '192.0.2.10', description: 'IP or hostname' })
   @IsString()
-  @Matches(HOST, { message: 'host debe ser una IP o un hostname' })
+  @Matches(HOST, { message: 'host must be an IP or a hostname' })
   host: string;
 
   @ApiPropertyOptional({ default: 22, minimum: 1, maximum: 65535 })
@@ -83,7 +83,7 @@ export class EnrollServerDto implements EnrollServerRequest {
   @Max(65535)
   port?: number;
 
-  @ApiPropertyOptional({ maxLength: 255, description: 'Por defecto, el host' })
+  @ApiPropertyOptional({ maxLength: 255, description: 'By default, the host' })
   @IsOptional()
   @IsString()
   @MinLength(1)
@@ -93,7 +93,7 @@ export class EnrollServerDto implements EnrollServerRequest {
   @ApiPropertyOptional({
     default: false,
     description:
-      'Añade `--install-sudo` a los comandos (el script instala sudo si falta, p. ej. en Proxmox) y los ejecuta como root sin sudo',
+      'Adds `--install-sudo` to the commands (the script installs sudo if missing, e.g. on Proxmox) and runs them as root without sudo',
   })
   @IsOptional()
   @IsBoolean()
@@ -102,7 +102,7 @@ export class EnrollServerDto implements EnrollServerRequest {
   @ApiPropertyOptional({
     enum: SSH_AUTH_MODES,
     description:
-      'Acceso del worker: certificados de vida corta de la CA SSH (`ca_certificate`) o clave estática. Por defecto, `ca_certificate` si hay un proveedor con CA SSH',
+      'Worker access: short-lived certificates from the SSH CA (`ca_certificate`) or a static key. By default, `ca_certificate` if there is a provider with an SSH CA',
   })
   @IsOptional()
   @IsIn(SSH_AUTH_MODES)
@@ -111,7 +111,7 @@ export class EnrollServerDto implements EnrollServerRequest {
   @ApiPropertyOptional({
     enum: ['operator'],
     description:
-      'Instala además el acceso interactivo de administración (cuenta `infraward-admin` con sudo; solo en modo CA; exige `users.manage` y reautenticación reciente). Por defecto, no',
+      'Also installs interactive administration access (`infraward-admin` account with sudo; CA mode only; requires `users.manage` and recent reauthentication). Not by default',
   })
   @IsOptional()
   @IsIn(['operator'])
@@ -120,7 +120,7 @@ export class EnrollServerDto implements EnrollServerRequest {
   @ApiPropertyOptional({
     type: [String],
     maxItems: LABELS_MAX,
-    description: 'Tags del servidor, desde el alta',
+    description: 'Server tags, from enrollment',
   })
   @IsOptional()
   @IsArray()
@@ -134,7 +134,7 @@ export class EnrollServerDto implements EnrollServerRequest {
     type: [String],
     format: 'uuid',
     maxItems: ENROLL_PROJECTS_MAX,
-    description: 'Proyectos en los que entra (requiere `projects.write`)',
+    description: 'Projects it joins (requires `projects.write`)',
   })
   @IsOptional()
   @IsArray()
@@ -145,7 +145,7 @@ export class EnrollServerDto implements EnrollServerRequest {
   @ApiPropertyOptional({
     type: InventoryPolicyFieldsDto,
     description:
-      'Regla propia de política (requiere `policy.write`): se aplica antes de la primera recolección y escaneo',
+      'Own policy rule (requires `policy.write`): applied before the first collection and scan',
   })
   @IsOptional()
   @ValidateNested()
@@ -154,7 +154,7 @@ export class EnrollServerDto implements EnrollServerRequest {
 }
 
 export class IssueEnrollmentTokenDto implements IssueEnrollmentTokenRequest {
-  @ApiPropertyOptional({ default: false, description: 'Como en el alta' })
+  @ApiPropertyOptional({ default: false, description: 'As in enrollment' })
   @IsOptional()
   @IsBoolean()
   installSudo?: boolean;
@@ -162,7 +162,7 @@ export class IssueEnrollmentTokenDto implements IssueEnrollmentTokenRequest {
   @ApiPropertyOptional({
     enum: SSH_AUTH_MODES,
     description:
-      '`ca_certificate` sobre un servidor activo con clave estática abre una migración a CA (`ca_migration`). Por defecto, el modo actual del asset',
+      '`ca_certificate` on an active server with a static key starts a migration to CA (`ca_migration`). By default, the current mode of the asset',
   })
   @IsOptional()
   @IsIn(SSH_AUTH_MODES)
@@ -171,7 +171,7 @@ export class IssueEnrollmentTokenDto implements IssueEnrollmentTokenRequest {
   @ApiPropertyOptional({
     enum: ADMIN_ACCESS_REQUESTS,
     description:
-      'Acceso interactivo de administración (terminal): `operator` instala la cuenta `infraward-admin` con sudo (solo en modo CA; exige `users.manage` y reautenticación reciente) y `none` lo retira. Por defecto no se toca',
+      'Interactive administration access (terminal): `operator` installs the `infraward-admin` account with sudo (CA mode only; requires `users.manage` and recent reauthentication) and `none` removes it. Untouched by default',
   })
   @IsOptional()
   @IsIn(ADMIN_ACCESS_REQUESTS)
@@ -193,17 +193,17 @@ export class ConfirmManualEnrollmentDto implements ConfirmManualEnrollmentReques
   @ApiProperty({
     example: 'inventory',
     description:
-      'Usuario en cuya cuenta se añadió la clave. Nunca root: todo el diseño parte de un usuario dedicado con permisos acotados.',
+      'User whose account the key was added to. Never root: the whole design relies on a dedicated user with limited permissions.',
   })
   @IsString()
-  @Matches(SSH_USER, { message: 'sshUser debe ser un usuario POSIX válido' })
-  @IsNotIn(['root'], { message: 'sshUser no puede ser root' })
+  @Matches(SSH_USER, { message: 'sshUser must be a valid POSIX user' })
+  @IsNotIn(['root'], { message: 'sshUser cannot be root' })
   sshUser: string;
 
   @ApiPropertyOptional({
     type: [HostKeyFingerprintDto],
     description:
-      'Huellas de las host keys que imprime el script embebido. Con ellas, el worker solo acepta una de esas claves; sin ellas, TOFU.',
+      'Fingerprints of the host keys printed by the embedded script. With them, the worker only accepts one of those keys; without them, TOFU.',
   })
   @IsOptional()
   @IsArray()
@@ -241,7 +241,7 @@ export class EnrollmentDto implements Enrollment {
 
   @ApiProperty({
     enum: SSH_AUTH_MODES,
-    description: 'Modo de acceso que instala el script',
+    description: 'Access mode the script installs',
   })
   authMode: SshAuthMode;
 
@@ -249,14 +249,14 @@ export class EnrollmentDto implements Enrollment {
     enum: ADMIN_ACCESS_REQUESTS,
     nullable: true,
     description:
-      'Acceso de administración que pide el script (`operator` lo instala, `none` lo retira, null no lo toca)',
+      'Administration access the script asks for (`operator` installs it, `none` removes it, null leaves it untouched)',
   })
   adminAccess: AdminAccessRequest | null;
 
   @ApiProperty({ enum: ENROLLMENT_STATUSES })
   status: EnrollmentStatus;
 
-  @ApiProperty({ description: '`pending` con el token caducado' })
+  @ApiProperty({ description: '`pending` with the token expired' })
   expired: boolean;
 
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
@@ -265,7 +265,7 @@ export class EnrollmentDto implements Enrollment {
   @ApiProperty({
     type: String,
     nullable: true,
-    description: 'Clave pública instalada (no es secreta); null en modo CA',
+    description: 'Installed public key (not secret); null in CA mode',
   })
   publicKey: string | null;
 
@@ -299,21 +299,21 @@ export class IssuedEnrollmentDto
   implements IssuedEnrollment
 {
   @ApiProperty({
-    description: 'Comando de alta (lleva el token: solo se muestra ahora)',
+    description: 'Enrollment command (it carries the token: only shown now)',
     example: 'curl -fsSL https://infraward.example/enroll/<token> | sudo bash',
   })
   command: string;
 
   @ApiProperty({
     description:
-      'Servidores sin acceso a la API (VPN, NAT): script embebido, sin token; imprime las huellas de las host keys para pegarlas en la confirmación',
+      'Servers without access to the API (VPN, NAT): embedded script, no token; prints the host key fingerprints to paste them in the confirmation',
   })
   embeddedCommand: string;
 
   @ApiProperty({
     type: String,
     nullable: true,
-    description: 'Alternativa manual (solo con clave estática)',
+    description: 'Manual alternative (static key only)',
   })
   manualCommand: string | null;
 }
@@ -337,7 +337,7 @@ export class EnrollmentJobProgressDto implements EnrollmentJobProgress {
     type: String,
     format: 'uuid',
     nullable: true,
-    description: 'Asset sobre el que trabaja (null en `image.scan`)',
+    description: 'Asset it works on (null in `image.scan`)',
   })
   assetId: string | null;
 

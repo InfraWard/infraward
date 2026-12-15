@@ -18,6 +18,7 @@ import { randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
 import { DomainLinker } from '../domains/domain-linker.js';
 import { ServiceLinker } from '../domains/service-linker.js';
+import { ConnectionSuggester } from './connection-suggester.js';
 import { ExpiryAlerts } from '../domains/expiry-alerts.js';
 import { JobQueues } from '../jobs/job-queues.js';
 import { recordQueued } from '../jobs/job-runs.js';
@@ -66,6 +67,7 @@ export class InventoryReconciler {
     private readonly expiry: ExpiryAlerts,
     @Optional() private readonly services?: ServiceLinker,
     @Optional() private readonly locks?: DistributedLock,
+    @Optional() private readonly suggester?: ConnectionSuggester,
   ) {}
 
   private get queue() {
@@ -109,8 +111,8 @@ export class InventoryReconciler {
     // Una comprobación completa a la vez entre réplicas (la periódica y una manual de todo).
     const whole = assetId ? null : await this.locks?.tryAcquire('reconcile:all');
     if (!assetId && this.locks && !whole) {
-      this.logger.log('Reconciliación: otra comprobación sigue en curso');
-      await reportProgress(job, 100, 'Otra comprobación sigue en curso');
+      this.logger.log('Reconciliation: another check is still running');
+      await reportProgress(job, 100, 'Another check is still running');
       return { queued: 0, assetIds: [], notDue: 0 };
     }
     try {
@@ -163,12 +165,12 @@ export class InventoryReconciler {
     };
     if (assetIds.length || !job.repeatJobKey) {
       this.logger.log(
-        `Reconciliación: ${result.queued} nodos raíz encolados (${due.map((c) => c.name).join(', ') || 'ninguno'}), ${result.notDue} sin vencer`,
+        `Reconciliation: ${result.queued} root nodes queued (${due.map((c) => c.name).join(', ') || 'none'}), ${result.notDue} not due`,
       );
       await reportProgress(
         job,
         100,
-        `${result.queued} nodos raíz encolados, ${result.notDue} sin vencer`,
+        `${result.queued} root nodes queued, ${result.notDue} not due`,
       );
     }
     return result;
@@ -179,19 +181,26 @@ export class InventoryReconciler {
     try {
       await this.linker.link();
     } catch (error) {
-      this.logger.warn(`No se pudieron enlazar los registros DNS: ${(error as Error).name}`);
+      this.logger.warn(`Could not link the DNS records: ${(error as Error).name}`);
     }
     try {
       await this.services?.link();
     } catch (error) {
       this.logger.warn(
-        `No se pudieron calcular los caminos de los dominios: ${(error as Error).name}`,
+        `Could not compute the domain paths: ${(error as Error).name}`,
       );
     }
     try {
       await this.expiry.run();
     } catch (error) {
-      this.logger.warn(`No se pudieron revisar las caducidades: ${(error as Error).name}`);
+      this.logger.warn(`Could not check the expiries: ${(error as Error).name}`);
+    }
+    try {
+      await this.suggester?.run();
+    } catch (error) {
+      this.logger.warn(
+        `Could not look for new server addresses: ${(error as Error).name}`,
+      );
     }
   }
 
@@ -212,7 +221,7 @@ export class InventoryReconciler {
       return job.id ?? null;
     } catch (error) {
       this.logger.warn(
-        `No se pudo encolar la sincronización de ${assetId}: ${(error as Error).name}`,
+        `Could not queue the sync of ${assetId}: ${(error as Error).name}`,
       );
       return null;
     }
@@ -232,7 +241,7 @@ export class InventoryReconciler {
       return job.id ?? null;
     } catch (error) {
       this.logger.warn(
-        `No se pudo encolar la reconciliación de ${assetId}: ${(error as Error).name}`,
+        `Could not queue the reconciliation of ${assetId}: ${(error as Error).name}`,
       );
       return null;
     }
@@ -247,7 +256,7 @@ export class InventoryReconciler {
     if (seconds <= 0) {
       if (current) {
         await this.queue.removeJobScheduler(INVENTORY_RECONCILE_ID);
-        this.logger.log('Reconciliación periódica desactivada');
+        this.logger.log('Periodic reconciliation disabled');
       }
       return;
     }
@@ -261,6 +270,6 @@ export class InventoryReconciler {
         data: {} satisfies InventoryReconcileJobData,
       },
     );
-    this.logger.log(`Reconciliación comprobada cada ${seconds} s`);
+    this.logger.log(`Reconciliation checked every ${seconds} s`);
   }
 }

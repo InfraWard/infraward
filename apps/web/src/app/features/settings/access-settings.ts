@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -37,7 +38,7 @@ const TARGET_TYPES = ['server', 'lxc', 'container'] as const;
  */
 @Component({
   selector: 'app-access-settings',
-  imports: [
+  imports: [TranslocoPipe, 
     DatePipe,
     FormsModule,
     RouterLink,
@@ -51,17 +52,15 @@ const TARGET_TYPES = ['server', 'lxc', 'container'] as const;
   template: `
     <p-card data-settings="access">
       <ng-template #title>
-        <i class="bi bi-terminal" aria-hidden="true"></i> Acceso a la terminal
+        <i class="bi bi-terminal" aria-hidden="true"></i> {{ 'settings.accessSettings.acceso_a_la_terminal' | transloco }}
       </ng-template>
       <p class="muted intro">
-        Los admins pueden abrir terminal en cualquier asset con el acceso de administración. Aquí
-        se da a otras personas o roles, solo donde haga falta: en un asset (y lo que contiene), por
-        etiqueta o por proyecto. Siempre con reautenticación al abrir.
+        {{ 'settings.accessSettings.los_admins_pueden_abrir' | transloco }}
       </p>
 
       <form class="add" (ngSubmit)="grant()" data-access-form>
         <div class="field">
-          <label for="access-subject">A quién</label>
+          <label for="access-subject">{{ 'settings.accessSettings.a_quien' | transloco }}</label>
           <p-select
             inputId="access-subject"
             [options]="subjects()"
@@ -70,14 +69,14 @@ const TARGET_TYPES = ['server', 'lxc', 'container'] as const;
             [(ngModel)]="subject"
             name="subject"
             [filter]="true"
-            placeholder="Persona o rol"
+            [placeholder]="'settings.accessSettings.persona_o_rol' | transloco"
             appendTo="body"
             [fluid]="true"
             data-access-subject
           />
         </div>
         <div class="field">
-          <span class="label" id="access-scope-label">Dónde</span>
+          <span class="label" id="access-scope-label">{{ 'settings.accessSettings.donde' | transloco }}</span>
           <p-selectbutton
             [options]="scopes"
             optionLabel="label"
@@ -92,20 +91,20 @@ const TARGET_TYPES = ['server', 'lxc', 'container'] as const;
         <div class="field">
           @switch (scope) {
             @case ('asset') {
-              <label for="access-asset">Asset (y lo que contiene)</label>
+              <label for="access-asset">{{ 'settings.accessSettings.asset_y_lo_que' | transloco }}</label>
               @if (asset(); as a) {
                 <span class="picked" data-access-asset>
                   <span>{{ a.name }}</span>
                   <p-button icon="bi bi-x" [text]="true" size="small" severity="secondary"
-                    ariaLabel="Cambiar el asset" (onClick)="asset.set(null)" />
+                    [ariaLabel]="'settings.accessSettings.cambiar_el_asset' | transloco" (onClick)="asset.set(null)" />
                 </span>
               } @else {
                 <app-asset-picker inputId="access-asset" [types]="targetTypes"
-                  placeholder="Servidor, CT o contenedor" (picked)="asset.set($event)" />
+                  [placeholder]="'settings.accessSettings.servidor_ct_o_contenedor' | transloco" (picked)="asset.set($event)" />
               }
             }
             @case ('tag') {
-              <label for="access-tag">Etiqueta</label>
+              <label for="access-tag">{{ 'settings.accessSettings.etiqueta' | transloco }}</label>
               <p-select
                 inputId="access-tag"
                 [options]="store.tags()"
@@ -114,14 +113,14 @@ const TARGET_TYPES = ['server', 'lxc', 'container'] as const;
                 [(ngModel)]="tag"
                 name="tag"
                 [filter]="true"
-                placeholder="Elige una etiqueta"
+                [placeholder]="'settings.accessSettings.elige_una_etiqueta' | transloco"
                 appendTo="body"
                 [fluid]="true"
                 data-access-tag
               />
             }
             @case ('project') {
-              <label for="access-project">Proyecto</label>
+              <label for="access-project">{{ 'settings.accessSettings.proyecto' | transloco }}</label>
               <p-select
                 inputId="access-project"
                 [options]="store.projects()"
@@ -130,7 +129,7 @@ const TARGET_TYPES = ['server', 'lxc', 'container'] as const;
                 [(ngModel)]="projectId"
                 name="project"
                 [filter]="true"
-                placeholder="Elige un proyecto"
+                [placeholder]="'settings.accessSettings.elige_un_proyecto' | transloco"
                 appendTo="body"
                 [fluid]="true"
                 data-access-project
@@ -141,7 +140,7 @@ const TARGET_TYPES = ['server', 'lxc', 'container'] as const;
         <div class="submit">
           <p-button
             type="submit"
-            label="Dar acceso"
+            [label]="'settings.accessSettings.dar_acceso' | transloco"
             icon="bi bi-plus-lg"
             [disabled]="!ready() || busy()"
             [loading]="busy()"
@@ -153,9 +152,9 @@ const TARGET_TYPES = ['server', 'lxc', 'container'] as const;
       <p-table [value]="rules()" [loading]="loading()" dataKey="id" styleClass="p-datatable-sm" data-access-rules>
         <ng-template #header>
           <tr>
-            <th>A quién</th>
-            <th>Dónde</th>
-            <th>Concedido</th>
+            <th>{{ 'settings.accessSettings.a_quien' | transloco }}</th>
+            <th>{{ 'settings.accessSettings.donde' | transloco }}</th>
+            <th>{{ 'settings.accessSettings.concedido' | transloco }}</th>
             <th></th>
           </tr>
         </ng-template>
@@ -168,7 +167,7 @@ const TARGET_TYPES = ['server', 'lxc', 'container'] as const;
             <td>
               @if (rule.scope === 'asset' && rule.assetId) {
                 <a [routerLink]="['/assets', rule.assetId]">{{ rule.assetName }}</a>
-                <span class="muted"> y lo que contiene</span>
+                <span class="muted"> {{ 'settings.accessSettings.y_lo_que_contiene' | transloco }}</span>
               } @else {
                 {{ targetLabel(rule) }}
               }
@@ -181,7 +180,7 @@ const TARGET_TYPES = ['server', 'lxc', 'container'] as const;
             </td>
             <td class="end">
               <p-button
-                label="Retirar"
+                [label]="'settings.accessSettings.retirar' | transloco"
                 severity="danger"
                 [text]="true"
                 size="small"
@@ -194,7 +193,7 @@ const TARGET_TYPES = ['server', 'lxc', 'container'] as const;
         </ng-template>
         <ng-template #emptymessage>
           <tr>
-            <td colspan="4" class="muted">Nadie más que los admins puede abrir terminal.</td>
+            <td colspan="4" class="muted">{{ 'settings.accessSettings.nadie_mas_que_los' | transloco }}</td>
           </tr>
         </ng-template>
       </p-table>
@@ -258,9 +257,9 @@ export class AccessSettings implements OnInit {
 
   protected readonly targetTypes = TARGET_TYPES;
   protected readonly scopes: { label: string; value: AccessScope }[] = [
-    { label: 'Asset', value: 'asset' },
-    { label: 'Etiqueta', value: 'tag' },
-    { label: 'Proyecto', value: 'project' },
+    { label: translate('settings.accessSettings.asset'), value: 'asset' },
+    { label: translate('settings.accessSettings.etiqueta'), value: 'tag' },
+    { label: translate('settings.accessSettings.proyecto'), value: 'project' },
   ];
 
   protected readonly rules = signal<AccessPolicyRule[]>([]);
@@ -276,7 +275,7 @@ export class AccessSettings implements OnInit {
 
   protected readonly subjects = computed(() => [
     ...USER_ROLES.filter((r) => !hasPermission(r, 'terminal.open')).map((r) => ({
-      label: `Rol ${roleLabel(r)}`,
+      label: translate('settings.accessSettings.rol', { roleLabel: roleLabel(r) }),
       value: `role:${r}`,
     })),
     ...this.users()
@@ -327,7 +326,7 @@ export class AccessSettings implements OnInit {
       this.tag = null;
       this.projectId = null;
       this.asset.set(null);
-      this.messages.add({ severity: 'success', summary: 'Acceso concedido' });
+      this.messages.add({ severity: 'success', summary: translate('settings.accessSettings.acceso_concedido') });
     });
   }
 
@@ -336,8 +335,8 @@ export class AccessSettings implements OnInit {
       await firstValueFrom(this.api.revoke(rule.id));
       this.messages.add({
         severity: 'success',
-        summary: 'Acceso retirado',
-        detail: 'Sus terminales abiertas con esta regla se han cortado.',
+        summary: translate('settings.accessSettings.acceso_retirado'),
+        detail: translate('settings.accessSettings.sus_terminales_abiertas_con'),
       });
     });
   }
@@ -350,7 +349,7 @@ export class AccessSettings implements OnInit {
     } catch (err) {
       this.messages.add({
         severity: 'error',
-        summary: apiErrorMessage(err, 'No se pudo cambiar el acceso'),
+        summary: apiErrorMessage(err, translate('settings.accessSettings.no_se_pudo_cambiar')),
       });
     } finally {
       this.busy.set(false);
@@ -363,7 +362,7 @@ export class AccessSettings implements OnInit {
     } catch (err) {
       this.messages.add({
         severity: 'error',
-        summary: apiErrorMessage(err, 'No se pudieron cargar las reglas de acceso'),
+        summary: apiErrorMessage(err, translate('settings.accessSettings.no_se_pudieron_cargar')),
       });
     } finally {
       this.loading.set(false);

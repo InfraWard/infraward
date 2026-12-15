@@ -103,8 +103,8 @@ export class DomainSync {
       job,
       100,
       result.ok
-        ? `Token válido: ${result.zones} zonas`
-        : `Token no válido: ${result.error}`,
+        ? `Valid token: ${result.zones} zones`
+        : `Invalid token: ${result.error}`,
     );
     return result;
   }
@@ -116,20 +116,20 @@ export class DomainSync {
     const provider = this.provider(facts.kind);
     const api = await this.api(asset, facts.kind);
 
-    await reportProgress(job, 5, 'Leyendo zonas y registros');
+    await reportProgress(job, 5, 'Reading zones and records');
     let listing: ProviderListing;
     try {
       listing = await provider.list(api);
     } catch (error) {
-      throw new DiscoveryError(`No se pudo listar los dominios: ${errorMessage(error)}`);
+      throw new DiscoveryError(`Could not list the domains: ${errorMessage(error)}`);
     }
     listing = await this.withoutForeignZones(asset.id, facts.kind, listing);
 
-    await reportProgress(job, 25, `Caducidad de ${listing.zones.length} dominios (RDAP)`);
+    await reportProgress(job, 25, `Expiry of ${listing.zones.length} domains (RDAP)`);
     const registrations = await this.registrations(facts.kind, listing);
 
     const names = tlsCandidates(listing.records).slice(0, TLS_MAX_NAMES);
-    await reportProgress(job, 45, `Certificados de ${names.length} nombres (443)`);
+    await reportProgress(job, 45, `Certificates of ${names.length} names (443)`);
     const { tls, complete: tlsComplete } = await this.probe(names);
     const known = await this.knownCertificates(tls);
 
@@ -143,7 +143,7 @@ export class DomainSync {
       knownCertificates: known,
       now,
     });
-    await reportProgress(job, 70, 'Actualizando el inventario');
+    await reportProgress(job, 70, 'Updating the inventory');
     const applied = await this.listings.apply(
       { id: asset.id, name: asset.name },
       {
@@ -155,7 +155,7 @@ export class DomainSync {
       job.id ?? null,
     );
 
-    await reportProgress(job, 85, 'Enlazando registros y buscando colgantes');
+    await reportProgress(job, 85, 'Linking records and looking for dangling ones');
     const zones = await this.inventoriedZones();
     const targets = externalCnameTargets(listing.records, zones);
     const lookups = await mapLimit(
@@ -169,7 +169,7 @@ export class DomainSync {
 
     // Túneles de Cloudflare (permiso opcional) y caminos de los registros hasta su servicio.
     if (provider.tunnels) {
-      await reportProgress(job, 90, 'Túneles y servicios que sirven cada nombre');
+      await reportProgress(job, 90, 'Tunnels and services that serve each name');
       const accounts = listing.zones
         .map((z) => z.account?.id)
         .filter((a): a is string => !!a);
@@ -211,10 +211,10 @@ export class DomainSync {
     await reportProgress(
       job,
       100,
-      `Sincronización completada: ${result.zones} dominios, ${result.records} registros, ${result.created} nuevos, ${result.missing} desaparecidos, ${result.dangling} colgantes`,
+      `Sync completed: ${result.zones} domains, ${result.records} records, ${result.created} new, ${result.missing} gone, ${result.dangling} dangling`,
     );
     this.logger.log(
-      `Conector ${asset.name}: ${result.zones} zonas, ${result.records} registros, ${result.certificates} certificados, ${result.links} enlaces, ${result.dangling} colgantes${built.complete ? '' : ' (incompleto)'}`,
+      `Connector ${asset.name}: ${result.zones} zones, ${result.records} records, ${result.certificates} certificates, ${result.links} links, ${result.dangling} dangling${built.complete ? '' : ' (incomplete)'}`,
     );
     return result;
   }
@@ -222,20 +222,20 @@ export class DomainSync {
   private async connector(assetId: string): Promise<Asset> {
     const asset = await this.db.getRepository(Asset).findOne({ where: { id: assetId } });
     if (asset?.type !== 'dns_provider')
-      throw new DiscoveryError('El conector no existe');
-    if (asset.status !== 'active') throw new DiscoveryError('El conector no está activo');
+      throw new DiscoveryError('The connector does not exist');
+    if (asset.status !== 'active') throw new DiscoveryError('The connector is not enabled');
     return asset;
   }
 
   private provider(kind: DomainProviderKind): DomainProvider {
     const provider = this.providers.get(kind);
-    if (!provider) throw new DiscoveryError(`Proveedor de dominios desconocido: ${kind}`);
+    if (!provider) throw new DiscoveryError(`Unknown domain provider: ${kind}`);
     return provider;
   }
 
   private async api(asset: Asset, kind: DomainProviderKind): Promise<BearerApi> {
     const ref = asset.credentials?.apiToken;
-    if (!ref) throw new DiscoveryError('El conector no tiene token');
+    if (!ref) throw new DiscoveryError('The connector has no token');
     const token = await this.secrets.resolve(ref, { fresh: true });
     // URL de la API de cada proveedor (configurable: los e2e la apuntan a un simulado).
     const urls: Record<DomainProviderKind, string> = {
@@ -279,7 +279,7 @@ export class DomainSync {
         ...listing.warnings,
         ...listing.zones
           .filter((z) => !kept.has(z.id))
-          .map((z) => `${z.name}: ya está en otro conector; se omite`),
+          .map((z) => `${z.name}: already in another connector; skipped`),
       ],
     };
   }
@@ -409,7 +409,7 @@ export class DomainSync {
 
 function connectorFacts(asset: Asset): ConnectorFacts {
   const facts = asset.facts?.connector as ConnectorFacts | undefined;
-  if (!facts?.kind) throw new DiscoveryError('El conector no tiene proveedor');
+  if (!facts?.kind) throw new DiscoveryError('The connector has no provider');
   return facts;
 }
 
@@ -418,6 +418,6 @@ function errorMessage(error: unknown): string {
   if (error instanceof DomainApiError || error instanceof DiscoveryError)
     return error.message;
   if (error instanceof SecretError)
-    return `no se pudo leer el token del proveedor de secretos (${error.message})`;
+    return `could not read the token from the secrets provider (${error.message})`;
   return 'error inesperado';
 }

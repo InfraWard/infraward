@@ -56,7 +56,7 @@ describe('validateGatewayEnv', () => {
       'TERMINAL_OPENBAO_ROLE_ID',
     ]) {
       const run = () => validateGatewayEnv({ ...BASE, [name]: 'valor-centinela' });
-      expect(run, name).toThrow(new RegExp(`no accede al gestor de secretos: quita ${name}`));
+      expect(run, name).toThrow(new RegExp(`does not access the secrets manager: remove ${name}`));
       expect(run).not.toThrow(/valor-centinela/);
     }
     // Vacías cuentan como sin definir (los compose las dejan así a veces).

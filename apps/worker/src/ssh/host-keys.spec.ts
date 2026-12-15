@@ -87,7 +87,7 @@ describe('host keys', () => {
     ).toBe('RSA');
     expect(() =>
       selectHostKey(scanned, `SHA256:${'x'.repeat(43)}`, []),
-    ).toThrow(/ha cambiado/);
+    ).toThrow(/has changed/);
   });
 
   it('sin huella fijada exige una de las reportadas por el script (preferencia ed25519)', () => {
@@ -104,7 +104,7 @@ describe('host keys', () => {
 
   it('camino manual (sin reportadas): TOFU con preferencia ed25519', () => {
     expect(selectHostKey(scanned, null, []).type).toBe('ED25519');
-    expect(() => selectHostKey([], null, [])).toThrow(/ninguna host key/);
+    expect(() => selectHostKey([], null, [])).toThrow(/no compatible host key/);
   });
 
   it('known_hosts y algoritmos', () => {

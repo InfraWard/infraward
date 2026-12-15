@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { Component, inject, signal, viewChild, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -46,7 +47,7 @@ const EMPTY: Draft = {
  */
 @Component({
   selector: 'app-nat-forwards-settings',
-  imports: [
+  imports: [TranslocoPipe, 
     FormsModule,
     RouterLink,
     ButtonModule,
@@ -58,26 +59,24 @@ const EMPTY: Draft = {
   ],
   template: `
     <p-card styleClass="block" data-block="nat-forwards">
-      <ng-template #title>Reenvíos NAT</ng-template>
+      <ng-template #title>{{ 'settings.natForwardsSettings.reenvios_nat' | transloco }}</ng-template>
       <p class="text-muted intro">
-        Puertos de una IP pública (la del router de casa, de un NAT) que llegan a un asset del
-        inventario. Sirven para seguir el camino de los dominios que apuntan a esa IP hasta el
-        servicio que los atiende.
+        {{ 'settings.natForwardsSettings.puertos_de_una_ip' | transloco }}
       </p>
       @if (items().length) {
         <ul class="list" data-nat-list>
           @for (n of items(); track n.id) {
             <li [attr.data-nat]="n.publicIp + ':' + n.publicPort">
-              <code>{{ n.publicIp }}:{{ n.publicPort }}</code>@if (n.proto === 'udp') { <span class="muted">/udp</span> }
+              <code>{{ n.publicIp }}:{{ n.publicPort }}</code>@if (n.proto === 'udp') { <span class="muted">{{ 'settings.natForwardsSettings.udp' | transloco }}</span> }
               <i class="bi bi-arrow-right" aria-hidden="true"></i>
               <a [routerLink]="['/assets', n.target.id]"><i class="bi {{ typeIcons[n.target.type] }}" aria-hidden="true"></i> {{ n.target.name }}</a><code>:{{ n.targetPort }}</code>
               @if (n.description) { <span class="muted small">· {{ n.description }}</span> }
               @if (canEdit) {
                 <span class="row-actions">
                   <p-button icon="bi bi-pencil" size="small" severity="secondary" [text]="true"
-                    [attr.aria-label]="'Editar ' + n.publicIp + ':' + n.publicPort" (onClick)="edit(n)" />
+                    [attr.aria-label]="('settings.natForwardsSettings.editar' | transloco) + n.publicIp + ':' + n.publicPort" (onClick)="edit(n)" />
                   <p-button icon="bi bi-trash" size="small" severity="danger" [text]="true"
-                    [attr.aria-label]="'Borrar ' + n.publicIp + ':' + n.publicPort" (onClick)="remove(n)"
+                    [attr.aria-label]="('settings.natForwardsSettings.borrar' | transloco) + n.publicIp + ':' + n.publicPort" (onClick)="remove(n)"
                     data-action="delete-nat" />
                 </span>
               }
@@ -85,45 +84,45 @@ const EMPTY: Draft = {
           }
         </ul>
       } @else {
-        <p class="muted small" data-nat-empty>No hay ningún reenvío declarado.</p>
+        <p class="muted small" data-nat-empty>{{ 'settings.natForwardsSettings.no_hay_ningun_reenvio' | transloco }}</p>
       }
       @if (canEdit) {
         <form class="form" (ngSubmit)="save()" data-nat-form>
           <div class="field">
-            <label for="nat-ip">IP pública</label>
+            <label for="nat-ip">{{ 'settings.natForwardsSettings.ip_publica' | transloco }}</label>
             <input pInputText id="nat-ip" name="publicIp" [(ngModel)]="draft.publicIp"
               placeholder="203.0.113.7" autocomplete="off" />
           </div>
           <div class="field port">
-            <label for="nat-port">Puerto</label>
+            <label for="nat-port">{{ 'settings.natForwardsSettings.puerto' | transloco }}</label>
             <p-inputnumber inputId="nat-port" name="publicPort" [(ngModel)]="draft.publicPort" [min]="1"
               [max]="65535" [useGrouping]="false" (onInput)="draft.publicPort = toPort($event.value)" />
           </div>
           <div class="field target">
-            <label for="nat-target">Llega a</label>
+            <label for="nat-target">{{ 'settings.natForwardsSettings.llega_a' | transloco }}</label>
             @if (draft.target; as t) {
               <span class="picked"><i class="bi {{ typeIcons[t.type] }}" aria-hidden="true"></i> {{ t.name }}
-                <button type="button" class="link" (click)="draft.target = null">cambiar</button></span>
+                <button type="button" class="link" (click)="draft.target = null">{{ 'settings.natForwardsSettings.cambiar' | transloco }}</button></span>
             } @else {
               <app-asset-picker inputId="nat-target" [types]="targetTypes"
-                placeholder="Servidor, CT o contenedor" (picked)="draft.target = $event" />
+                [placeholder]="'settings.natForwardsSettings.servidor_ct_o_contenedor' | transloco" (picked)="draft.target = $event" />
             }
           </div>
           <div class="field port">
-            <label for="nat-target-port">Puerto</label>
+            <label for="nat-target-port">{{ 'settings.natForwardsSettings.puerto' | transloco }}</label>
             <p-inputnumber inputId="nat-target-port" name="targetPort" [(ngModel)]="draft.targetPort" [min]="1"
               [max]="65535" [useGrouping]="false" (onInput)="draft.targetPort = toPort($event.value)" />
           </div>
           <div class="field grow">
-            <label for="nat-desc">Nota (opcional)</label>
+            <label for="nat-desc">{{ 'settings.natForwardsSettings.nota_opcional' | transloco }}</label>
             <input pInputText id="nat-desc" name="description" [(ngModel)]="draft.description" maxlength="255"
-              placeholder="Router de casa" />
+              [placeholder]="'settings.natForwardsSettings.router_de_casa' | transloco" />
           </div>
           <div class="buttons">
-            <p-button type="submit" [label]="draft.id ? 'Guardar' : 'Añadir'" [icon]="draft.id ? 'bi bi-check-lg' : 'bi bi-plus-lg'"
+            <p-button type="submit" [label]="draft.id ? ('settings.natForwardsSettings.guardar' | transloco) : ('settings.natForwardsSettings.anadir' | transloco)" [icon]="draft.id ? 'bi bi-check-lg' : 'bi bi-plus-lg'"
               size="small" [loading]="busy()" [disabled]="!valid()" data-action="save-nat" />
             @if (draft.id) {
-              <p-button label="Cancelar" size="small" severity="secondary" [text]="true" (onClick)="reset()" />
+              <p-button [label]="'settings.natForwardsSettings.cancelar' | transloco" size="small" severity="secondary" [text]="true" (onClick)="reset()" />
             }
           </div>
         </form>
@@ -210,12 +209,12 @@ export class NatForwardsSettings implements OnInit {
     };
     this.run(
       d.id ? this.api.updateNatForward(d.id, body) : this.api.createNatForward(body),
-      d.id ? 'Reenvío guardado' : 'Reenvío añadido',
+      d.id ? translate('settings.natForwardsSettings.reenvio_guardado') : translate('settings.natForwardsSettings.reenvio_anadido'),
     );
   }
 
   protected remove(n: NatForward): void {
-    this.run(this.api.deleteNatForward(n.id), `Reenvío ${n.publicIp}:${n.publicPort} borrado`);
+    this.run(this.api.deleteNatForward(n.id), translate('settings.natForwardsSettings.reenvio_borrado', { publicIp: n.publicIp, publicPort: n.publicPort }));
   }
 
   private run(request: Observable<unknown>, summary: string): void {
@@ -228,14 +227,14 @@ export class NatForwardsSettings implements OnInit {
         this.messages.add({
           severity: 'success',
           summary,
-          detail: 'Los caminos de los dominios se han recalculado.',
+          detail: translate('settings.natForwardsSettings.los_caminos_de_los'),
           life: 3000,
         });
         this.load();
       },
       error: (err: unknown) => {
         this.busy.set(false);
-        this.error.set(apiErrorMessage(err, 'No se pudo guardar el reenvío.'));
+        this.error.set(apiErrorMessage(err, translate('settings.natForwardsSettings.no_se_pudo_guardar')));
       },
     });
   }
@@ -244,7 +243,7 @@ export class NatForwardsSettings implements OnInit {
     this.api.natForwards().subscribe({
       next: (items) => this.items.set(items),
       error: (err: unknown) =>
-        this.error.set(apiErrorMessage(err, 'No se pudieron leer los reenvíos.')),
+        this.error.set(apiErrorMessage(err, translate('settings.natForwardsSettings.no_se_pudieron_leer'))),
     });
   }
 }

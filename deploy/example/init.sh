@@ -16,6 +16,8 @@
 #      - secret_id en secrets/openbao/secret-id, vault-secret-id y terminal-secret-id, y
 #        OPENBAO_ROLE_ID, VAULT_OPENBAO_ROLE_ID y TERMINAL_OPENBAO_ROLE_ID escritos en .env.
 #   3. Secreto compartido entre la API y el gateway (secrets/gateway-api.secret).
+#   4. Propietario y permisos de cada fichero de secrets/ que montan los contenedores: si ya
+#      existen (copiados, restaurados o editados a mano), los comprueba y corrige.
 #
 # Uso: ./init.sh [--rotate-secret-id]     (CONTAINER_ENGINE=podman para forzar Podman)
 set -euo pipefail
@@ -49,7 +51,7 @@ chown_in_container() {
 }
 
 # Directorios de datos (bind mounts) y uid:gid con el que escribe cada imagen:
-#   postgres:18-alpine -> 70:70 (postgres), redis:7-alpine -> 999:1000 (redis),
+#   postgres:18 (Debian) -> 999:999 (postgres), redis:7-alpine -> 999:1000 (redis),
 #   worker (node) -> 1000:1000, openbao -> 100:1000 (openbao).
 # Se corrige solo la raíz de cada directorio salvo que el propietario no coincida, en cuyo caso se
 # hace chown -R (p. ej. tras copiar datos de un volumen con nombre o restaurar un backup).
@@ -67,6 +69,24 @@ fix_data_dir() {
     fi' sh "$dir" "$owner" "$mode"
 }
 
+# Ficheros de secrets/ que montan los contenedores y propietario y permisos que necesitan
+# (argumentos en tríos: ruta relativa a secrets/, uid:gid y modo). Se corrigen los que ya existen
+# y no coinciden; los que no existen se saltan (se crean más abajo con lo correcto).
+fix_secret_files() {
+  # shellcheck disable=SC2016 # se expanden dentro del contenedor
+  "$CONTAINER_ENGINE" run --rm --user 0 --entrypoint sh -v "$PWD/secrets:/secrets" "$OPENBAO_IMAGE" -c '
+    while [ "$#" -ge 3 ]; do
+      f="/secrets/$1"; o="$2"; m="$3"; shift 3
+      [ -f "$f" ] || continue
+      if [ "$(stat -c %u:%g "$f")" != "$o" ]; then
+        echo "  secrets/${f#/secrets/}: propietario corregido a $o"; chown "$o" "$f"
+      fi
+      if [ "$(stat -c %a "$f")" != "$m" ]; then
+        echo "  secrets/${f#/secrets/}: permisos corregidos a $m"; chmod "$m" "$f"
+      fi
+    done' sh "$@"
+}
+
 COMPOSE_FILE_LINE="$(sed -n 's/^COMPOSE_FILE=//p' .env | tail -1)"
 WITH_OPENBAO=false
 [[ "$COMPOSE_FILE_LINE" == *compose.openbao.yml* ]] && WITH_OPENBAO=true
@@ -74,13 +94,40 @@ WITH_OPENBAO=false
 echo "Comprobando directorios de datos en data/"
 mkdir -p data
 chmod 755 data
-fix_data_dir postgres 70:70 700
+# data/postgres creado con postgres:18-alpine (uid 70, musl): no basta con cambiar el propietario.
+# La imagen Debian ordena el texto con glibc y los índices de texto creados con musl quedan mal
+# ordenados en silencio (búsquedas que no encuentran filas que existen). Se para aquí en lugar de
+# hacer chown -R: hay que pasar los datos con un volcado (README, «Migrar desde postgres:18-alpine»).
+# shellcheck disable=SC2016 # se expande dentro del contenedor
+if "$CONTAINER_ENGINE" run --rm --user 0 --entrypoint sh -v "$PWD/data:/data" "$OPENBAO_IMAGE" -c '
+  f=/data/postgres/18/docker/PG_VERSION; [ -f "$f" ] && [ "$(stat -c %u "$f")" = 70 ]'; then
+  cat >&2 <<'MSG'
+data/postgres lo creó la imagen postgres:18-alpine (uid 70) y esta versión usa postgres:18 (Debian,
+uid 999, otra implementación de las collations). No se cambia el propietario automáticamente:
+los índices de texto quedarían corruptos. Migra con un volcado (pg_dump con la versión anterior
+y pg_restore en un data/postgres nuevo); los pasos están en el README, «Migrar desde postgres:18-alpine».
+MSG
+  exit 1
+fi
+fix_data_dir postgres 999:999 700
 fix_data_dir redis 999:1000 700
 fix_data_dir worker 1000:1000 700
 [ "$WITH_OPENBAO" = true ] && fix_data_dir openbao 100:1000 700
 
 umask 077
 mkdir -p secrets
+# secrets/ (y secrets/openbao/) son del usuario que lanza el script, solo para él: los contenedores
+# no la recorren, montan cada fichero. Tiene que poder escribir en ella para crear y rotar secretos.
+[ -w secrets ] || { echo "No se puede escribir en secrets/ (¿creada con otro usuario? chown -R $(id -un) secrets)" >&2; exit 1; }
+chmod 700 secrets
+
+echo "Comprobando ficheros de secrets/"
+# api, worker y gateway corren como 1000:1000; redis (999:1000) lee su contraseña por el grupo.
+fix_secret_files \
+  master.key 1000:1000 400 \
+  vault.master.key 1000:1000 400 \
+  gateway-api.secret 1000:1000 400 \
+  redis.password 1000:1000 440
 
 if [ ! -s secrets/master.key ]; then
   openssl rand -base64 32 >secrets/master.key
@@ -120,6 +167,14 @@ if [ "$WITH_OPENBAO" != true ]; then
 fi
 
 mkdir -p secrets/openbao
+chmod 700 secrets/openbao
+# OpenBao (100:1000) lee la clave de desellado; los secret_id los leen api, worker y gateway.
+# init.json y los *.accessor solo los usa este script: se quedan con su usuario.
+fix_secret_files \
+  openbao/unseal.key 100:1000 400 \
+  openbao/secret-id 1000:1000 400 \
+  openbao/vault-secret-id 1000:1000 400 \
+  openbao/terminal-secret-id 1000:1000 400
 if [ ! -s secrets/openbao/unseal.key ]; then
   openssl rand -out secrets/openbao/unseal.key 32
   chmod 400 secrets/openbao/unseal.key

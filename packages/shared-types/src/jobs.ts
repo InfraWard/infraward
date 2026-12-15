@@ -4,6 +4,11 @@ import type {
   AssetDiscoverJobData,
   AssetDiscoverJobResult,
 } from './collection.js';
+import type { CveWatchJobData, CveWatchJobResult } from './affected.js';
+import type {
+  ConnectionVerifyJobData,
+  ConnectionVerifyJobResult,
+} from './connection.js';
 import type {
   EnrollmentVerifyJobData,
   EnrollmentVerifyJobResult,
@@ -71,6 +76,7 @@ export type QueueName = (typeof QUEUE_NAMES)[keyof typeof QUEUE_NAMES];
 export const JOB_NAMES = {
   ping: 'ping',
   enrollmentVerify: 'enrollment.verify',
+  connectionVerify: 'connection.verify',
   assetCollect: 'asset.collect',
   assetDiscover: 'asset.discover',
   imageScan: 'image.scan',
@@ -83,6 +89,7 @@ export const JOB_NAMES = {
   servicesLink: 'services.link',
   assetsBulk: 'assets.bulk',
   vulnerabilityIntel: 'vulnerability.intel',
+  cveWatch: 'cve.watch',
   findingsPrioritize: 'findings.prioritize',
   metricsSample: 'metrics.sample',
   alertDeliver: 'alert.deliver',
@@ -132,6 +139,12 @@ export interface JobContracts {
     queue: typeof QUEUE_NAMES.enrollment;
     data: EnrollmentVerifyJobData;
     result: EnrollmentVerifyJobResult;
+  };
+  /** Lee las host keys de una dirección nueva de un servidor (issue #9). Job corto. */
+  'connection.verify': {
+    queue: typeof QUEUE_NAMES.enrollment;
+    data: ConnectionVerifyJobData;
+    result: ConnectionVerifyJobResult;
   };
   /** Recoge un servidor con Ansible: facts, roles y snapshot (DESIGN §8). */
   'asset.collect': {
@@ -233,6 +246,12 @@ export interface JobContracts {
     result: AlertDeliverJobResult;
   };
   /** Mensaje de prueba por un canal de alertas (la API lo espera con `runQuick`). */
+  /** Vigilancia de avisos de OSV de las distros: avisos tempranos sin confirmar (issue #5). */
+  'cve.watch': {
+    queue: typeof QUEUE_NAMES.system;
+    data: CveWatchJobData;
+    result: CveWatchJobResult;
+  };
   'alert.test': {
     queue: typeof QUEUE_NAMES.alerts;
     data: AlertTestJobData;
@@ -286,6 +305,7 @@ export interface MetricsSampleJobResult {
 export const JOB_QUEUES: { [N in JobName]: JobQueue<N> } = {
   ping: QUEUE_NAMES.system,
   'enrollment.verify': QUEUE_NAMES.enrollment,
+  'connection.verify': QUEUE_NAMES.enrollment,
   'asset.collect': QUEUE_NAMES.collect,
   'asset.discover': QUEUE_NAMES.discovery,
   'image.scan': QUEUE_NAMES.imageScan,
@@ -298,6 +318,7 @@ export const JOB_QUEUES: { [N in JobName]: JobQueue<N> } = {
   'services.link': QUEUE_NAMES.domains,
   'assets.bulk': QUEUE_NAMES.system,
   'vulnerability.intel': QUEUE_NAMES.system,
+  'cve.watch': QUEUE_NAMES.system,
   'findings.prioritize': QUEUE_NAMES.system,
   'metrics.sample': QUEUE_NAMES.system,
   'alert.deliver': QUEUE_NAMES.alerts,

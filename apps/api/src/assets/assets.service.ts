@@ -1,3 +1,4 @@
+import { apiError } from '../common/api-error.js';
 import {
   BadRequestException,
   ConflictException,
@@ -143,7 +144,10 @@ export class AssetsService {
     const select = { id: true, name: true, type: true, status: true } as const;
     const [duplicateOf, duplicates] = await Promise.all([
       asset.duplicateOfId
-        ? repo.findOne({ where: { id: asset.duplicateOfId }, select })
+        ? repo.findOne({
+            where: { id: asset.duplicateOfId },
+            select: { ...select, hostKeyFingerprint: true },
+          })
         : null,
       repo.find({
         where: { duplicateOfId: asset.id },
@@ -155,6 +159,9 @@ export class AssetsService {
       asset,
       {
         duplicateOf: duplicateOf ? toAssetSummary(duplicateOf) : null,
+        ...(duplicateOf
+          ? { duplicateOfHostKey: duplicateOf.hostKeyFingerprint }
+          : {}),
         duplicates: duplicates.map(toAssetSummary),
       },
       { notes: true },
@@ -456,7 +463,7 @@ export class AssetsService {
       excludeTypes: TREE_HIDDEN_ASSET_TYPES,
     });
     const [root] = await this.assembleTree(rows);
-    if (!root) throw new NotFoundException('Asset no encontrado');
+    if (!root) throw new NotFoundException(apiError('asset.not_found', 'Asset not found'));
     return root;
   }
 
@@ -593,7 +600,7 @@ export class AssetsService {
   createRelation(dto: CreateAssetRelationDto): Promise<AssetRelationContract> {
     if (dto.parentId === dto.childId)
       throw new ConflictException(
-        'Un asset no puede relacionarse consigo mismo',
+        apiError('relation.self', 'An asset cannot be related to itself'),
       );
 
     return this.db.transaction(async (manager) => {
@@ -611,9 +618,9 @@ export class AssetsService {
           type: 'contains',
         });
         if (hasParent)
-          throw new ConflictException('El asset hijo ya tiene un padre');
+          throw new ConflictException(apiError('relation.child_has_parent', 'The child asset already has a parent'));
         if (await isSelfOrAncestor(manager, dto.childId, dto.parentId))
-          throw new ConflictException('La relación crearía un ciclo');
+          throw new ConflictException(apiError('relation.cycle', 'The relation would create a cycle'));
       }
 
       const repo = manager.getRepository(AssetRelation);
@@ -635,7 +642,7 @@ export class AssetsService {
   async removeRelation(id: string): Promise<void> {
     await this.db.transaction(async (m) => {
       const { affected } = await m.getRepository(AssetRelation).delete({ id });
-      if (!affected) throw new NotFoundException('Relación no encontrada');
+      if (!affected) throw new NotFoundException(apiError('relation.not_found', 'Relation not found'));
       await recomputePolicies(m);
     });
   }
@@ -689,7 +696,7 @@ export class AssetsService {
 
   async snapshot(id: string): Promise<SnapshotContract> {
     const snapshot = await this.db.getRepository(Snapshot).findOneBy({ id });
-    if (!snapshot) throw new NotFoundException('Snapshot no encontrado');
+    if (!snapshot) throw new NotFoundException(apiError('snapshot.not_found', 'Snapshot not found'));
     return toSnapshot(snapshot);
   }
 
@@ -697,7 +704,7 @@ export class AssetsService {
 
   private async findAsset(manager: EntityManager, id: string): Promise<Asset> {
     const asset = await manager.findOneBy(Asset, { id });
-    if (!asset) throw new NotFoundException('Asset no encontrado');
+    if (!asset) throw new NotFoundException(apiError('asset.not_found', 'Asset not found'));
     return asset;
   }
 
@@ -710,7 +717,7 @@ export class AssetsService {
       if (code === PG_UNIQUE_VIOLATION)
         throw new ConflictException(conflictMessage(error));
       if (code === PG_CHECK_VIOLATION)
-        throw new ConflictException('La operación viola una restricción');
+        throw new ConflictException(apiError('db.constraint_violation', 'The operation violates a constraint'));
       throw error;
     }
   }
@@ -721,13 +728,13 @@ function conflictMessage(error: unknown): string {
     .driverError?.constraint;
   switch (constraint) {
     case 'UQ_assets_type_natural_key':
-      return 'Ya existe un asset de ese tipo con esa naturalKey';
+      return 'An asset of that type with that naturalKey already exists';
     case 'UQ_asset_relations_contains_child':
-      return 'El asset hijo ya tiene un padre';
+      return 'The child asset already has a parent';
     case 'UQ_asset_relations_parent_child_type':
-      return 'La relación ya existe';
+      return 'The relation already exists';
     default:
-      return 'El recurso ya existe';
+      return 'The resource already exists';
   }
 }
 
@@ -737,9 +744,9 @@ function parseFactsFilter(raw: string): Record<string, unknown> {
   try {
     value = JSON.parse(raw);
   } catch {
-    throw new BadRequestException('facts debe ser un objeto JSON');
+    throw new BadRequestException(apiError('asset.facts_not_object', 'facts must be a JSON object'));
   }
   if (typeof value !== 'object' || value === null || Array.isArray(value))
-    throw new BadRequestException('facts debe ser un objeto JSON');
+    throw new BadRequestException(apiError('asset.facts_not_object', 'facts must be a JSON object'));
   return value as Record<string, unknown>;
 }

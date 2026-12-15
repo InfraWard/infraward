@@ -14,7 +14,9 @@ import type { EnvironmentVariables } from '../config/env.validation.js';
 import { reportProgress } from '../jobs/progress.js';
 import {
   applyEvaluation,
+  backfillPackageSources,
   loadSbomJson,
+  PACKAGES_SCHEMA,
   markEvaluationError,
   type StoredSbom,
 } from './sbom-store.js';
@@ -57,8 +59,8 @@ export class SbomReevaluator {
       job,
       2,
       downloadDb
-        ? 'Descargando la base de datos de Trivy'
-        : 'Actualizando la base de datos de Trivy',
+        ? 'Downloading the Trivy database'
+        : 'Updating the Trivy database',
     );
     let dbUpdateError: string | null = null;
     try {
@@ -67,17 +69,21 @@ export class SbomReevaluator {
       if (!(error instanceof TrivyError)) throw error;
       // Sin red: se evalúa con la BD que haya.
       dbUpdateError = error.message;
-      this.logger.warn(`${error.message}: se evalúa con la BD de la caché`);
+      this.logger.warn(`${error.message}: evaluating with the cached database`);
     }
     const dbUpdatedAt = await this.trivy.dbUpdatedAt();
-    if (!dbUpdatedAt)
-      throw new ScanError(
-        `Sin base de datos de Trivy en la caché${dbUpdateError ? `: ${dbUpdateError}` : ''}`,
-      );
+    if (!dbUpdatedAt) {
+      const detail = dbUpdateError ? `: ${dbUpdateError}` : '';
+      throw new ScanError(`No Trivy database in the cache${detail}`);
+    }
 
-    const sboms: { id: string; asset_id: string; content_sha256: string }[] =
-      await this.db.query(
-        `SELECT s.id, s.asset_id, s.content_sha256 FROM sboms s
+    const sboms: {
+      id: string;
+      asset_id: string;
+      content_sha256: string;
+      packages_schema: number;
+    }[] = await this.db.query(
+        `SELECT s.id, s.asset_id, s.content_sha256, s.packages_schema FROM sboms s
            JOIN assets a ON a.id = s.asset_id
           WHERE a.status <> 'retired' AND ${scanEnabledSql('a')}
           ORDER BY s.asset_id`,
@@ -106,9 +112,14 @@ export class SbomReevaluator {
         await reportProgress(
           job,
           5 + Math.floor((85 * i) / sboms.length),
-          `Evaluando SBOM ${i + 1} de ${sboms.length}`,
+          `Evaluating SBOM ${i + 1} of ${sboms.length}`,
         );
-        const outcome = await this.evaluate(sbom, dir, dbUpdatedAt);
+        const outcome = await this.evaluate(
+          sbom,
+          dir,
+          dbUpdatedAt,
+          row.packages_schema < PACKAGES_SCHEMA,
+        );
         if (outcome === 'superseded') result.superseded++;
         else if (outcome === 'failed') result.failed++;
         else {
@@ -121,11 +132,12 @@ export class SbomReevaluator {
       await rm(dir, { recursive: true, force: true });
     }
 
-    await reportProgress(job, 95, 'Encolando el relleno de SBOMs de imágenes');
+    await reportProgress(job, 95, 'Queuing the image SBOM backfill');
     result.backfillQueued = await this.scheduler.startBackfill(job.id);
-    const summary = `${result.evaluated} de ${result.sboms} SBOMs evaluados: ${result.findingsCreated} findings nuevos y ${result.findingsFixed} corregidos${result.failed ? `, ${result.failed} con error` : ''}`;
+    const failed = result.failed ? `, ${result.failed} with errors` : '';
+    const summary = `${result.evaluated} of ${result.sboms} SBOMs evaluated: ${result.findingsCreated} new findings and ${result.findingsFixed} fixed${failed}`;
     this.logger.log(
-      `Re-evaluación: ${summary}; ${result.backfillQueued} rellenos encolados`,
+      `Re-evaluation: ${summary}; ${result.backfillQueued} backfills queued`,
     );
     await reportProgress(job, 100, summary);
     return result;
@@ -136,16 +148,23 @@ export class SbomReevaluator {
     sbom: StoredSbom,
     dir: string,
     dbUpdatedAt: Date,
+    backfill = false,
   ): Promise<{ created: number; fixed: number } | 'superseded' | 'failed'> {
     const file = join(dir, `${sbom.id}.json`);
     try {
       const json = await loadSbomJson(this.db, sbom.id);
       if (json === null) return 'superseded';
+      // Guardado antes de leer el paquete de origen: se rellena una vez desde su contenido.
+      if (backfill)
+        await this.db.transaction(async (m) => {
+          await assertFence(m);
+          await backfillPackageSources(m, sbom, json);
+        });
       await writeFile(file, json, { mode: 0o600 });
       const scan = await this.trivy.evaluate(file, dir, this.timeoutMs);
       if (scan === 'timeout')
         throw new ScanError(
-          `Tiempo agotado tras ${this.timeoutMs / 1000} s (TRIVY_SCAN_TIMEOUT)`,
+          `Timed out after ${this.timeoutMs / 1000} s (TRIVY_SCAN_TIMEOUT)`,
         );
       const synced = await this.db.transaction(async (m) => {
         await assertFence(m);
@@ -158,11 +177,11 @@ export class SbomReevaluator {
       const known = error instanceof ScanError || error instanceof TrivyError;
       const message = known
         ? (error as Error).message
-        : 'Error interno al evaluar el SBOM';
-      if (known) this.logger.warn(`SBOM del asset ${sbom.assetId}: ${message}`);
+        : 'Internal error while evaluating the SBOM';
+      if (known) this.logger.warn(`SBOM of asset ${sbom.assetId}: ${message}`);
       else
         this.logger.error(
-          `SBOM del asset ${sbom.assetId}: ${(error as Error).name}`,
+          `SBOM of asset ${sbom.assetId}: ${(error as Error).name}`,
         );
       await markEvaluationError(this.db, sbom.id, message).catch(
         () => undefined,

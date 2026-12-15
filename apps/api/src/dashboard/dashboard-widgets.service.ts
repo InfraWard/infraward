@@ -60,7 +60,8 @@ import {
 } from './widget-scope.js';
 
 const SEVERITY_BY_RANK = [...SEVERITIES].reverse();
-const SEVERITY_RANK = `ARRAY[${SEVERITY_BY_RANK.map((v) => `'${v}'`).join(',')}]::text[]`;
+const SEVERITY_LIST = SEVERITY_BY_RANK.map((v) => `'${v}'`).join(',');
+const SEVERITY_RANK = `ARRAY[${SEVERITY_LIST}]::text[]`;
 const ATTENTION_SAMPLE = 5;
 const DAY_MS = 86_400_000;
 
@@ -310,9 +311,10 @@ export class DashboardWidgetsService {
     const p = new SqlParams();
     const where = assetScopeSql('a', scope, p.push);
     if (groupBy === 'type') where.push(`a.status <> 'retired'`);
+    const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const rows = (await this.db.query(
       `SELECT a.${groupBy}::text AS k, count(*)::int AS n FROM assets a
-        ${where.length ? `WHERE ${where.join(' AND ')}` : ''} GROUP BY 1`,
+        ${whereSql} GROUP BY 1`,
       p.values,
     )) as { k: AssetType | AssetStatus; n: number }[];
     const keys: readonly string[] =
@@ -369,11 +371,12 @@ export class DashboardWidgetsService {
     if (state === 'failed') where.push(`r.state = 'failed'`);
     if (state === 'running') where.push(`r.state IN ('queued', 'active')`);
     const lim = p.push(limit);
+    const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const [rows, running] = await Promise.all([
       this.db.query(
         `SELECT ${JOB_RUN_COLUMNS}
            FROM ${JOB_RUN_FROM}
-          ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+          ${whereSql}
           ORDER BY r.created_at DESC, r.id LIMIT ${lim}`,
         p.values,
       ) as Promise<Parameters<typeof toJobRunSummary>[0][]>,

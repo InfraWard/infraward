@@ -336,10 +336,12 @@ describe('Caminos de los dominios (e2e)', () => {
         upstreams: [{ scheme: 'http', host: '127.0.0.1', port: 9000 }],
       }),
     ]);
-    // Solo las notas de la v6 (procesos) y la v7 (sshd): las rutas de los proxies (v5) sí se leen.
+    // Solo las notas de la v6 (procesos), la v7 (sshd) y la v9 (accesos): las rutas de los
+    // proxies (v5) sí se leen.
     expect(facts.infraward.sudoersNotes).toEqual([
-      expect.stringContaining('requiere sudoers v6'),
-      expect.stringContaining('requiere sudoers v7'),
+      expect.stringContaining('requires sudoers v6'),
+      expect.stringContaining('requires sudoers v7'),
+      expect.stringContaining('requires sudoers v9'),
     ]);
     expect(pve.ansibleRuns().at(-1)?.vars).toHaveProperty('infraward_nginx_filter');
 
@@ -402,7 +404,7 @@ describe('Caminos de los dominios (e2e)', () => {
 
     const tunPath = await pathOf('tun.ejemplo.test', 'CNAME');
     expect(tunPath).toMatchObject({ status: 'complete', final: { id: app1.id } });
-    expect(tunPath.hops[1].source).toContain('cloudflared en cloudflared');
+    expect(tunPath.hops[1].source).toContain('cloudflared on cloudflared');
 
     // Sin NAT declarado la IP pública no lleva a nada.
     expect(await pathOf('nat.ejemplo.test')).toMatchObject({ status: 'none', cutReason: 'no_target' });

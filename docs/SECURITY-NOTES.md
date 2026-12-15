@@ -15,6 +15,56 @@ InfraWard is a single-tenant tool: every authenticated user belongs to the same 
   instance for organizations that must not see each other's inventory. A multi-tenant setup would
   need reads filtered by project.
 
+## Changing a server's address and host key
+
+The pinned host key is what stops InfraWard from sending its key or certificate to another
+machine. Changing a server's address (`PATCH /assets/{id}/connection`) never relaxes it: the
+worker reads the host keys at the new address (`connection.verify`, without authenticating) and
+the API only saves the address if one of them is the pinned key. The check and the save are
+separate requests to the worker, so the save also checks that neither the address nor the pin
+changed in between, and every later job still connects with `StrictHostKeyChecking=yes`.
+
+- A new host key only comes in through the enrollment script, which reads the fingerprints on
+  the server itself and sends them with its one-time token. There is no way to pin a key read
+  over the network from the web: a new key is also what a machine impersonating the server would
+  show, so trusting whatever answers at that moment would defeat the pin.
+- A reinstalled server is enrolled again with the script, which creates a duplicate (same
+  machine-id) with the new fingerprint, and then merged into the original. When both have a pinned
+  host key and they differ, the original adopts the duplicate's, so the merge needs the
+  admin-only `assets.host_key` permission (403 `connection.host_key_change_forbidden` otherwise) and the
+  original's name typed (400 `connection.merge_confirm_name_mismatch`), besides recent re-authentication. Nothing
+  is changed or deleted when it is refused. The audit keeps the previous and the new fingerprint.
+- Address suggestions (from Proxmox or DNS records) are only shown; applying one goes through
+  the same check.
+- Both the address and the host key changes are audited with the previous and the new value.
+
+## Watching new CVEs (OSV)
+
+The worker downloads distro advisories from the OSV bucket (`CVE_WATCH_OSV_URL`, configured in
+the worker's environment, like `KEV_URL`): it never reaches the servers for this, and the
+advisories only produce unconfirmed early warnings. Advisory ids are checked before being used in
+a URL, every download is capped in size and time, and an advisory that cannot be parsed is
+skipped. Set the variable empty in environments without Internet access or point it to a mirror.
+
+## Access logs (sudoers v9)
+
+The `auth-log` query of the root helper reads the authentication log as root, but the filter
+runs on the server and only lets out normalized fields (time, event type, user, source IP, SSH
+method or `su` target): never sudo command lines, environments or anything else from the log,
+and only the SHA256 fingerprints of `authorized_keys` (never the keys or their comments). User,
+IP and method are validated with fixed character sets before leaving the server, and the only
+argument is a number of seconds checked by the helper. The data are personal (users and IPs):
+reading them needs `assets.operate`, events are deleted after `AUTH_EVENTS_RETENTION_DAYS`, and
+the feature can be turned off per asset, tag or project (`authAlerts` in the inventory policy).
+
+Known limits: with the journal, lines are selected by `_COMM` (set by journald, not by the
+sender), but on servers without it the filter falls back to `/var/log/auth.log` or
+`/var/log/secure`, where any local user can write a line that looks like sshd's (`logger -t
+sshd …`). That can only create false events (and alerts): it cannot hide real ones or run
+anything. The fingerprints of `authorized_keys` are read as root after checking that `~/.ssh` is
+not a link and belongs to the user; a user who swaps the file for a link in between can at most
+make InfraWard report the fingerprint of another key, which is public information.
+
 ## Run logs
 
 Every collection, discovery and scan keeps a log in `job_run_logs` (DESIGN §20): the commands the

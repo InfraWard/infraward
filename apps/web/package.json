@@ -21,6 +21,7 @@
     "@angular/platform-browser": "^22.2.0",
     "@angular/router": "^22.2.0",
     "@infraward/shared-types": "workspace:*",
+    "@jsverse/transloco": "8.4.0",
     "@openng/optimus-ui": "^2.0.2",
     "@openng/optimus-ui-tailwindcss": "^2.0.2",
     "@openng/optimus-ui-themes": "^2.0.2",

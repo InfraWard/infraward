@@ -85,7 +85,7 @@ export class CloudflareProvider implements DomainProvider {
     if (zonesError) {
       return {
         ...failure(
-          `el token es válido pero no puede listar las zonas (${message(zonesError)}): necesita el permiso Zone:Read`,
+          `the token is valid but cannot list the zones (${message(zonesError)}): it needs the Zone:Read permission`,
           0,
         ),
         tokenStatus: token.status,
@@ -94,14 +94,14 @@ export class CloudflareProvider implements DomainProvider {
     }
     if (token.status !== 'active') {
       return {
-        ...failure(`el token está ${token.status ?? 'inactivo'}`, zones.length),
+        ...failure(`the token is ${token.status ?? 'inactive'}`, zones.length),
         tokenStatus: token.status,
         tokenExpiresAt: token.expiresOn,
       };
     }
     if (zones.length === 0)
       warnings.push(
-        'el token no ve ninguna zona: revisa el permiso Zone:Read y las zonas que incluye',
+        'the token sees no zone: check the Zone:Read permission and the zones it includes',
       );
     else {
       try {
@@ -111,7 +111,7 @@ export class CloudflareProvider implements DomainProvider {
         });
       } catch (e) {
         warnings.push(
-          `no puede leer los registros DNS (${message(e)}): necesita el permiso DNS:Read`,
+          `it cannot read the DNS records (${message(e)}): it needs the DNS:Read permission`,
         );
       }
       // Opcional (QoL-5b): sin él no se sigue el camino de los nombres servidos por un túnel.
@@ -124,7 +124,7 @@ export class CloudflareProvider implements DomainProvider {
           });
         } catch {
           warnings.push(
-            'sin el permiso opcional Account · Cloudflare Tunnel · Read: no se verá qué sirve los nombres de un túnel',
+            'without the optional Account · Cloudflare Tunnel · Read permission: what serves the names of a tunnel will not be shown',
           );
         }
     }
@@ -160,17 +160,17 @@ export class CloudflareProvider implements DomainProvider {
           if (record === 'skip') continue;
           if (!record) {
             complete = false;
-            warnings.push(`${zone.name}: registro que no se entiende`);
+            warnings.push(`${zone.name}: record that cannot be understood`);
             continue;
           }
           records.push(record);
         }
       } catch (e) {
         complete = false;
-        warnings.push(`${zone.name}: no se pudieron listar los registros (${message(e)})`);
+        warnings.push(`${zone.name}: could not list the records (${message(e)})`);
       }
     }
-    if (warnings.some((w) => w.startsWith('zona que no se entiende')))
+    if (warnings.some((w) => w.startsWith('zone that cannot be understood')))
       complete = false;
     return { zones, records, complete, warnings };
   }
@@ -193,7 +193,7 @@ export class CloudflareProvider implements DomainProvider {
     for (const row of rows) {
       const zone = parseZone(row);
       if (zone) zones.push(zone);
-      else warnings.push('zona que no se entiende');
+      else warnings.push('zone that cannot be understood');
     }
     return zones;
   }
@@ -220,7 +220,7 @@ export class CloudflareProvider implements DomainProvider {
         complete = false;
         error =
           e instanceof DomainApiError && (e.status === 403 || e.status === 401)
-            ? 'el token no tiene el permiso Account · Cloudflare Tunnel · Read (opcional)'
+            ? 'the token lacks the Account · Cloudflare Tunnel · Read permission (optional)'
             : message(e);
         continue;
       }
@@ -239,7 +239,7 @@ export class CloudflareProvider implements DomainProvider {
             ingress = parseIngress(body.result);
           } catch (e) {
             complete = false;
-            error ??= `túnel ${str(row.name) ?? id}: ${message(e)}`;
+            error ??= `tunnel ${str(row.name) ?? id}: ${message(e)}`;
           }
         }
         items.push({
@@ -266,19 +266,19 @@ export class CloudflareProvider implements DomainProvider {
         await api.getJson(path, { ...extra, page, per_page: perPage }),
       );
       if (!Array.isArray(body.result))
-        throw new DomainApiError('respuesta sin lista de resultados', null);
+        throw new DomainApiError('response without a result list', null);
       out.push(...body.result);
       const total = Number(body.result_info?.total_pages ?? 1);
       if (!Number.isFinite(total) || page >= total || body.result.length === 0)
         return out;
     }
-    throw new DomainApiError(`más de ${MAX_PAGES} páginas`, null);
+    throw new DomainApiError(`more than ${MAX_PAGES} pages`, null);
   }
 }
 
 function envelope(value: unknown): Envelope {
   if (!isObj(value) || value.success !== true)
-    throw new DomainApiError('respuesta de Cloudflare sin éxito', null);
+    throw new DomainApiError('unsuccessful Cloudflare response', null);
   return value as Envelope;
 }
 

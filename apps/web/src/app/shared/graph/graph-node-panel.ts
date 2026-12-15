@@ -1,3 +1,4 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { GraphNode } from '@infraward/shared-types';
@@ -19,7 +20,7 @@ import { hiddenSummary, hiddenTotal } from './graph-model';
  */
 @Component({
   selector: 'app-graph-node-panel',
-  imports: [RouterLink, ButtonModule, TagModule],
+  imports: [TranslocoPipe, RouterLink, ButtonModule, TagModule],
   template: `
     @let n = node();
     <div class="head">
@@ -28,7 +29,7 @@ import { hiddenSummary, hiddenTotal } from './graph-model';
         <strong>{{ n.name }}</strong>
         <span class="muted">{{ types[n.type] }}</span>
       </div>
-      <p-button icon="bi bi-x-lg" [text]="true" [rounded]="true" severity="secondary" size="small" ariaLabel="Cerrar" (onClick)="closed.emit()" />
+      <p-button icon="bi bi-x-lg" [text]="true" [rounded]="true" severity="secondary" size="small" [ariaLabel]="'shared.graphNodePanel.cerrar' | transloco" (onClick)="closed.emit()" />
     </div>
     <div class="facts">
       @if (n.runtimeState) {
@@ -38,7 +39,7 @@ import { hiddenSummary, hiddenTotal } from './graph-model';
         <p-tag [value]="statuses[n.status]" [severity]="statusSeverity[n.status]" />
       }
       @if (n.critical) {
-        <p-tag [value]="n.critical + (n.critical === 1 ? ' crítica' : ' críticas')" severity="danger" icon="bi bi-shield-exclamation" />
+        <p-tag [value]="n.critical + (n.critical === 1 ? ('shared.graphNodePanel.critica' | transloco) : ('shared.graphNodePanel.criticas' | transloco))" severity="danger" icon="bi bi-shield-exclamation" />
       }
     </div>
     @if (n.address) {
@@ -47,19 +48,19 @@ import { hiddenSummary, hiddenTotal } from './graph-model';
     @if (summary()) {
       <p class="line muted" data-hidden-summary>
         <i class="bi bi-eye-slash" aria-hidden="true"></i>
-        {{ expandable() ? 'Dentro, sin cargar: ' : 'Más relaciones: ' }}{{ summary() }}
+        {{ expandable() ? ('shared.graphNodePanel.dentro_sin_cargar' | transloco) : ('shared.graphNodePanel.mas_relaciones' | transloco) }}{{ summary() }}
       </p>
     }
     <div class="actions">
-      <p-button label="Abrir ficha" icon="bi bi-box-arrow-up-right" size="small" [routerLink]="['/assets', n.id]" data-open />
+      <p-button [label]="'shared.graphNodePanel.abrir_ficha' | transloco" icon="bi bi-box-arrow-up-right" size="small" [routerLink]="['/assets', n.id]" data-open />
       @if (canRecenter()) {
-        <p-button label="Centrar aquí" icon="bi bi-bullseye" severity="secondary" size="small" (onClick)="recenter.emit(n.id)" data-recenter />
+        <p-button [label]="'shared.graphNodePanel.centrar_aqui' | transloco" icon="bi bi-bullseye" severity="secondary" size="small" (onClick)="recenter.emit(n.id)" data-recenter />
       }
       @if (expandable() && hiddenCount() > 0) {
-        <p-button label="Expandir" icon="bi bi-arrows-angle-expand" severity="secondary" size="small" (onClick)="expand.emit(n.id)" data-expand />
+        <p-button [label]="'shared.graphNodePanel.expandir' | transloco" icon="bi bi-arrows-angle-expand" severity="secondary" size="small" (onClick)="expand.emit(n.id)" data-expand />
       }
       @if (collapsible()) {
-        <p-button label="Contraer" icon="bi bi-arrows-angle-contract" severity="secondary" size="small" (onClick)="collapse.emit(n.id)" data-collapse />
+        <p-button [label]="'shared.graphNodePanel.contraer' | transloco" icon="bi bi-arrows-angle-contract" severity="secondary" size="small" (onClick)="collapse.emit(n.id)" data-collapse />
       }
     </div>
   `,

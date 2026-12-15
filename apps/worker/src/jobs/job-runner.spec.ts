@@ -53,10 +53,10 @@ describe('JobRunner: log de la ejecución', () => {
     const last = saved.at(-1)!;
     expect(last).toMatchObject({ attempt: 2, worker: 'worker-1' });
     expect(last.entries.map((e) => [e.level, e.kind, e.message])).toEqual([
-      ['info', 'step', 'ping en worker-1 (intento 2)'],
+      ['info', 'step', 'ping on worker-1 (attempt 2)'],
       ['info', 'step', 'Recogiendo facts'],
-      ['warn', 'result', 'Aviso: sin sudo'],
-      ['info', 'result', 'Terminado: snapshotId: s1, roles: [docker, proxmox]'],
+      ['warn', 'result', 'Warning: sin sudo'],
+      ['info', 'result', 'Finished: snapshotId: s1, roles: [docker, proxmox]'],
     ]);
     expect(last.entries[1]).toMatchObject({ progress: 50 });
   });
@@ -71,7 +71,7 @@ describe('JobRunner: log de la ejecución', () => {
     expect(saved.at(-1)!.entries.at(-1)).toMatchObject({
       level: 'error',
       kind: 'result',
-      message: 'Fallido: No se pudo leer la host key',
+      message: 'Failed: No se pudo leer la host key',
     });
   });
 
@@ -106,7 +106,7 @@ describe('summarizeResult / resultWarnings', () => {
     ).toBe(
       'assetId: a, unchanged: true, duplicateOf: srv-2, findings: 2 elementos, via: null',
     );
-    expect(summarizeResult(undefined)).toBe('sin resultado');
+    expect(summarizeResult(undefined)).toBe('no result');
     expect(summarizeResult('hecho')).toBe('hecho');
     expect(resultWarnings({ warnings: ['a', 3, 'b'] })).toEqual(['a', 'b']);
     expect(resultWarnings(null)).toEqual([]);

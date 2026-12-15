@@ -40,14 +40,14 @@ export class ApiTokenSummaryDto implements ApiTokenSummary {
   name: string;
 
   @ApiProperty({
-    description: 'Primeros caracteres del token, para reconocerlo',
+    description: 'First characters of the token, to recognize it',
     example: 'iwt_ab12cd34',
   })
   prefix: string;
 
   @ApiProperty({
     enum: API_TOKEN_SCOPES,
-    description: '`read`: solo GET/HEAD; `role`: lo que permita el rol',
+    description: '`read`: only GET/HEAD; `role`: whatever the role allows',
   })
   scope: ApiTokenScope;
 
@@ -66,18 +66,18 @@ export class ApiTokenSummaryDto implements ApiTokenSummary {
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   revokedAt: string | null;
 
-  @ApiProperty({ description: 'Ni revocado ni caducado' })
+  @ApiProperty({ description: 'Neither revoked nor expired' })
   active: boolean;
 
   @ApiPropertyOptional({
     type: ApiTokenOwnerDto,
-    description: 'Dueño (solo en GET /api-tokens)',
+    description: 'Owner (only in GET /api-tokens)',
   })
   user?: ApiTokenOwnerDto;
 }
 
 export class CreateApiTokenDto implements CreateApiTokenRequest {
-  @ApiProperty({ example: 'Script de copias' })
+  @ApiProperty({ example: 'Backup script' })
   @Transform(trim)
   @IsString()
   @MinLength(1)
@@ -90,7 +90,7 @@ export class CreateApiTokenDto implements CreateApiTokenRequest {
 
   @ApiProperty({
     format: 'date-time',
-    description: 'Caducidad obligatoria, como mucho a 365 días',
+    description: 'Mandatory expiry, at most 365 days away',
   })
   @IsISO8601({ strict: true })
   expiresAt: string;
@@ -102,7 +102,7 @@ export class CreatedApiTokenResponseDto implements CreatedApiTokenResponse {
 
   @ApiProperty({
     description:
-      'El token. Solo aparece en esta respuesta: la API guarda su sha256',
+      'The token. It only appears in this response: the API stores its sha256',
   })
   secret: string;
 }

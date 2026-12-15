@@ -6,6 +6,7 @@ import {
 } from '@infraward/shared-types';
 import {
   hostMatches,
+  isIp,
   resolveServicePaths,
   type ServiceAsset,
   type ServicePathInput,
@@ -490,6 +491,104 @@ it('el nginx de un contenedor al que ya enrutó Traefik por el nombre: destino c
   expect(p.hops.map((h) => h.resolver)).toEqual(['dns', 'docker-proxy', 'traefik']);
 });
 
+describe('Podman y proxies sin rutas conocidas', () => {
+  // Como sys1-ovh-cloud: Caddy (Quadlet rootful, Caddyfile) publica 443; `ss` ve a `conmon`.
+  const srv = host('srv', '51.255.78.214', {
+    type: 'server',
+    ports: [{ proto: 'tcp', address: '0.0.0.0', port: 443, process: 'conmon', pid: 1 }],
+    gateways: ['10.89.0.1', '10.89.3.1'],
+  });
+  const caddy = container('caddy', 'srv', {
+    image: 'registry.example.com/custom-caddy-image:v2.11.7',
+    ports: [{ containerPort: 443, proto: 'tcp', hostIp: '0.0.0.0', hostPort: 443 }],
+    networks: [{ name: 'monitoring-net', ipv4: '10.89.0.2', ipv6: null, aliases: ['98767b26b68d'] }],
+  });
+  const grafana = container('grafana', 'srv', {
+    image: 'docker.io/grafana/grafana:13.1.8',
+    networks: [{ name: 'monitoring-net', ipv4: '10.89.0.4', ipv6: null }],
+  });
+  const rec = record('r1', 'grafana.example.com', '51.255.78.214', ['srv']);
+
+  it('un Caddy con Caddyfile corta el camino (proxy_no_routes) en vez de ser el destino', () => {
+    const p = path(input({ records: [rec], assets: [srv, caddy, grafana] }));
+    expect(p).toMatchObject({ status: 'partial', cutReason: 'proxy_no_routes', finalAssetId: null });
+    expect(ids(p)).toEqual(['srv', 'caddy']);
+  });
+
+  it('el puerto que publica Podman (conmon) es un salto confirmado', () => {
+    const p = path(input({ records: [rec], assets: [srv, caddy, grafana] }));
+    expect(p.hops[1]).toMatchObject({ resolver: 'docker-proxy', assetId: 'caddy', confidence: 'confirmed' });
+    const rootless = path(
+      input({
+        records: [rec],
+        assets: [{ ...srv, ports: [{ proto: 'tcp', address: '0.0.0.0', port: 443, process: 'rootlessport', pid: 1 }] }, caddy],
+      }),
+    );
+    expect(rootless.hops[1]).toMatchObject({ confidence: 'confirmed' });
+    const unknown = path(
+      input({ records: [rec], assets: [{ ...srv, ports: [] }, caddy] }),
+    );
+    expect(unknown.hops[1]).toMatchObject({ confidence: 'deduced' });
+  });
+
+  it('otros proxies sin rutas (HAProxy, nginx sin leer) también cortan', () => {
+    for (const image of ['haproxy:3.2', 'docker.io/library/nginx:1.29']) {
+      const p = path(input({ records: [rec], assets: [srv, { ...caddy, docker: { ...caddy.docker!, image } }] }));
+      expect(p, image).toMatchObject({ status: 'partial', cutReason: 'proxy_no_routes' });
+    }
+  });
+
+  it('un contenedor normal sigue siendo el destino final', () => {
+    const app = { ...caddy, id: 'app', name: 'app', docker: { ...caddy.docker!, image: 'ghcr.io/ejemplo/app:1' } };
+    const p = path(input({ records: [rec], assets: [srv, app] }));
+    expect(p).toMatchObject({ status: 'complete', finalAssetId: 'app', cutReason: null });
+  });
+
+  it('un proxy ya elegido por el nombre (detrás de Traefik) es el destino', () => {
+    const traefik = container('traefik', 'srv', {
+      image: 'traefik:v3.1',
+      ports: [{ containerPort: 443, proto: 'tcp', hostIp: '0.0.0.0', hostPort: 443 }],
+    });
+    const inner = container('inner', 'srv', {
+      image: 'caddy:2',
+      proxyRoutes: [
+        {
+          source: 'traefik',
+          hosts: ['grafana.example.com'],
+          listen: [],
+          isDefault: false,
+          path: null,
+          upstreams: [{ scheme: 'http', host: PROXY_SELF_HOST, port: 80 }],
+        },
+      ],
+    });
+    const p = path(input({ records: [rec], assets: [srv, traefik, inner] }));
+    expect(p).toMatchObject({ status: 'complete', finalAssetId: 'inner' });
+  });
+
+  it('puertas de enlace de Podman y host.containers.internal llevan al host', () => {
+    const viaProxy = (upstream: string) =>
+      path(
+        input({
+          records: [rec],
+          assets: [
+            { ...srv, ports: [...srv.ports!, { proto: 'tcp', address: '0.0.0.0', port: 8080, process: 'app', pid: 2 }] },
+            {
+              ...caddy,
+              docker: { ...caddy.docker!, image: 'nginx:1.29' },
+              proxy: { source: 'nginx', readAt: 'x', routes: [route(['grafana.example.com'], upstream, 8080)] },
+            },
+          ],
+        }),
+      );
+    expect(viaProxy('10.89.3.1')).toMatchObject({ status: 'complete', finalAssetId: 'srv' });
+    expect(viaProxy('10.89.3.1').hops[2]).toMatchObject({ resolver: 'nginx', assetId: 'srv', confidence: 'confirmed' });
+    expect(viaProxy('host.containers.internal')).toMatchObject({ status: 'complete', finalAssetId: 'srv' });
+    // Sin la red en el inventario, una IP de Podman no es el host.
+    expect(viaProxy('10.89.9.1')).toMatchObject({ status: 'partial', cutReason: 'unknown_upstream' });
+  });
+});
+
 describe('hostMatches', () => {
   it('exacto, comodín de un nivel y .dominio de nginx', () => {
     expect(hostMatches(['a.example.com'], 'a.example.com')).toBe(true);
@@ -498,5 +597,21 @@ describe('hostMatches', () => {
     expect(hostMatches(['.example.com'], 'a.b.example.com')).toBe(true);
     expect(hostMatches(['.example.com'], 'example.com')).toBe(true);
     expect(hostMatches(['b.example.com'], 'a.example.com')).toBe(false);
+  });
+});
+
+describe('isIp', () => {
+  it('reconoce lo mismo que antes del cambio de expresión regular', () => {
+    for (const ip of ['10.0.0.1', '255.255.255.255', '::1', 'fe80::1', 'FE80::A', '2001:db8::', 'a:', 'a::', '0:0', '::'])
+      expect(isIp(ip), ip).toBe(true);
+    for (const v of ['', ':', ':1', '10.0.0', 'g::1', 'fe80::1%eth0', 'db', 'backend', 'a.example.com', '1.2.3.4.5'])
+      expect(isIp(v), v).toBe(false);
+  });
+
+  it('es lineal con entradas que casi son IPv6', () => {
+    const value = `${'a:'.repeat(50_000)}g`;
+    const start = performance.now();
+    expect(isIp(value)).toBe(false);
+    expect(performance.now() - start).toBeLessThan(200);
   });
 });

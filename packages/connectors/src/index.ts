@@ -23,6 +23,7 @@ export * from './podman/podman.js';
 export * from './privileged.js';
 export * from './processes/process-packages.js';
 export * from './sshd/sshd-auth.js';
+export * from './sshd/auth-log.js';
 export * from './proxies/labels.js';
 export * from './proxies/nginx-filter.js';
 export * from './proxmox/proxmox.js';

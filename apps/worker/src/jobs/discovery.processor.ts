@@ -14,9 +14,6 @@ import {
 } from '@infraward/domain';
 import { SecretError, SecretsService } from '@infraward/secrets';
 import {
-  discoveryDeduplicationId,
-  HOST_SBOM_ASSET_TYPES,
-  JOB_NAMES,
   type AssetCollectJobData,
   type AssetCollectJobResult,
   type AssetDiscoverJobData,
@@ -24,11 +21,16 @@ import {
   type AssetFacts,
   type AssetStatus,
   type CollectedFacts,
+  discoveryDeduplicationId,
   type DomainsSyncJobData,
   type DomainsTestJobData,
+  HOST_SBOM_ASSET_TYPES,
   type InventoryReconcileJobData,
   type InventoryReconcileJobResult,
   type InventoryTrigger,
+  JOB_NAMES,
+  renderUiMessage,
+  uiMessage,
 } from '@infraward/shared-types';
 import type { Job } from 'bullmq';
 import { randomUUID } from 'node:crypto';
@@ -43,6 +45,8 @@ import {
   checkSudoers,
   detectRoles,
   mergeRoles,
+  authLogOf,
+  ownSourcesOf,
   normalizeCollection,
 } from '../collect/normalize.js';
 import {
@@ -70,6 +74,7 @@ import {
 } from '../inventory/maintenance.js';
 import { recordQueued } from './job-runs.js';
 import { AssetRoutes } from './asset-routes.js';
+import { AuthLogIngest } from '../security/auth-log-ingest.js';
 import { PrioritizeTrigger } from '../intel/prioritize-trigger.js';
 import { reportProgress } from './progress.js';
 import { assertFence } from './fence.js';
@@ -91,10 +96,10 @@ function collectedMessage(
   clone: CollectedFacts['infraward']['machineIdClone'],
 ): string {
   const base = warnings.length
-    ? `Recolección parcial (${warnings.length} avisos)`
-    : 'Recolección completada';
+    ? `Partial collection (${warnings.length} warnings)`
+    : 'Collection completed';
   return clone
-    ? `${base} (machine-id clonado: compartido con ${clone.sharedWith.map((s) => s.name).join(', ')})`
+    ? `${base} (cloned machine-id: shared with ${clone.sharedWith.map((s) => s.name).join(', ')})`
     : base;
 }
 
@@ -157,6 +162,7 @@ export class DiscoveryProcessor {
     @Optional() private readonly services?: ServiceLinker,
     @Optional() private readonly prioritize?: PrioritizeTrigger,
     @Optional() private readonly slots?: HostSlots,
+    @Optional() private readonly authLogs?: AuthLogIngest,
   ) {}
 
   async process(job: Job): Promise<unknown> {
@@ -169,11 +175,11 @@ export class DiscoveryProcessor {
   private async dispatch(job: Job): Promise<unknown> {
     switch (job.name) {
       case JOB_NAMES.assetCollect:
-        return this.guard(job, 'Recolección', 'la recolección', () =>
+        return this.guard(job, 'Collection', 'collection', () =>
           this.collect(job as Job<AssetCollectJobData, AssetCollectJobResult>),
         );
       case JOB_NAMES.assetDiscover:
-        return this.guard(job, 'Descubrimiento', 'el descubrimiento', () =>
+        return this.guard(job, 'Discovery', 'discovery', () =>
           this.discover(
             job as Job<AssetDiscoverJobData, AssetDiscoverJobResult>,
           ),
@@ -181,11 +187,11 @@ export class DiscoveryProcessor {
       case JOB_NAMES.domainsTest:
         return this.domains.test(job as Job<DomainsTestJobData>);
       case JOB_NAMES.domainsSync:
-        return this.guard(job, 'Sincronización', 'la sincronización', () =>
+        return this.guard(job, 'Sync', 'sync', () =>
           this.domains.sync(job as Job<DomainsSyncJobData>),
         );
       case JOB_NAMES.servicesLink:
-        if (!this.services) throw new Error('Sin ServiceLinker');
+        if (!this.services) throw new Error('No ServiceLinker');
         return this.services.link();
       case JOB_NAMES.inventoryReconcile:
         return this.reconciler.run(
@@ -193,7 +199,7 @@ export class DiscoveryProcessor {
         );
       default:
         throw new Error(
-          `Job desconocido en la cola ${job.queueName}: ${job.name}`,
+          `Unknown job in queue ${job.queueName}: ${job.name}`,
         );
     }
   }
@@ -204,7 +210,7 @@ export class DiscoveryProcessor {
       await this.services?.link();
     } catch (error) {
       this.logger.warn(
-        `No se pudieron calcular los caminos de los dominios: ${(error as Error).name}`,
+        `Could not compute the domain paths: ${(error as Error).name}`,
       );
     }
   }
@@ -225,16 +231,16 @@ export class DiscoveryProcessor {
       const known = KNOWN_ERRORS.some((type) => error instanceof type);
       const message = known
         ? (error as Error).message
-        : `Error interno durante ${during}`;
+        : `Internal error during ${during}`;
       if (known) {
-        this.logger.warn(`${what} de ${assetId}: ${message}`);
+        this.logger.warn(`${what} of ${assetId}: ${message}`);
       } else {
         // Tipo y traza, nunca el mensaje: un error ajeno podría llevar datos sensibles.
         const { name, stack } = error as Error;
         const frames = stack?.split('\n').slice(1).join('\n') ?? '';
-        this.logger.error(`${what} de ${assetId}: ${name}\n${frames}`);
+        this.logger.error(`${what} of ${assetId}: ${name}\n${frames}`);
       }
-      await reportProgress(job, 100, `Fallo: ${message}`);
+      await reportProgress(job, 100, `Failed: ${message}`);
       if ((job.data as { trigger?: InventoryTrigger }).trigger === 'reconcile')
         await this.notifyFailure(assetId, what, message);
       throw new Error(message, { cause: error });
@@ -255,7 +261,12 @@ export class DiscoveryProcessor {
         where: { id: assetId },
         select: { id: true, name: true, type: true },
       });
-      const text = `${what} de ${asset?.name ?? assetId} en la reconciliación: ${message}`;
+      const ui = uiMessage('messages.reconcile_failed', {
+        step: uiMessage(what === 'Collection' ? 'messages.collection' : 'messages.discovery'),
+        asset: asset?.name ?? assetId,
+        error: message,
+      });
+      const text = renderUiMessage(ui);
       const [repeated]: unknown[] = await this.db.query(
         `SELECT 1 FROM notifications
           WHERE kind = 'reconcile_failed' AND asset_id IS NOT DISTINCT FROM $1
@@ -269,6 +280,7 @@ export class DiscoveryProcessor {
         assetId: asset?.id ?? null,
         assetName: asset?.name ?? null,
         message: text,
+        text: ui,
         items: asset
           ? [{ id: asset.id, name: asset.name, type: asset.type }]
           : [],
@@ -276,7 +288,7 @@ export class DiscoveryProcessor {
       });
     } catch (error) {
       this.logger.warn(
-        `No se pudo guardar el aviso del fallo de ${assetId}: ${(error as Error).name}`,
+        `Could not save the failure notice of ${assetId}: ${(error as Error).name}`,
       );
     }
   }
@@ -287,12 +299,12 @@ export class DiscoveryProcessor {
     job: Job<AssetCollectJobData, AssetCollectJobResult>,
   ): Promise<AssetCollectJobResult> {
     const { assetId, trigger } = job.data;
-    this.logger.log(`Recogiendo el asset ${assetId}`);
+    this.logger.log(`Collecting asset ${assetId}`);
     const asset = await this.db.getRepository(Asset).findOneBy({ id: assetId });
-    if (!asset) throw new CollectionError('El asset no existe');
+    if (!asset) throw new CollectionError('The asset does not exist');
     if (!COLLECTABLE.has(asset.status))
       throw new CollectionError(
-        `El asset está en estado ${asset.status}: solo se recogen assets dados de alta o descubiertos`,
+        `The asset is in state ${asset.status}: only enrolled or discovered assets are collected`,
       );
     const route = await this.routes.route(asset);
     const { connection: target, via } = route;
@@ -301,13 +313,13 @@ export class DiscoveryProcessor {
     await reportProgress(
       job,
       5,
-      `Leyendo la host key de ${target.host}${via ? ' (nodo del CT)' : ''}`,
+      `Reading the host key of ${target.host}${via ? ' (node of the CT)' : ''}`,
     );
     const scanned = await this.ssh.scanHostKeys(target.host, target.port);
     // Con huella fijada solo vale esa; sin ella (p. ej. alta anterior a la sesión 6), TOFU.
     const hostKey = selectHostKey(scanned, route.pinned, []);
 
-    await reportProgress(job, 15, `Conectando como ${target.user}`);
+    await reportProgress(job, 15, `Connecting as ${target.user}`);
     // Clave estática (sin caché) o par efímero con certificado de la CA (modo CA).
     const identity = await this.identities.resolve(route, {
       assetId,
@@ -318,13 +330,19 @@ export class DiscoveryProcessor {
       job,
       25,
       via
-        ? `Recogiendo el CT ${via.vmid} con pct exec desde el nodo`
-        : 'Recogiendo facts, paquetes, servicios y puertos',
+        ? `Collecting CT ${via.vmid} with pct exec from the node`
+        : 'Collecting facts, packages, services and ports',
     );
-    const raw = await this.ansible.collect(target, identity, hostKey, via);
+    // Avisos de accesos (issue #11): el log desde el cursor (la primera vez, el último día).
+    const readAt = new Date();
+    const authLogSince = authLogEnabled(asset)
+      ? Math.floor((asset.authLogCursor?.getTime() ?? readAt.getTime() - 86_400_000) / 1000)
+      : null;
+    const raw = await this.ansible.collect(target, identity, hostKey, via, authLogSince);
 
-    await reportProgress(job, 85, 'Guardando los facts');
+    await reportProgress(job, 85, 'Saving the facts');
     const facts = normalizeCollection(raw);
+    const authLog = authLogSince === null ? null : authLogOf(raw);
     const detected = detectRoles(facts);
     // Los CT clonados comparten machine-id: su clave natural es la del descubridor.
     const direct = !via;
@@ -368,13 +386,19 @@ export class DiscoveryProcessor {
       await reportProgress(
         job,
         100,
-        `Duplicado de ${duplicateOf.name}: no se ha guardado nada`,
+        `Duplicate of ${duplicateOf.name}: nothing was saved`,
       );
       this.logger.warn(
-        `Asset ${assetId}: su machine-id ya es del asset ${duplicateOf.id}; marcado como duplicado sin guardar nada`,
+        `Asset ${assetId}: its machine-id already belongs to asset ${duplicateOf.id}; marked as a duplicate without saving anything`,
       );
       return result;
     }
+
+    // Un fallo con los accesos no hace fallar la recolección (ya está guardada).
+    if (authLog)
+      await this.authLogs?.ingest(assetId, authLog, readAt, ownSourcesOf(raw)).catch((error: unknown) =>
+        this.logger.warn(`Access events of ${assetId}: ${(error as Error).name}`),
+      );
 
     const discoveryJobId = await this.enqueueDiscovery(
       assetId,
@@ -410,8 +434,9 @@ export class DiscoveryProcessor {
       100,
       `${collectedMessage(result.warnings, facts.infraward.machineIdClone)}${result.unchanged ? ' (sin cambios)' : ''}`,
     );
+    const snapshot = result.snapshotId ? `snapshot ${result.snapshotId}` : 'no changes';
     this.logger.log(
-      `Asset ${assetId} recogido: ${result.snapshotId ? `snapshot ${result.snapshotId}` : 'sin cambios'}, roles [${result.roles.join(', ')}]`,
+      `Asset ${assetId} recogido: ${snapshot}, roles [${result.roles.join(', ')}]`,
     );
     return result;
   }
@@ -442,7 +467,7 @@ export class DiscoveryProcessor {
       });
       if (!current || !COLLECTABLE.has(current.status))
         throw new CollectionError(
-          'El asset se retiró o cambió de estado durante la recolección',
+          'The asset was retired or changed state during the collection',
         );
       if (
         options.direct &&
@@ -450,7 +475,7 @@ export class DiscoveryProcessor {
         current.hostKeyFingerprint !== hostKey.fingerprint
       )
         throw new HostKeyMismatchError(
-          'La huella fijada del asset cambió durante la recolección',
+          'The pinned fingerprint of the asset changed during the collection',
         );
 
       let naturalKey = current.naturalKey;
@@ -478,7 +503,7 @@ export class DiscoveryProcessor {
         current.naturalKey !== facts.machineId
       )
         facts.infraward.warnings.push(
-          `machine-id ${facts.machineId} ya pertenece a otro servidor: no se asigna como clave natural`,
+          `machine-id ${facts.machineId} already belongs to another server: not assigned as the natural key`,
         );
 
       const roles = mergeRoles(current.roles, detected);
@@ -512,6 +537,11 @@ export class DiscoveryProcessor {
         hostKeyFingerprint: options.direct
           ? (current.hostKeyFingerprint ?? hostKey.fingerprint)
           : current.hostKeyFingerprint,
+        discoveredName: options.direct
+          ? discoveredNameAfterCollect(current, facts)
+          : current.discoveredName,
+        // Responde: una dirección sugerida porque no respondía ya no hace falta.
+        connectionSuggestion: options.direct ? null : current.connectionSuggestion,
         // Visto de nuevo: `missing` vuelve a `active` y su contador a cero (§10).
         status: 'active',
         ...SEEN,
@@ -585,11 +615,11 @@ export class DiscoveryProcessor {
         },
       );
       await recordQueued(this.db, job, parentJobId, this.logger);
-      this.logger.log(`Descubrimiento de ${assetId} encolado (job ${job.id})`);
+      this.logger.log(`Discovery of ${assetId} queued (job ${job.id})`);
       return job.id ?? null;
     } catch (error) {
       this.logger.warn(
-        `No se pudo encolar el descubrimiento de ${assetId}: ${(error as Error).name}`,
+        `Could not queue the discovery of ${assetId}: ${(error as Error).name}`,
       );
       return null;
     }
@@ -601,30 +631,30 @@ export class DiscoveryProcessor {
     job: Job<AssetDiscoverJobData, AssetDiscoverJobResult>,
   ): Promise<AssetDiscoverJobResult> {
     const { assetId, trigger } = job.data;
-    this.logger.log(`Descubriendo los hijos de ${assetId}`);
+    this.logger.log(`Discovering the children of ${assetId}`);
     const parent = await this.db
       .getRepository(Asset)
       .findOneBy({ id: assetId });
-    if (!parent) throw new DiscoveryError('El asset no existe');
+    if (!parent) throw new DiscoveryError('The asset does not exist');
     const discoverers = this.routes.discoverersFor(parent);
     if (discoverers.length === 0)
       throw new DiscoveryError(
-        'El asset no tiene ningún rol con descubridor (p. ej. proxmox-node, docker-host)',
+        'The asset has no role with a discoverer (e.g. proxmox-node, docker-host)',
       );
     if (parent.status !== 'active')
       throw new DiscoveryError(
-        'Solo se descubre desde un asset activo (recógelo antes)',
+        'Discovery only runs from an active asset (collect it first)',
       );
     // Un servidor con su conexión o un CT desde su nodo; siempre con huella fijada (sin TOFU).
     const route = await this.routes.route(parent);
     if (!route.pinned)
       throw new DiscoveryError(
-        'Solo se descubre desde un servidor con conexión, clave y host key fijada (recógelo antes)',
+        'Discovery only runs from a server with a connection, key and pinned host key (collect it first)',
       );
     const { connection: target, via } = route;
     await this.slots?.acquire(route.host.id, route.host.name);
 
-    await reportProgress(job, 5, `Leyendo la host key de ${target.host}`);
+    await reportProgress(job, 5, `Reading the host key of ${target.host}`);
     const scanned = await this.ssh.scanHostKeys(target.host, target.port);
     const hostKey = selectHostKey(scanned, route.pinned, []);
     const identity = await this.identities.resolve(route, {
@@ -632,10 +662,11 @@ export class DiscoveryProcessor {
       jobId: job.id,
     });
 
+    const viaNode = via ? ` (CT ${via.vmid} from the node)` : '';
     await reportProgress(
       job,
       20,
-      `Listando con ${discoverers.map((d) => d.role).join(', ')}${via ? ` (CT ${via.vmid} desde el nodo)` : ''}`,
+      `Listing with ${discoverers.map((d) => d.role).join(', ')}${viaNode}`,
     );
     // Cada descubridor por separado: si uno falla, no se toca nada de lo suyo, pero los demás
     // siguen. Un fallo de conexión sí corta el job.
@@ -667,7 +698,7 @@ export class DiscoveryProcessor {
     const failed = listings.filter((l) => 'error' in l);
     if (failed.length === listings.length) throw failed[0].error;
 
-    await reportProgress(job, 70, 'Reconciliando los hijos con el inventario');
+    await reportProgress(job, 70, 'Reconciling the children with the inventory');
     const counts = {
       created: 0,
       updated: 0,
@@ -697,7 +728,7 @@ export class DiscoveryProcessor {
       complete &&= l.listing.complete;
     }
 
-    await reportProgress(job, 90, 'Encolando la recolección de los hijos');
+    await reportProgress(job, 90, 'Queuing the collection of the children');
     const collectJobIds: string[] = [];
     for (const childId of collect) {
       const jobId = await this.enqueueCollect(childId, job.id, trigger);
@@ -747,10 +778,10 @@ export class DiscoveryProcessor {
     await reportProgress(
       job,
       100,
-      `Descubrimiento completado: ${result.created} nuevos, ${result.updated} actualizados, ${result.missing} desaparecidos, ${result.retired} retirados`,
+      `Discovery completed: ${result.created} new, ${result.updated} updated, ${result.missing} gone, ${result.retired} retired`,
     );
     this.logger.log(
-      `Hijos de ${assetId}: ${result.created} nuevos, ${result.updated} actualizados, ${result.reparented} movidos, ${result.renamed} renombrados, ${result.missing} desaparecidos, ${result.reactivated} reaparecidos, ${result.retired} retirados, ${collectQueued} recolecciones y ${scanQueued} escaneos encolados`,
+      `Children of ${assetId}: ${result.created} new, ${result.updated} updated, ${result.reparented} moved, ${result.renamed} renamed, ${result.missing} gone, ${result.reactivated} back, ${result.retired} retired, ${collectQueued} collections and ${scanQueued} scans queued`,
     );
     return result;
   }
@@ -777,7 +808,7 @@ export class DiscoveryProcessor {
       return job.id ?? null;
     } catch (error) {
       this.logger.warn(
-        `No se pudo encolar la recolección de ${assetId}: ${(error as Error).name}`,
+        `Could not queue the collection of ${assetId}: ${(error as Error).name}`,
       );
       return null;
     }
@@ -789,4 +820,26 @@ function isUniqueViolation(error: unknown): boolean {
     error instanceof QueryFailedError &&
     (error.driverError as { code?: string } | undefined)?.code === '23505'
   );
+}
+
+/**
+ * Nombre descubierto de un servidor con SSH propio tras recogerlo (issue #9). Dado de alta sin
+ * nombre, se llamaba como su dirección (actual o anterior): pasa a su hostname, para no quedarse
+ * con una IP que puede cambiar. Un nombre puesto en el alta no se toca.
+ */
+export function discoveredNameAfterCollect(
+  asset: Pick<Asset, 'discoveredName' | 'connection' | 'previousConnection'>,
+  facts: Pick<CollectedFacts, 'network'>,
+): string {
+  const addresses = [asset.connection?.host, asset.previousConnection?.host];
+  if (!addresses.includes(asset.discoveredName)) return asset.discoveredName;
+  const name = facts.network?.hostname?.trim();
+  if (!name || name.length > 255 || /^localhost(\.|$)/i.test(name))
+    return asset.discoveredName;
+  return name;
+}
+
+/** Avisos de accesos activados en su política (issue #11); sin calcular, sí. */
+function authLogEnabled(asset: Pick<Asset, 'effectivePolicy'>): boolean {
+  return asset.effectivePolicy?.values?.authAlerts !== false;
 }

@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { ServedDomain, ServicePathView } from '@infraward/shared-types';
@@ -17,11 +18,11 @@ import {
  */
 @Component({
   selector: 'app-served-domains',
-  imports: [RouterLink, CardModule, TagModule],
+  imports: [TranslocoPipe, RouterLink, CardModule, TagModule],
   template: `
     @if (final().length || via().length) {
       <p-card styleClass="card" data-section="served-domains">
-        <ng-template #title><i class="bi bi-signpost-split" aria-hidden="true"></i> Dominios que sirve</ng-template>
+        <ng-template #title><i class="bi bi-signpost-split" aria-hidden="true"></i> {{ 'assetDetail.servedDomains.dominios_que_sirve' | transloco }}</ng-template>
         @if (final().length) {
           <ul class="list" data-served="final">
             @for (r of final(); track r.record.id) {
@@ -29,18 +30,18 @@ import {
                 <i class="bi bi-globe2" aria-hidden="true"></i>
                 <a [routerLink]="['/assets', r.record.id]">{{ r.record.name }}</a>
                 @if (r.status === 'manual') {
-                  <p-tag value="Fijado a mano" severity="info" />
+                  <p-tag [value]="'assetDetail.servedDomains.fijado_a_mano' | transloco" severity="info" />
                 } @else if (r.confidence === 'deduced') {
-                  <p-tag value="Deducido" severity="secondary" />
+                  <p-tag [value]="'assetDetail.servedDomains.deducido_2' | transloco" severity="secondary" />
                 }
               </li>
             }
           </ul>
         } @else {
-          <p class="muted small">Ninguno lo tiene como destino final.</p>
+          <p class="muted small">{{ 'assetDetail.servedDomains.ninguno_lo_tiene_como' | transloco }}</p>
         }
         @if (via().length) {
-          <h4>Por aquí pasan</h4>
+          <h4>{{ 'assetDetail.servedDomains.por_aqui_pasan' | transloco }}</h4>
           <ul class="list" data-served="via">
             @for (r of via(); track r.record.id) {
               <li>
@@ -91,17 +92,17 @@ export class ServedDomainsCard {
 /** Qué sirve cada registro de un dominio (QoL-5b): destino final y estado de su camino. */
 @Component({
   selector: 'app-domain-service-paths',
-  imports: [RouterLink, CardModule, TagModule],
+  imports: [TranslocoPipe, RouterLink, CardModule, TagModule],
   template: `
     @if (paths().length) {
       <p-card styleClass="card" data-section="domain-service-paths">
-        <ng-template #title><i class="bi bi-signpost-split" aria-hidden="true"></i> Qué sirve cada nombre</ng-template>
+        <ng-template #title><i class="bi bi-signpost-split" aria-hidden="true"></i> {{ 'assetDetail.servedDomains.que_sirve_cada_nombre' | transloco }}</ng-template>
         <table class="mini">
           <thead>
             <tr>
-              <th scope="col">Registro</th>
-              <th scope="col">Servido por</th>
-              <th scope="col">Camino</th>
+              <th scope="col">{{ 'assetDetail.servedDomains.registro' | transloco }}</th>
+              <th scope="col">{{ 'assetDetail.servedDomains.servido_por' | transloco }}</th>
+              <th scope="col">{{ 'assetDetail.servedDomains.camino' | transloco }}</th>
             </tr>
           </thead>
           <tbody>
@@ -121,7 +122,7 @@ export class ServedDomainsCard {
                 <td>
                   <p-tag [value]="statusLabels[p.status]" [severity]="statusSeverity[p.status]" />
                   @if (p.confidence === 'deduced' && p.status === 'complete') {
-                    <span class="muted small"> deducido</span>
+                    <span class="muted small"> {{ 'assetDetail.servedDomains.deducido' | transloco }}</span>
                   }
                 </td>
               </tr>
@@ -129,7 +130,7 @@ export class ServedDomainsCard {
           </tbody>
         </table>
         @if (paths().length > shown().length) {
-          <p class="muted small">Y {{ paths().length - shown().length }} más (sin destino).</p>
+          <p class="muted small">{{ 'assetDetail.servedDomains.y_mas_sin_destino' | transloco: { shown: (paths().length - shown().length) } }}</p>
         }
       </p-card>
     }
@@ -172,6 +173,6 @@ export class DomainServicePathsCard {
   /** Hasta dónde llegó un camino cortado. */
   protected lastHop(p: ServicePathView): string {
     const last = p.hops.at(-1);
-    return last ? `hasta ${last.label}` : 'sin destino';
+    return last ? translate('assetDetail.servedDomains.hasta', { label: last.label }) : translate('assetDetail.servedDomains.sin_destino');
   }
 }

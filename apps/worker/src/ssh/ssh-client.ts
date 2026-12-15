@@ -358,7 +358,7 @@ export class SshClient {
     } else {
       this.tmpBase = tmpdir();
       this.logger.warn(
-        `No hay /dev/shm: las claves temporales irán a ${this.tmpBase} (define WORKER_TMP_DIR con un tmpfs)`,
+        `No /dev/shm: temporary keys will go to ${this.tmpBase} (set WORKER_TMP_DIR to a tmpfs)`,
       );
     }
   }
@@ -390,7 +390,7 @@ export class SshClient {
     const keys = parseKeyscan(result.stdout);
     if (keys.length === 0) {
       throw new SshError(
-        `No se pudo leer la host key de ${host}:${port}${describe(result)}`,
+        `Could not read the host key of ${host}:${port}${describe(result)}`,
       );
     }
     return keys;
@@ -488,7 +488,7 @@ export class SshClient {
     onStart: (pty: PtyProcess) => void,
   ): Promise<InteractiveResult> {
     if (target.user === ENROLL_SSH_USER)
-      throw new SshError('La terminal nunca entra con el usuario de inventario');
+      throw new SshError('The terminal never logs in with the inventory user');
     return this.withMaterial(
       target,
       identity,
@@ -533,7 +533,7 @@ export class SshClient {
         const sshLog = await readFile(log, 'utf8').catch(() => '');
         const connectError =
           code === 255 && sshLog.trim()
-            ? `Fallo al conectar por SSH con ${target.user}@${target.host}:${target.port}${describe({ stdout: '', stderr: sshLog, code })}${/Permission denied/.test(sshLog) && material.certFile ? CERT_HINT : ''}`
+            ? `SSH connection failed to ${target.user}@${target.host}:${target.port}${describe({ stdout: '', stderr: sshLog, code })}${/Permission denied/.test(sshLog) && material.certFile ? CERT_HINT : ''}`
             : null;
         return { exitCode: code, connectError };
       },
@@ -587,7 +587,7 @@ export class SshClient {
     );
     if (result.code !== 0)
       throw new SshError(
-        `Fallo al conectar por SSH con ${target.user}@${target.host}:${target.port}${describe(result)}`,
+        `SSH connection failed to ${target.user}@${target.host}:${target.port}${describe(result)}`,
       );
   }
 
@@ -625,7 +625,7 @@ export class SshClient {
     for (let i = 0; i < 20 && alive(pid); i++)
       await new Promise((r) => setTimeout(r, 100));
     if (alive(pid)) {
-      this.logger.warn(`El maestro SSH (pid ${pid}) no se cerró: se mata`);
+      this.logger.warn(`The SSH master (pid ${pid}) did not close: killing it`);
       try {
         process.kill(pid, 'SIGKILL');
       } catch {
@@ -707,7 +707,7 @@ export class SshClient {
       );
       if (result.code !== 0) {
         throw new SshError(
-          `El comando remoto falló en ${target.user}@${target.host}:${target.port}${describe(result)}`,
+          `The remote command failed on ${target.user}@${target.host}:${target.port}${describe(result)}`,
         );
       }
       return result.stdout;
@@ -778,7 +778,7 @@ export class SshClient {
     if (code === 255 && sshLog.trim()) {
       const denied = /Permission denied/.test(sshLog);
       throw new SshError(
-        `Fallo al conectar por SSH con ${target.user}@${target.host}:${target.port}${describe({ stdout: '', stderr: sshLog, code })}${denied ? hint : ''}`,
+        `SSH connection failed to ${target.user}@${target.host}:${target.port}${describe({ stdout: '', stderr: sshLog, code })}${denied ? hint : ''}`,
       );
     }
   }
@@ -806,7 +806,7 @@ export interface InteractiveResult {
  * reloj (los certificados duran minutos) o que el script en modo CA no se ejecutó.
  */
 const CERT_HINT =
-  '. Con certificado: comprueba que el reloj del servidor está en hora (sshd registra «Certificate invalid: not yet valid» o «expired») y que el script de alta en modo CA se ejecutó sin errores';
+  '. With a certificate: check that the server clock is correct (sshd logs "Certificate invalid: not yet valid" or "expired") and that the enrollment script in CA mode ran without errors';
 
 /** ¿Sigue vivo el proceso? (señal 0: solo comprueba). */
 function alive(pid: number): boolean {
@@ -832,6 +832,6 @@ export function describe(result: ProcessResult): string {
     .map((l) => l.trim())
     .filter((l) => l && !l.startsWith('#'));
   const last = lines.at(-1);
-  if (result.code === null) return ' (tiempo agotado)';
-  return last ? `: ${last.slice(0, 300)}` : ` (código ${result.code})`;
+  if (result.code === null) return ' (timed out)';
+  return last ? `: ${last.slice(0, 300)}` : ` (code ${result.code})`;
 }

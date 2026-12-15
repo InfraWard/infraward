@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import {
   Component,
   computed,
@@ -71,7 +72,7 @@ type Loaded =
 @Component({
   selector: 'app-widget-host',
   encapsulation: ViewEncapsulation.None,
-  imports: [
+  imports: [TranslocoPipe, 
     ButtonModule,
     MenuModule,
     SkeletonModule,
@@ -138,7 +139,7 @@ export class WidgetHost {
           catchError((err: unknown) =>
             of<Loaded>({
               state: 'error',
-              message: apiErrorMessage(err, 'No se pudo cargar.'),
+              message: apiErrorMessage(err, translate('dashboard.widgetHost.no_se_pudo_cargar')),
             }),
           ),
           startWith<Loaded>({ state: 'loading' }),
@@ -183,7 +184,7 @@ export class WidgetHost {
           : this.store.projectsLoaded()
             ? {
                 key: 'p',
-                text: 'Proyecto borrado',
+                text: translate('dashboard.widgetHost.proyecto_borrado'),
                 icon: 'bi-folder-x',
                 warn: true,
               }
@@ -201,7 +202,7 @@ export class WidgetHost {
     if (w.filters.site)
       chips.push({
         key: 's',
-        text: `${w.filters.site} (sin efecto)`,
+        text: translate('dashboard.widgetHost.sin_efecto', { site: w.filters.site }),
         icon: 'bi-geo-alt',
       });
     return chips;
@@ -222,21 +223,21 @@ export class WidgetHost {
       command: () => this.action.emit(act),
     });
     return [
-      item('Configurar…', 'bi-sliders', 'configure'),
+      item(translate('dashboard.widgetHost.configurar'), 'bi-sliders', 'configure'),
       { separator: true },
-      item('Mover antes', 'bi-arrow-up', 'before', this.first()),
-      item('Mover después', 'bi-arrow-down', 'after', this.last()),
-      item('Más ancho', 'bi-arrows', 'wider', w.w >= 12),
+      item(translate('dashboard.widgetHost.mover_antes'), 'bi-arrow-up', 'before', this.first()),
+      item(translate('dashboard.widgetHost.mover_despues'), 'bi-arrow-down', 'after', this.last()),
+      item(translate('dashboard.widgetHost.mas_ancho'), 'bi-arrows', 'wider', w.w >= 12),
       item(
-        'Más estrecho',
+        translate('dashboard.widgetHost.mas_estrecho'),
         'bi-arrows-collapse-vertical',
         'narrower',
         w.w <= def.min.w,
       ),
-      item('Más alto', 'bi-arrows-vertical', 'taller', w.h >= 12),
-      item('Más bajo', 'bi-arrows-collapse', 'shorter', w.h <= def.min.h),
+      item(translate('dashboard.widgetHost.mas_alto'), 'bi-arrows-vertical', 'taller', w.h >= 12),
+      item(translate('dashboard.widgetHost.mas_bajo'), 'bi-arrows-collapse', 'shorter', w.h <= def.min.h),
       { separator: true },
-      item('Quitar', 'bi-trash', 'remove'),
+      item(translate('dashboard.widgetHost.quitar'), 'bi-trash', 'remove'),
     ];
   });
 

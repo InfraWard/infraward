@@ -42,7 +42,7 @@ const uuid = new ParseUUIDPipe();
 @ApiCookieAuth()
 @ApiUnauthorizedResponse()
 @ApiForbiddenResponse({
-  description: 'Requiere users.manage (users.read para la lista)',
+  description: 'Requires users.manage (users.read for the list)',
 })
 @Can('users.manage')
 @Controller('users')
@@ -63,7 +63,7 @@ export class UsersController {
   @ApiBadRequestResponse()
   @ApiConflictResponse({
     description:
-      'Ya existe un usuario con ese email, o el login local está desactivado',
+      'A user with that email already exists, or local login is disabled',
   })
   create(
     @Body() body: CreateUserDto,
@@ -79,7 +79,7 @@ export class UsersController {
   @ApiNotFoundResponse()
   @ApiConflictResponse({
     description:
-      'Es el último administrador activo, el rol o el email lo gestiona el proveedor OIDC, o el email ya existe',
+      'It is the last active administrator, the OIDC provider manages the role or email, or the email already exists',
   })
   update(
     @Param('id', uuid) id: string,
@@ -94,9 +94,9 @@ export class UsersController {
   @RecentAuth('user.deactivate')
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: UserSummaryDto })
-  @ApiBadRequestResponse({ description: 'Tu propia cuenta' })
+  @ApiBadRequestResponse({ description: 'Your own account' })
   @ApiNotFoundResponse()
-  @ApiConflictResponse({ description: 'Es el último administrador activo' })
+  @ApiConflictResponse({ description: 'It is the last active administrator' })
   deactivate(
     @Param('id', uuid) id: string,
     @AuditCtx() actor: AuditActor,
@@ -122,7 +122,7 @@ export class UsersController {
   @ApiNotFoundResponse()
   @ApiConflictResponse({
     description:
-      'Usuario creado por OIDC (sin contraseña) o login local desactivado',
+      'User created by OIDC (no password) or local login disabled',
   })
   resetPassword(
     @Param('id', uuid) id: string,

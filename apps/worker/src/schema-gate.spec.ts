@@ -35,7 +35,7 @@ describe('SchemaGate', () => {
       'job_runs: column "worker" does not exist',
     );
     const down = gate(() => Promise.reject(pgError('ECONNREFUSED', 'connect ECONNREFUSED 10.0.0.1:5432')));
-    await expect(down.gate.missing()).resolves.toBe('la base de datos no responde (Error)');
+    await expect(down.gate.missing()).resolves.toBe('the database does not respond (Error)');
   });
 
   it('espera (sin tomar jobs) hasta que la API aplica la migración', async () => {
@@ -53,12 +53,12 @@ describe('SchemaGate', () => {
     await vi.advanceTimersByTimeAsync(SCHEMA_RETRY_MS * 2);
     expect(done).toBe(false);
     expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining('Esperando a que la API aplique las migraciones'),
+      expect.stringContaining('Waiting for the API to apply the migrations'),
     );
     migrated = true;
     await vi.advanceTimersByTimeAsync(SCHEMA_RETRY_MS);
     await waiting;
-    expect(log).toHaveBeenCalledWith('Esquema de la base de datos al día');
+    expect(log).toHaveBeenCalledWith('Database schema up to date');
     warn.mockRestore();
     log.mockRestore();
     vi.useRealTimers();

@@ -1,3 +1,4 @@
+import { renderUiMessage } from '@infraward/shared-types';
 import { DomainApiError } from '@infraward/connectors';
 import { describe, expect, it, vi } from 'vitest';
 import { BearerApi, getJson, type FetchFn } from './domain-http.js';
@@ -34,7 +35,7 @@ describe('BearerApi', () => {
     );
     const error = await api.getJson('/zones').catch((e: unknown) => e);
     expect(error).toBeInstanceOf(DomainApiError);
-    expect((error as Error).message).toBe('HTTP 403 (código 10000)');
+    expect((error as Error).message).toBe('HTTP 403 (code 10000)');
     expect(JSON.stringify(error)).not.toContain(TOKEN);
     expect(JSON.stringify(api)).not.toContain(TOKEN);
     expect(String((error as Error).stack)).not.toContain(TOKEN);
@@ -44,11 +45,11 @@ describe('BearerApi', () => {
     const timeout = vi.fn(() =>
       Promise.reject(Object.assign(new Error('x'), { name: 'TimeoutError' })),
     ) as unknown as FetchFn;
-    await expect(getJson('https://x', {}, 1500, timeout)).rejects.toThrow('sin respuesta en 1500 ms');
+    await expect(getJson('https://x', {}, 1500, timeout)).rejects.toThrow('no response in 1500 ms');
     const down = vi.fn(() => Promise.reject(new TypeError('fetch failed'))) as unknown as FetchFn;
-    await expect(getJson('https://x', {}, 1500, down)).rejects.toThrow('no se pudo conectar');
+    await expect(getJson('https://x', {}, 1500, down)).rejects.toThrow('could not connect');
     const html = vi.fn(() => Promise.resolve(new Response('<html>', { status: 200 }))) as unknown as FetchFn;
-    await expect(getJson('https://x', {}, 1500, html)).rejects.toThrow('respuesta que no es JSON');
+    await expect(getJson('https://x', {}, 1500, html)).rejects.toThrow('response that is not JSON');
   });
 });
 
@@ -64,9 +65,9 @@ describe('avisos de caducidad', () => {
   });
 
   it('frases', () => {
-    expect(expiryPhrase(inDays(6), NOW)).toBe('caduca en 6 días');
-    expect(expiryPhrase(inDays(0.5), NOW)).toBe('caduca en menos de un día');
-    expect(expiryPhrase(inDays(-2), NOW)).toBe('caducó hace 2 días');
+    expect(renderUiMessage(expiryPhrase(inDays(6), NOW))).toBe('expires in 6 days');
+    expect(renderUiMessage(expiryPhrase(inDays(0.5), NOW))).toBe('expires in less than a day');
+    expect(renderUiMessage(expiryPhrase(inDays(-2), NOW))).toBe('expired 2 days ago');
   });
 });
 

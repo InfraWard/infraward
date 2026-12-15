@@ -71,15 +71,15 @@ export function parseRoleMapping(
     const role = eq === -1 ? '' : entry.slice(eq + 1).trim();
     if (!group || !role)
       throw new Error(
-        'cada entrada tiene que ser grupo=rol (separadas por comas)',
+        'each entry must be group=role (comma-separated)',
       );
     if (!(USER_ROLES as readonly string[]).includes(role))
       throw new Error(
-        `rol desconocido (disponibles: ${USER_ROLES.join(', ')})`,
+        `unknown role (available: ${USER_ROLES.join(', ')})`,
       );
     const previous = mapping.get(group);
     if (previous && previous !== role)
-      throw new Error('un grupo aparece con dos roles distintos');
+      throw new Error('a group appears with two different roles');
     mapping.set(group, role as UserRole);
   }
   return mapping;

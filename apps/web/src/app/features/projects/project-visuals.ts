@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 import type { ProjectStats } from '@infraward/shared-types';
@@ -6,11 +7,21 @@ import { ASSET_TYPE_ICONS, ASSET_TYPE_LABELS } from '../../shared/labels';
 import { assetTypeCounts, severitySegments } from './project-stats';
 
 const SEVERITY_LABELS: Record<string, string> = {
-  CRITICAL: 'Críticas',
-  HIGH: 'Altas',
-  MEDIUM: 'Medias',
-  LOW: 'Bajas',
-  UNKNOWN: 'Sin clasificar',
+  get CRITICAL() {
+    return translate('projects.visuals.criticas');
+  },
+  get HIGH() {
+    return translate('projects.visuals.altas');
+  },
+  get MEDIUM() {
+    return translate('projects.visuals.medias');
+  },
+  get LOW() {
+    return translate('projects.visuals.bajas');
+  },
+  get UNKNOWN() {
+    return translate('projects.visuals.sin_clasificar');
+  },
 };
 
 /**
@@ -20,11 +31,11 @@ const SEVERITY_LABELS: Record<string, string> = {
  */
 @Component({
   selector: 'app-severity-bar',
-  imports: [DecimalPipe, TooltipModule],
+  imports: [TranslocoPipe, DecimalPipe, TooltipModule],
   template: `
     @if (!compact()) {
-      <p class="caption" title="Un hallazgo es un CVE en un asset y paquete concretos: hay más hallazgos que CVE distintos">
-        Hallazgos abiertos por severidad
+      <p class="caption" [title]="'projects.visuals.un_hallazgo_es_un' | transloco">
+        {{ 'projects.visuals.hallazgos_abiertos_por_severidad' | transloco }}
       </p>
     }
     <div class="bar" role="img" [attr.aria-label]="summary()">
@@ -101,7 +112,7 @@ export class SeverityBar {
   );
   protected readonly summary = computed(
     () =>
-      'Vulnerabilidades abiertas: ' +
+      translate('projects.visuals.vulnerabilidades_abiertas') +
       this.segments()
         .map((s) => `${s.count} ${SEVERITY_LABELS[s.severity].toLowerCase()}`)
         .join(', '),
@@ -111,9 +122,9 @@ export class SeverityBar {
 /** Tipos de asset del proyecto como chips con su icono y cuántos hay. */
 @Component({
   selector: 'app-asset-type-chips',
-  imports: [TooltipModule],
+  imports: [TranslocoPipe, TooltipModule],
   template: `
-    <ul class="types" aria-label="Assets por tipo">
+    <ul class="types" [attr.aria-label]="'projects.visuals.assets_por_tipo' | transloco">
       @for (t of shown(); track t.type) {
         <li [attr.data-type]="t.type" [class.compact]="compact()"
           [pTooltip]="compact() ? t.count + ' ' + labels[t.type] : undefined" tooltipPosition="top">
@@ -199,13 +210,13 @@ export class AssetTypeChips {
  */
 @Component({
   selector: 'app-severity-ring',
-  imports: [DecimalPipe, TooltipModule],
+  imports: [TranslocoPipe, DecimalPipe, TooltipModule],
   template: `
     <div class="ring" [style.background]="gradient()" role="img" [attr.aria-label]="summary()"
       [pTooltip]="summary()" tooltipPosition="top">
       <div class="hole">
         <span class="value" [class.ok]="!fixable()">{{ fixable() | number }}</span>
-        <span class="label">con parche</span>
+        <span class="label">{{ 'projects.visuals.con_parche' | transloco }}</span>
       </div>
     </div>
   `,
@@ -270,7 +281,7 @@ export class SeverityRing {
     const segments = severitySegments(this.stats().openFindings);
     const open = segments.length
       ? segments.map((s) => `${s.count} ${SEVERITY_LABELS[s.severity].toLowerCase()}`).join(', ')
-      : 'ninguno';
-    return `Hallazgos abiertos: ${open}. Críticas y altas con parche: ${this.fixable()}`;
+      : translate('projects.visuals.ninguno');
+    return translate('projects.visuals.hallazgos_abiertos_criticas_y', { open, fixable: this.fixable() });
   });
 }

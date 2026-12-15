@@ -296,7 +296,7 @@ describe('Caja fuerte de credenciales (e2e)', () => {
     });
     expect(res.statusCode).toBe(200);
     expect((await lastEvent('vault.revealed'))?.details).toMatchObject({
-      reason: '[omitido: contenía la credencial]',
+      reason: '[omitted: it contained the credential]',
       purpose: 'copy',
     });
   });
@@ -308,7 +308,7 @@ describe('Caja fuerte de credenciales (e2e)', () => {
     expect(other).toHaveLength(2);
     expect(other[0]).toMatchObject({
       assetId: inv.node,
-      message: expect.stringMatching(/reveló «root \(consola\)» \(consola\) de pve-lab/),
+      message: expect.stringMatching(/revealed «root \(consola\)» \(Console\) of pve-lab/),
     });
     expect((await page(admin)).items.some((n) => n.kind === 'vault_revealed')).toBe(false);
     expect((await page(editor)).items.some((n) => n.kind === 'vault_revealed')).toBe(false);

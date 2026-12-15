@@ -14,6 +14,8 @@ import { RECENT_AUTH, type RecentAuthRule } from './recent-auth.decorator.js';
  */
 const EXPECTED: Record<string, string> = {
   'DELETE /assets/:id': 'asset.purge',
+  'PATCH /assets/:id/connection': 'asset.connection_change',
+  'POST /assets/:id/merge-into-original': 'asset.merge_duplicate',
   'PATCH /users/:id': 'user.role_change',
   'POST /users/:id/deactivate': 'user.deactivate',
   'POST /users/:id/mfa/reset': 'user.mfa_reset',

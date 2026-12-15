@@ -97,14 +97,14 @@ export class MetricSampler {
   async run(
     job: Job<MetricsSampleJobData, MetricsSampleJobResult>,
   ): Promise<MetricsSampleJobResult> {
-    await reportProgress(job, 0, 'Calculando las muestras de hoy');
+    await reportProgress(job, 0, 'Computing today\'s samples');
     const result = await this.db.transaction((m) => this.sample(m));
     await reportProgress(
       job,
       100,
-      `Muestra del ${result.day}: ${result.scopes} ${result.scopes === 1 ? 'ámbito' : 'ámbitos'}` +
+      `Sample of ${result.day}: ${result.scopes} ${result.scopes === 1 ? 'scope' : 'scopes'}` +
         (result.compacted || result.deleted
-          ? ` · ${result.compacted} pasadas a semanales, ${result.deleted} borradas`
+          ? ` · ${result.compacted} rolled up into weekly, ${result.deleted} deleted`
           : ''),
     );
     return result;
@@ -177,7 +177,7 @@ export class MetricSampler {
       return job.id ?? null;
     } catch (error) {
       this.logger.warn(
-        `No se pudo encolar la muestra de métricas: ${(error as Error).name}`,
+        `Could not queue the metrics sample: ${(error as Error).name}`,
       );
       return null;
     }
@@ -203,7 +203,7 @@ export class MetricSampler {
           data: { reason: 'schedule' } satisfies MetricsSampleJobData,
         },
       );
-      this.logger.log(`Muestra de métricas programada cada ${hours} h`);
+      this.logger.log(`Metrics sample scheduled every ${hours} h`);
     }
     const [today] = (await this.db.query(
       `SELECT 1 FROM metric_samples WHERE day = ${TODAY} AND project_id IS NULL LIMIT 1`,

@@ -74,6 +74,10 @@ export class InventoryPolicy {
   @Column({ name: 'scan_periodic', type: 'boolean', nullable: true })
   scanPeriodic: boolean | null;
 
+  /** Avisos de accesos (issue #11). En la global, null = activado (columna añadida después). */
+  @Column({ name: 'auth_alerts', type: 'boolean', nullable: true })
+  authAlerts: boolean | null;
+
   /**
    * Lo que excluye del escaneo (tipos, patrones de nombre, assets; QoL-6b): sigue inventariado
    * pero no se escanea. null = nada. Se suman las de todas las reglas que alcanzan al asset.

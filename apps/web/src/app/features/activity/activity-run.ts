@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { DatePipe, Location } from '@angular/common';
 import {
   Component,
@@ -64,7 +65,7 @@ type Loaded<T> =
  */
 @Component({
   selector: 'app-activity-run',
-  imports: [
+  imports: [TranslocoPipe, 
     DatePipe,
     RouterLink,
     JobLogView,
@@ -141,7 +142,7 @@ export class ActivityRun {
           catchError((err: unknown) =>
             of<Loaded<RunDetail>>({
               state: 'error',
-              message: apiErrorMessage(err, 'No se pudo cargar la ejecución.'),
+              message: apiErrorMessage(err, translate('activity.run.no_se_pudo_cargar')),
             }),
           ),
           startWith<Loaded<RunDetail>>({ state: 'loading' }),
@@ -185,7 +186,7 @@ export class ActivityRun {
               catchError((err: unknown) =>
                 of<Loaded<JobRunLog>>({
                   state: 'error',
-                  message: apiErrorMessage(err, 'No se pudo cargar el log.'),
+                  message: apiErrorMessage(err, translate('activity.run.no_se_pudo_cargar_2')),
                 }),
               ),
               startWith<Loaded<JobRunLog>>({ state: 'loading' }),
@@ -198,11 +199,11 @@ export class ActivityRun {
 
   /**
    * El último mensaje, salvo en curso (va con la barra de progreso) o si solo repite el error
-   * (`Fallo: …`, que ya se ve arriba).
+   * (`Failed: …`, que ya se ve arriba; `Fallo: …` en las ejecuciones anteriores a la #6).
    */
   protected showMessage(run: JobRunSummary): boolean {
     if (!run.message || run.state === 'active') return false;
-    return !(run.state === 'failed' && run.message.startsWith('Fallo'));
+    return !(run.state === 'failed' && /^(Failed: |Fallo)/.test(run.message));
   }
 
   back(event: Event): void {

@@ -1,11 +1,11 @@
 <section class="dw" [attr.data-widget]="widget().type" [attr.data-widget-id]="widget().id" [attr.aria-label]="title()">
   <header class="dw-head">
     @if (editing()) {
-      <i class="bi bi-grip-vertical dw-handle" aria-hidden="true" title="Arrastra para mover"></i>
+      <i class="bi bi-grip-vertical dw-handle" aria-hidden="true" [title]="'dashboard.widgetHost.arrastra_para_mover' | transloco"></i>
     }
     <h2 class="dw-title"><i class="bi {{ def().icon }}" aria-hidden="true"></i> <span>{{ title() }}</span></h2>
     @if (chips().length) {
-      <ul class="dw-chips" aria-label="Filtros">
+      <ul class="dw-chips" [attr.aria-label]="'dashboard.widgetHost.filtros' | transloco">
         @for (c of chips(); track c.key) {
           <li [class.warn]="c.warn"><i class="bi {{ c.icon }}" aria-hidden="true"></i>{{ c.text }}</li>
         }
@@ -13,7 +13,7 @@
     }
     @if (editing()) {
       <p-button icon="bi bi-three-dots-vertical" [text]="true" [rounded]="true" size="small" severity="secondary"
-        [ariaLabel]="'Opciones de ' + title()" (onClick)="opts.toggle($event)" data-widget-menu />
+        [ariaLabel]="('dashboard.widgetHost.opciones_de' | transloco) + title()" (onClick)="opts.toggle($event)" data-widget-menu />
       <p-menu #opts [model]="menu()" [popup]="true" appendTo="body" />
     }
   </header>
@@ -27,7 +27,7 @@
         @if (loaded(); as l) {
           @if (l.state === 'error') {
             <p class="dw-error"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> {{ l.message }}
-              <p-button label="Reintentar" [text]="true" size="small" (onClick)="reload()" />
+              <p-button [label]="'dashboard.widgetHost.reintentar' | transloco" [text]="true" size="small" (onClick)="reload()" />
             </p>
           }
         }

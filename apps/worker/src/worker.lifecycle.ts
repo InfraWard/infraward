@@ -15,6 +15,7 @@ import { WorkerIdentity } from './redis/worker-identity.js';
 import { WorkerRedis } from './redis/redis.js';
 import { WorkDirCleaner } from './scan/work-dirs.js';
 import { SchemaGate } from './schema-gate.js';
+import { signalSuffix } from './shutdown-signal.js';
 
 /**
  * Arranque y parada ordenados de la réplica (DESIGN §20).
@@ -50,7 +51,7 @@ export class WorkerLifecycle
       .clean()
       .catch((error: unknown) =>
         this.logger.warn(
-          `No se pudieron limpiar los temporales: ${(error as Error).name}`,
+          `Could not clean up the temporary files: ${(error as Error).name}`,
         ),
       );
     const queues = this.pool.start(name);
@@ -60,11 +61,11 @@ export class WorkerLifecycle
     const summary = Object.entries(queues)
       .map(([queue, n]) => `${queue}×${n}`)
       .join(', ');
-    this.logger.log(`Worker listo: ${name} (${this.identity.host}): ${summary}`);
+    this.logger.log(`Worker ready: ${name} (${this.identity.host}): ${summary}`);
   }
 
   async beforeApplicationShutdown(signal?: string): Promise<void> {
-    this.logger.log(`Parando${signal ? ` (${signal})` : ''}`);
+    this.logger.log(`Stopping${signalSuffix(signal)}`);
     await this.leader.stop();
     await this.pool.stop(
       this.config.get('WORKER_SHUTDOWN_GRACE', { infer: true }) * 1000,
@@ -73,6 +74,6 @@ export class WorkerLifecycle
   }
 
   onApplicationShutdown(signal?: string): void {
-    this.logger.log(`Worker detenido${signal ? ` (${signal})` : ''}`);
+    this.logger.log(`Worker detenido${signalSuffix(signal)}`);
   }
 }

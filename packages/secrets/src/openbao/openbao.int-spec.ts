@@ -120,7 +120,7 @@ describe('OpenBaoSecretProvider contra OpenBao', () => {
     const error = await p.get('x', 'y').catch((e: unknown) => e);
     expect(error).toBeInstanceOf(SecretError);
     expect(error).toMatchObject({ code: 'provider_error' });
-    expect((error as Error).message).toMatch(/permiso denegado/);
+    expect((error as Error).message).toMatch(/permission denied/);
   });
 
   it('renueva el token antes de caducar y vuelve a entrar al llegar a token_max_ttl', async () => {

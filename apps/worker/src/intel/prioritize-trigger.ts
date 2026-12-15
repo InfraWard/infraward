@@ -41,7 +41,7 @@ export class PrioritizeTrigger {
       );
     } catch (error) {
       this.logger.warn(
-        `No se pudo pedir el recálculo de prioridades (${reason}): ${(error as Error).name}`,
+        `Could not request the priority recalculation (${reason}): ${(error as Error).name}`,
       );
     }
   }

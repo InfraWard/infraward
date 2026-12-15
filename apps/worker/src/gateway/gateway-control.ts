@@ -35,7 +35,7 @@ export class GatewayControl {
   async start(gatewayName: string): Promise<void> {
     this.subscriber = this.redis.client.duplicate();
     this.subscriber.on('error', (error: Error) =>
-      this.logger.warn(`Canal de control: ${error.message}`),
+      this.logger.warn(`Control channel: ${error.message}`),
     );
     this.subscriber.on('message', (_channel: string, raw: string) => this.onMessage(raw));
     await this.subscriber.subscribe(TERMINAL_CONTROL_CHANNEL);
@@ -62,7 +62,7 @@ export class GatewayControl {
       const { revoke } = await this.api.heartbeat({ gateway: gatewayName, sessions });
       this.server.revoke(revoke);
     } catch (error) {
-      this.logger.warn(`Latido sin respuesta de la API: ${(error as Error).message}`);
+      this.logger.warn(`Heartbeat without response from the API: ${(error as Error).message}`);
     } finally {
       this.beating = false;
     }

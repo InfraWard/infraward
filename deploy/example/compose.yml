@@ -133,6 +133,11 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD_REF: ${SMTP_PASSWORD_REF:-}
       SMTP_FROM: ${SMTP_FROM:-}
+      # Avisos de accesos (DESIGN §19): IPs (separadas por comas) desde las que InfraWard entra por
+      # SSH además de la que ve cada servidor al recoger. Solo hace falta si el gateway o alguna
+      # réplica del worker sale por otra dirección (otro host, NAT, bastión); si no, sus sesiones
+      # de terminal avisarían como «login desde una red nueva».
+      AUTH_OWN_SOURCES: ${AUTH_OWN_SOURCES:-}
     secrets:
       - master_key
       - redis_password
@@ -190,15 +195,17 @@ services:
         condition: service_healthy
 
   postgres:
-    image: docker.io/library/postgres:18-alpine
+    image: docker.io/library/postgres:18
     restart: unless-stopped
-    # Directamente con el usuario postgres (data/postgres es 70:70, ver init.sh): el entrypoint no
-    # necesita root para arreglar propietarios.
-    user: "70:70"
+    # Imagen Debian (glibc), no Alpine: para datos creados con postgres:18-alpine, ver README,
+    # «Migrar desde postgres:18-alpine».
+    # Directamente con el usuario postgres de la imagen (data/postgres es 999:999, ver init.sh): el
+    # entrypoint no necesita root para arreglar propietarios.
+    user: "999:999"
     <<: *hardening
     tmpfs:
-      - /var/run/postgresql:uid=70,gid=70,mode=0775
-      - /tmp:uid=70,gid=70,mode=0700
+      - /var/run/postgresql:uid=999,gid=999,mode=0775
+      - /tmp:uid=999,gid=999,mode=0700
     # Solo la red interna: sin puerto publicado ni salida.
     networks: [backend]
     environment:

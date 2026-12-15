@@ -28,17 +28,20 @@ const web1: Asset = {
     infraward: { warnings: ['ss no disponible: sin puertos'], sudoersOutdated: false },
   },
   connection: null,
+  previousConnection: null,
+  connectionSuggestion: null,
   credentials: {},
   sshAuth: 'static_key',
   hostKeyFingerprint: null,
   adminAccess: null,
   duplicateOfId: null,
   effectivePolicy: {
-    values: { reconcileIntervalMinutes: 360, scanEnabled: true, scanPeriodic: true },
+    values: { reconcileIntervalMinutes: 360, scanEnabled: true, scanPeriodic: true, authAlerts: true },
     sources: {
       reconcileIntervalMinutes: { kind: 'global' },
       scanEnabled: { kind: 'global' },
       scanPeriodic: { kind: 'global' },
+      authAlerts: { kind: 'global' as const },
     },
   },
   missingRuns: 0,
@@ -87,6 +90,7 @@ describe('AssetDetail', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
+        ConfirmationService,
         MessageService,
       ],
     });
@@ -150,11 +154,12 @@ describe('AssetDetail', () => {
     // Política de inventario: valor efectivo y de dónde sale; se reconcilia con su raíz.
     http.expectOne('/api/assets/web1/policy').flush({
       effective: {
-        values: { reconcileIntervalMinutes: 60, scanEnabled: false, scanPeriodic: true },
+        values: { reconcileIntervalMinutes: 60, scanEnabled: false, scanPeriodic: true, authAlerts: true },
         sources: {
           reconcileIntervalMinutes: { kind: 'inherited', assetId: 'pve', assetName: 'pve-pruebas' },
           scanEnabled: { kind: 'inherited', assetId: 'pve', assetName: 'pve-pruebas' },
           scanPeriodic: { kind: 'tag', tag: 'lab' },
+          authAlerts: { kind: 'global' as const },
         },
       },
       rule: null,
@@ -206,7 +211,12 @@ describe('AssetDetail', () => {
     http
       .expectOne('/api/assets/web1/terminal')
       .flush({ allowed: false, available: false, reason: null, host: null, account: null });
+    // Avisos tempranos del asset (issue #5): sin ninguno, nada.
+    http
+      .expectOne((r) => r.url === '/api/vulnerabilities/early-warnings')
+      .flush({ items: [], total: 0 });
     await fixture.whenStable();
+    expect(el.querySelector('[data-warning="early-warnings"]')).toBeNull();
     expect(el.querySelector('[data-section="served-domains"]')).toBeNull();
     expect(el.querySelector('[data-action="terminal"]')).toBeNull();
     http.verify();
@@ -332,11 +342,12 @@ describe('AssetDetail', () => {
     const { fixture, el } = await renderServer('admin', {
       duplicateOfId: 'pve',
       effectivePolicy: {
-        values: { reconcileIntervalMinutes: 360, scanEnabled: true, scanPeriodic: true },
+        values: { reconcileIntervalMinutes: 360, scanEnabled: true, scanPeriodic: true, authAlerts: true },
         sources: {
           reconcileIntervalMinutes: { kind: 'global' },
           scanEnabled: { kind: 'global' },
           scanPeriodic: { kind: 'global' },
+          authAlerts: { kind: 'global' as const },
         },
       },
       missingRuns: 0,
@@ -363,11 +374,12 @@ describe('AssetDetail', () => {
     const { el } = await renderServer('viewer', {
       duplicateOfId: 'pve',
       effectivePolicy: {
-        values: { reconcileIntervalMinutes: 360, scanEnabled: true, scanPeriodic: true },
+        values: { reconcileIntervalMinutes: 360, scanEnabled: true, scanPeriodic: true, authAlerts: true },
         sources: {
           reconcileIntervalMinutes: { kind: 'global' },
           scanEnabled: { kind: 'global' },
           scanPeriodic: { kind: 'global' },
+          authAlerts: { kind: 'global' as const },
         },
       },
       missingRuns: 0,

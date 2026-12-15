@@ -225,7 +225,7 @@ describe('Dominios (e2e)', () => {
       hasToken: true,
       secretProvider: 'local',
       domains: 0,
-      verify: { ok: false, error: 'HTTP 401 (código 1000)' },
+      verify: { ok: false, error: 'HTTP 401 (code 1000)' },
     });
     expect(created.body).not.toContain(BAD_TOKEN);
     // El token, cifrado en local_secrets y solo como referencia en el asset.
@@ -422,7 +422,7 @@ describe('Dominios (e2e)', () => {
     api.state.token = TOKEN;
     expect((await request('GET', `/jobs/${id}`)).json<JobStatus>()).toMatchObject({
       state: 'failed',
-      failedReason: 'No se pudo listar los dominios: HTTP 401 (código 1000)',
+      failedReason: 'Could not list the domains: HTTP 401 (code 1000)',
     });
     expect((await byName('www.ejemplo.test · CNAME')).status).toBe('active');
   });
@@ -448,7 +448,7 @@ describe('Dominios (e2e)', () => {
     const expiry = notes.items.filter((n) => n.kind === 'expiry_warning');
     expect(expiry).toHaveLength(before + 1);
     // El certificado (20 días) cruza ahora el de 60; el dominio (5), el de 60 y el de 7.
-    expect(expiry[0].message).toContain('ejemplo.test (dominio) caduca en 5 días');
+    expect(expiry[0].message).toContain('ejemplo.test (domain) expires in 5 days');
     expect(expiry[0].total).toBe(2);
     const dash = (await request('GET', '/dashboard')).json<DashboardSummary>();
     expect([dash.attention.domainsExpiring.count, dash.attention.certificatesExpiring.count]).toEqual([1, 1]);

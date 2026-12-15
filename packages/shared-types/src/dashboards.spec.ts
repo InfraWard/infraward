@@ -91,7 +91,7 @@ describe('validateDashboardLayout', () => {
     const overlap = validateDashboardLayout(layout(w(), w({ id: 'b', x: 2 })));
     expect(overlap).toEqual({
       ok: false,
-      error: 'Los widgets a y b se solapan',
+      error: 'The widgets a and b overlap',
     });
     const many = Array.from({ length: DASHBOARD_MAX_WIDGETS + 1 }, (_, i) =>
       w({ id: `w${i}`, x: 0, y: i * 5 }),

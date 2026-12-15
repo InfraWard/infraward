@@ -1,3 +1,6 @@
+import { plural } from '../../../core/i18n/i18n';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { translate } from '@jsverse/transloco';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -29,7 +32,7 @@ import { AssetSample } from './counter-widgets';
 /** Lista de CVE con su puntuación, severidad, assets y porqué. */
 @Component({
   selector: 'app-vulnerability-rows',
-  imports: [RouterLink, PriorityReasons, PriorityScore],
+  imports: [TranslocoPipe, RouterLink, PriorityReasons, PriorityScore],
   template: `
     <ul class="dw-vulns">
       @for (v of items(); track v.vulnerabilityId) {
@@ -41,7 +44,7 @@ import { AssetSample } from './counter-widgets';
             >
             <span class="dw-muted">
               · {{ v.severity }} · {{ v.assets }}
-              {{ v.assets === 1 ? 'asset' : 'assets' }}</span
+              {{ v.assets === 1 ? ('dashboard.listWidgets.asset' | transloco) : ('dashboard.listWidgets.assets' | transloco) }}</span
             >
             <app-priority-reasons [reasons]="v.priority.reasons" [max]="3" />
           </div>
@@ -56,7 +59,7 @@ export class VulnerabilityRows {
 
 @Component({
   selector: 'app-top-vulnerabilities-widget',
-  imports: [DecimalPipe, RouterLink, VulnerabilityRows],
+  imports: [TranslocoPipe, DecimalPipe, RouterLink, VulnerabilityRows],
   template: `
     @if (data().items.length) {
       <app-vulnerability-rows [items]="data().items" />
@@ -65,11 +68,11 @@ export class VulnerabilityRows {
         [routerLink]="links().vulnerabilities.path"
         [queryParams]="links().vulnerabilities.queryParams"
       >
-        Ver los {{ data().total | number }} en la lista por prioridad
+        {{ 'dashboard.listWidgets.ver_los_en_la' | transloco: { total: (data().total | number) } }}
         <i class="bi bi-arrow-right" aria-hidden="true"></i>
       </a>
     } @else {
-      <p class="dw-muted">Nada con esta prioridad o más.</p>
+      <p class="dw-muted">{{ 'dashboard.listWidgets.nada_con_esta_prioridad' | transloco }}</p>
     }
   `,
 })
@@ -80,20 +83,19 @@ export class TopVulnerabilitiesWidget {
 
 @Component({
   selector: 'app-new-vulnerabilities-widget',
-  imports: [DatePipe, DecimalPipe, RouterLink, VulnerabilityRows],
+  imports: [TranslocoPipe, DatePipe, DecimalPipe, RouterLink, VulnerabilityRows],
   template: `
     @let d = data();
     <p class="dw-summary">
       <strong>{{ d.total | number }}</strong>
-      {{ d.total === 1 ? 'CVE nuevo' : 'CVE nuevos' }}
+      {{ d.total === 1 ? ('dashboard.listWidgets.cve_nuevo' | transloco) : ('dashboard.listWidgets.cve_nuevos' | transloco) }}
       @if (d.kev) {
         ·
         <span class="dw-critical"
-          ><i class="bi bi-fire" aria-hidden="true"></i> {{ d.kev }} en
-          KEV</span
+          ><i class="bi bi-fire" aria-hidden="true"></i> {{ 'dashboard.listWidgets.en_kev' | transloco: { kev: d.kev } }}</span
         >
       }
-      <span class="dw-muted"> · desde {{ d.since | date: 'short' }}</span>
+      <span class="dw-muted"> {{ 'dashboard.listWidgets.desde' | transloco: { since: (d.since | date: 'short') } }}</span>
     </p>
     @if (d.items.length) {
       <app-vulnerability-rows [items]="d.items" />
@@ -103,7 +105,7 @@ export class TopVulnerabilitiesWidget {
           [routerLink]="links().newVulnerabilities.path"
           [queryParams]="links().newVulnerabilities.queryParams"
         >
-          Ver los nuevos en la lista
+          {{ 'dashboard.listWidgets.ver_los_nuevos_en' | transloco }}
           <i class="bi bi-arrow-right" aria-hidden="true"></i>
         </a>
       }
@@ -125,29 +127,29 @@ function attentionText(kind: AttentionKind, n: number, days: number): string {
   const one = n === 1;
   switch (kind) {
     case 'duplicates':
-      return `${n} ${one ? 'servidor duplicado' : 'servidores duplicados'} (ya en el inventario con otro nombre)`;
+      return translate('dashboard.listWidgets.ya_en_el_inventario', { n, duplicados: one ? translate('dashboard.listWidgets.servidor_duplicado') : translate('dashboard.listWidgets.servidores_duplicados') });
     case 'certificatesExpiring':
-      return `${n} ${one ? 'certificado caducado o a punto' : 'certificados caducados o a punto'} de caducar (menos de ${days} días)`;
+      return translate('dashboard.listWidgets.de_caducar_menos_de', { n, punto: one ? translate('dashboard.listWidgets.certificado_caducado_o_a') : translate('dashboard.listWidgets.certificados_caducados_o_a'), days });
     case 'domainsExpiring':
-      return `${n} ${one ? 'dominio caducado o a punto' : 'dominios caducados o a punto'} de caducar (menos de ${days} días)`;
+      return translate('dashboard.listWidgets.de_caducar_menos_de', { n, punto: one ? translate('dashboard.listWidgets.dominio_caducado_o_a') : translate('dashboard.listWidgets.dominios_caducados_o_a'), days });
     case 'dnsDangling':
-      return `${n} ${one ? 'registro DNS colgante' : 'registros DNS colgantes'} (posible subdomain takeover o destino retirado)`;
+      return translate('dashboard.listWidgets.posible_subdomain_takeover_o', { n, colgantes: one ? translate('dashboard.listWidgets.registro_dns_colgante') : translate('dashboard.listWidgets.registros_dns_colgantes') });
     case 'dnsUnknown':
-      return `${n} ${one ? 'registro DNS apunta' : 'registros DNS apuntan'} a IPs públicas que no están en el inventario (informativo)`;
+      return translate('dashboard.listWidgets.a_ips_publicas_que', { n, apuntan: one ? translate('dashboard.listWidgets.registro_dns_apunta') : translate('dashboard.listWidgets.registros_dns_apuntan') });
     case 'clones':
-      return `${n} ${one ? 'servidor clonado' : 'servidores clonados'} con el machine-id sin regenerar`;
+      return plural('dashboard.listWidgets.clones', n);
     case 'sshCaOutdated':
-      return `CA SSH desactualizada en ${n} ${one ? 'servidor' : 'servidores'}`;
+      return translate('dashboard.listWidgets.ca_ssh_desactualizada_en', { n, servidores: one ? translate('dashboard.listWidgets.servidor') : translate('dashboard.listWidgets.servidores') });
     case 'sshdPasswordLogin':
-      return `${n} ${one ? 'servidor o CT admite' : 'servidores o CT admiten'} root o contraseñas por SSH`;
+      return translate('dashboard.listWidgets.root_o_contrasenas_por', { n, admiten: one ? translate('dashboard.listWidgets.servidor_o_ct_admite') : translate('dashboard.listWidgets.servidores_o_ct_admiten') });
     case 'vaultRotationOverdue':
-      return `${n} ${one ? 'credencial sin rotar' : 'credenciales sin rotar'} en el plazo (caja fuerte)`;
+      return translate('dashboard.listWidgets.en_el_plazo_caja', { n, rotar: one ? translate('dashboard.listWidgets.credencial_sin_rotar') : translate('dashboard.listWidgets.credenciales_sin_rotar') });
     case 'sudoersOutdated':
-      return `Sudoers desactualizado en ${n} ${one ? 'servidor' : 'servidores'}`;
+      return translate('dashboard.listWidgets.sudoers_desactualizado_en', { n, servidores: one ? translate('dashboard.listWidgets.servidor') : translate('dashboard.listWidgets.servidores') });
     case 'partialCollection':
-      return `Recolección parcial en ${n} ${one ? 'asset' : 'assets'}`;
+      return translate('dashboard.listWidgets.recoleccion_parcial_en', { n, assets: one ? translate('dashboard.listWidgets.asset') : translate('dashboard.listWidgets.assets') });
     case 'failedJobs':
-      return `Tareas fallidas en ${n} ${one ? 'asset' : 'assets'} (24 h)`;
+      return translate('dashboard.listWidgets.tareas_fallidas_en_24', { n, assets: one ? translate('dashboard.listWidgets.asset') : translate('dashboard.listWidgets.assets') });
   }
 }
 
@@ -168,11 +170,11 @@ const ATTENTION_ICONS: Record<AttentionKind, string> = {
 
 @Component({
   selector: 'app-attention-widget',
-  imports: [RouterLink, AssetSample],
+  imports: [TranslocoPipe, RouterLink, AssetSample],
   template: `
     @if (rows().length === 0) {
       <p class="dw-ok">
-        <i class="bi bi-check-circle" aria-hidden="true"></i> Nada pendiente.
+        <i class="bi bi-check-circle" aria-hidden="true"></i> {{ 'dashboard.listWidgets.nada_pendiente' | transloco }}
       </p>
     }
     @for (r of rows(); track r.kind) {
@@ -218,7 +220,7 @@ export class AttentionWidget {
 
 @Component({
   selector: 'app-expirations-widget',
-  imports: [DatePipe, RouterLink, TagModule],
+  imports: [TranslocoPipe, DatePipe, RouterLink, TagModule],
   template: `
     @let d = data();
     @if (d.items.length) {
@@ -239,14 +241,12 @@ export class AttentionWidget {
       </ul>
       @if (d.total > d.items.length) {
         <p class="dw-muted">
-          y {{ d.total - d.items.length }} más en menos de
-          {{ d.horizonDays }} días
+          {{ 'dashboard.listWidgets.y_mas_en_menos' | transloco: { items: (d.total - d.items.length), horizonDays: d.horizonDays } }}
         </p>
       }
     } @else {
       <p class="dw-ok">
-        <i class="bi bi-check-circle" aria-hidden="true"></i> Nada caduca en
-        menos de {{ d.horizonDays }} días.
+        <i class="bi bi-check-circle" aria-hidden="true"></i> {{ 'dashboard.listWidgets.nada_caduca_en_menos' | transloco: { horizonDays: d.horizonDays } }}
       </p>
     }
   `,
@@ -256,9 +256,9 @@ export class ExpirationsWidget {
   protected readonly icons: Readonly<Record<string, string>> = ASSET_TYPE_ICONS;
 
   protected left(days: number): string {
-    if (days < 0) return 'Caducado';
-    if (days === 0) return 'Hoy';
-    return days === 1 ? '1 día' : `${days} días`;
+    if (days < 0) return translate('dashboard.listWidgets.caducado');
+    if (days === 0) return translate('dashboard.listWidgets.hoy');
+    return days === 1 ? translate('dashboard.listWidgets.1_dia') : translate('dashboard.listWidgets.dias', { days });
   }
 
   /** Rojo por debajo del umbral menor (o caducado), ámbar por debajo del mayor. */
@@ -274,7 +274,7 @@ export class ExpirationsWidget {
 
 @Component({
   selector: 'app-recent-activity-widget',
-  imports: [DatePipe, RouterLink, TagModule],
+  imports: [TranslocoPipe, DatePipe, RouterLink, TagModule],
   template: `
     @if (data().items.length) {
       <ul class="dw-rows">
@@ -301,11 +301,11 @@ export class ExpirationsWidget {
         }
       </ul>
       <a class="dw-more" [routerLink]="links().activity.path"
-        >Ver toda la actividad
+        >{{ 'dashboard.listWidgets.ver_toda_la_actividad' | transloco }}
         <i class="bi bi-arrow-right" aria-hidden="true"></i
       ></a>
     } @else {
-      <p class="dw-muted">Aún no hay actividad.</p>
+      <p class="dw-muted">{{ 'dashboard.listWidgets.aun_no_hay_actividad' | transloco }}</p>
     }
   `,
 })

@@ -135,13 +135,15 @@ export function describeCommand(file: string, args: readonly string[]): string {
   if (bin === 'ssh') return describeSsh(args);
   if (bin === 'ssh-keyscan') {
     const port = args[args.indexOf('-p') + 1];
-    return `ssh-keyscan ${args.at(-1) ?? ''}${args.includes('-p') && port ? `:${port}` : ''}`;
+    const portSuffix = args.includes('-p') && port ? `:${port}` : '';
+    return `ssh-keyscan ${args.at(-1) ?? ''}${portSuffix}`;
   }
   if (bin.startsWith('ansible-playbook')) {
     const playbook = args.findLast((a) => a.endsWith('.yml'));
     const vars = args[args.indexOf('-e') + 1] ?? '';
     const via = /"infraward_via":"(\w+)"/.exec(vars)?.[1];
-    return `${bin} ${playbook ? basename(playbook) : ''}${via ? ` (conexión ${via})` : ''}`.trim();
+    const viaSuffix = via ? ` (connection ${via})` : '';
+    return `${bin} ${playbook ? basename(playbook) : ''}${viaSuffix}`.trim();
   }
   return clipText(
     [bin, ...args.map((a) => clipText(shortPath(a), 120))].join(' '),
@@ -173,9 +175,11 @@ function describeSsh(args: readonly string[]): string {
   }
   const host = args[i] ?? '';
   const remote = args.slice(i + 1).join(' ');
-  const target = `${user ? `${user}@` : ''}${host}${port ? `:${port}` : ''}`;
+  const userPrefix = user ? `${user}@` : '';
+  const portSuffix = port ? `:${port}` : '';
+  const target = `${userPrefix}${host}${portSuffix}`;
   if (control) return `ssh -O ${control} ${target}`.trim();
-  if (master && !remote) return `ssh (conexión maestra) ${target}`;
+  if (master && !remote) return `ssh (master connection) ${target}`;
   return clipText(`ssh ${target} ${clipText(remote, 500)}`.trim(), 600);
 }
 
@@ -202,7 +206,7 @@ export function ansibleLines(
     const task = /^(TASK|PLAY|RUNNING HANDLER) \[(.*)\]/.exec(line);
     if (task) {
       if (task[1] !== 'PLAY')
-        out.push({ level: 'debug', text: `Tarea: ${task[2]}` });
+        out.push({ level: 'debug', text: `Task: ${task[2]}` });
       continue;
     }
     if (/^PLAY RECAP/.test(line)) {
@@ -212,7 +216,7 @@ export function ansibleLines(
     if (recap) {
       out.push({
         level: /failed=[1-9]|unreachable=[1-9]/.test(line) ? 'warn' : 'info',
-        text: `Resumen: ${line.replace(/\s+/g, ' ').trim()}`,
+        text: `Summary: ${line.replace(/\s+/g, ' ').trim()}`,
       });
       continue;
     }
@@ -227,7 +231,7 @@ export function ansibleLines(
       else if (what === '...ignoring')
         out.push({
           level: 'warn',
-          text: 'Fallo ignorado (la tarea lo admite)',
+          text: 'Failure ignored (the task allows it)',
         });
       continue;
     }
@@ -248,7 +252,7 @@ export function tailLines(text: string, max = OUTPUT_MAX_LINES): string[] {
     .filter((l) => l.trim());
   return lines.length > max
     ? [
-        `(${lines.length - max} líneas anteriores omitidas)`,
+        `(${lines.length - max} earlier lines omitted)`,
         ...lines.slice(-max),
       ]
     : lines;
@@ -270,7 +274,7 @@ export function ansibleFailure(line: string): string {
     };
     const parts = [head];
     if (typeof parsed.msg === 'string') parts.push(parsed.msg);
-    if (typeof parsed.rc === 'number') parts.push(`(código ${parsed.rc})`);
+    if (typeof parsed.rc === 'number') parts.push(`(code ${parsed.rc})`);
     if (typeof parsed.stderr === 'string' && parsed.stderr.trim())
       parts.push(`stderr: ${parsed.stderr.trim().slice(-1000)}`);
     return parts.join(' ');

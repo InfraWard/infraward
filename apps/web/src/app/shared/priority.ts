@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { Component, computed, input } from '@angular/core';
 import {
   NOISE_REASON_CODES,
@@ -40,7 +41,7 @@ const STRONG: ReadonlySet<PriorityReasonCode> = new Set([
 
 /** Explicación completa (tooltip, accesible). */
 export function priorityTitle(p: PriorityInfo): string {
-  return `Prioridad ${p.score} (${PRIORITY_BAND_LABELS[p.band].toLowerCase()}): ${priorityExplanation(p.reasons, 20)}`;
+  return translate('shared.priority.prioridad', { score: p.score, toLowerCase: PRIORITY_BAND_LABELS[p.band].toLowerCase(), priorityExplanation: priorityExplanation(p.reasons, 20) });
 }
 
 /**
@@ -49,7 +50,7 @@ export function priorityTitle(p: PriorityInfo): string {
  */
 @Component({
   selector: 'app-priority-score',
-  imports: [TooltipModule],
+  imports: [TranslocoPipe, TooltipModule],
   template: `
     @if (priority(); as p) {
       <span
@@ -67,7 +68,7 @@ export function priorityTitle(p: PriorityInfo): string {
         }
       </span>
     } @else {
-      <span class="none" title="Prioridad aún sin calcular">—</span>
+      <span class="none" [title]="'shared.priority.prioridad_aun_sin_calcular' | transloco">—</span>
     }
   `,
   styles: `

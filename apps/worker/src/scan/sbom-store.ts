@@ -3,8 +3,14 @@ import { createHash } from 'node:crypto';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import type { DataSource, EntityManager } from 'typeorm';
 import { syncFindings, type FindingsSyncResult } from './findings-sync.js';
-import type { ParsedSbom } from './sbom.js';
+import { parseCycloneDx, type ParsedSbom, type SbomPackage } from './sbom.js';
 import type { TrivyScan } from './trivy-report.js';
+
+/**
+ * Qué guarda `packages` de cada SBOM: 2 = también el paquete de origen (issue #5). Los anteriores
+ * se rellenan al re-evaluarlos (`backfillPackageSources`).
+ */
+export const PACKAGES_SCHEMA = 2;
 
 /** Paquetes por INSERT (jsonb_to_recordset). */
 const PACKAGE_BATCH = 2000;
@@ -30,15 +36,17 @@ export async function saveSbom(
   const contentSha256 = createHash('sha256').update(content).digest('hex');
   const [row]: { id: string }[] = await m.query(
     `INSERT INTO sboms (asset_id, source, spec_version, content, content_sha256, packages_sha256,
-                        size_bytes, package_count, os_family, os_name, trivy_version, generated_at)
-     VALUES ($1, $2::sbom_source, $3, $4, $5, $6, $7, $8, $9, $10, $11, now())
+                        size_bytes, package_count, os_family, os_name, trivy_version, generated_at,
+                        packages_schema)
+     VALUES ($1, $2::sbom_source, $3, $4, $5, $6, $7, $8, $9, $10, $11, now(), $12)
      ON CONFLICT (asset_id) DO UPDATE SET
        source = EXCLUDED.source, spec_version = EXCLUDED.spec_version,
        content = EXCLUDED.content, content_sha256 = EXCLUDED.content_sha256,
        packages_sha256 = EXCLUDED.packages_sha256, size_bytes = EXCLUDED.size_bytes,
        package_count = EXCLUDED.package_count, os_family = EXCLUDED.os_family,
        os_name = EXCLUDED.os_name, trivy_version = EXCLUDED.trivy_version,
-       generated_at = EXCLUDED.generated_at, evaluated_at = NULL, db_updated_at = NULL,
+       generated_at = EXCLUDED.generated_at, packages_schema = EXCLUDED.packages_schema,
+       evaluated_at = NULL, db_updated_at = NULL,
        vulnerability_count = NULL, evaluation_error = NULL, updated_at = now()
      RETURNING id`,
     [
@@ -53,22 +61,52 @@ export async function saveSbom(
       parsed.os?.family ?? null,
       parsed.os?.name || null,
       parsed.trivyVersion,
+      PACKAGES_SCHEMA,
     ],
   );
   await m.query('DELETE FROM packages WHERE asset_id = $1', [assetId]);
-  for (let i = 0; i < parsed.packages.length; i += PACKAGE_BATCH)
-    await m.query(
-      `INSERT INTO packages (asset_id, sbom_id, name, version, ecosystem, purl, pkg_path)
-       SELECT $1, $2, x.name, x.version, x.ecosystem, x.purl, x."pkgPath"
-         FROM jsonb_to_recordset($3::jsonb)
-           AS x(name text, version text, ecosystem text, purl text, "pkgPath" text)`,
-      [
-        assetId,
-        row.id,
-        JSON.stringify(parsed.packages.slice(i, i + PACKAGE_BATCH)),
-      ],
-    );
+  await insertPackages(m, assetId, row.id, parsed.packages);
   return { id: row.id, assetId, contentSha256 };
+}
+
+async function insertPackages(
+  m: EntityManager,
+  assetId: string,
+  sbomId: string,
+  packages: readonly SbomPackage[],
+): Promise<void> {
+  for (let i = 0; i < packages.length; i += PACKAGE_BATCH)
+    await m.query(
+      `INSERT INTO packages (asset_id, sbom_id, name, version, ecosystem, purl, pkg_path,
+                             src_name, src_version)
+       SELECT $1, $2, x.name, x.version, x.ecosystem, x.purl, x."pkgPath", x."srcName",
+              x."srcVersion"
+         FROM jsonb_to_recordset($3::jsonb)
+           AS x(name text, version text, ecosystem text, purl text, "pkgPath" text,
+                "srcName" text, "srcVersion" text)`,
+      [assetId, sbomId, JSON.stringify(packages.slice(i, i + PACKAGE_BATCH))],
+    );
+}
+
+/**
+ * Vuelve a escribir los paquetes de un SBOM guardado antes de `PACKAGES_SCHEMA` 2, leyéndolos de
+ * su contenido (sin escanear nada). Si lo reemplazó un escaneo entretanto, no toca nada.
+ */
+export async function backfillPackageSources(
+  m: EntityManager,
+  sbom: StoredSbom,
+  json: string,
+): Promise<boolean> {
+  const [locked]: { id: string }[] = await m.query(
+    `SELECT id FROM sboms WHERE id = $1 AND content_sha256 = $2 FOR UPDATE`,
+    [sbom.id, sbom.contentSha256],
+  );
+  if (!locked) return false;
+  const parsed = parseCycloneDx(json);
+  await m.query('DELETE FROM packages WHERE sbom_id = $1', [sbom.id]);
+  await insertPackages(m, sbom.assetId, sbom.id, parsed.packages);
+  await m.query('UPDATE sboms SET packages_schema = $2 WHERE id = $1', [sbom.id, PACKAGES_SCHEMA]);
+  return true;
 }
 
 /** SBOM guardado de un asset (sin contenido), o null. */

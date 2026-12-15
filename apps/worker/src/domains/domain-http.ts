@@ -27,8 +27,8 @@ export async function getJson(
     const name = (error as Error).name;
     throw new DomainApiError(
       name === 'TimeoutError' || name === 'AbortError'
-        ? `sin respuesta en ${timeoutMs} ms`
-        : 'no se pudo conectar',
+        ? `no response in ${timeoutMs} ms`
+        : 'could not connect',
       null,
     );
   }
@@ -36,16 +36,17 @@ export async function getJson(
   try {
     const text = await res.text();
     if (text.length > MAX_BODY_BYTES)
-      throw new DomainApiError('respuesta demasiado grande', res.status);
+      throw new DomainApiError('response too large', res.status);
     body = text ? JSON.parse(text) : null;
   } catch (error) {
     if (error instanceof DomainApiError) throw error;
-    if (res.ok) throw new DomainApiError('respuesta que no es JSON', res.status);
+    if (res.ok) throw new DomainApiError('response that is not JSON', res.status);
   }
   if (!res.ok) {
     const code = providerCode(body);
+    const detail = code === null ? '' : ` (code ${code})`;
     throw new DomainApiError(
-      `HTTP ${res.status}${code === null ? '' : ` (código ${code})`}`,
+      `HTTP ${res.status}${detail}`,
       res.status,
       code,
     );

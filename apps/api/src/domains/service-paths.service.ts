@@ -1,3 +1,4 @@
+import { apiError } from '../common/api-error.js';
 import {
   BadRequestException,
   ConflictException,
@@ -64,7 +65,7 @@ export class ServicePathsService {
   async pathOf(recordId: string): Promise<ServicePathView> {
     const record = await this.asset(recordId);
     if (record.type !== 'dns_record')
-      throw new BadRequestException('Solo los registros DNS tienen camino');
+      throw new BadRequestException(apiError('path.only_dns_records', 'Only DNS records have a path'));
     const [view] = await this.views([recordId]);
     return view;
   }
@@ -73,7 +74,7 @@ export class ServicePathsService {
   async pathsOfDomain(domainId: string): Promise<DomainServicePaths> {
     const domain = await this.asset(domainId);
     if (domain.type !== 'domain')
-      throw new BadRequestException('No es un dominio');
+      throw new BadRequestException(apiError('path.not_a_domain', 'It is not a domain'));
     const rows: { id: string }[] = await this.db.query(
       `SELECT a.id FROM asset_relations r JOIN assets a ON a.id = r.child_id
         WHERE r.parent_id = $1 AND r.type = 'contains' AND a.type = 'dns_record'
@@ -143,15 +144,15 @@ export class ServicePathsService {
     await this.db.transaction(async (m) => {
       const record = await this.asset(recordId, m);
       if (record.type !== 'dns_record')
-        throw new BadRequestException('Solo los registros DNS tienen camino');
+        throw new BadRequestException(apiError('path.only_dns_records', 'Only DNS records have a path'));
       const target = await m.findOne(Asset, {
         where: { id: targetId },
         select: { id: true, name: true, type: true, status: true },
       });
-      if (!target) throw new NotFoundException('El destino no existe');
+      if (!target) throw new NotFoundException(apiError('path.target_not_found', 'The destination does not exist'));
       if (!PIN_TARGETS.has(target.type) || target.status === 'retired')
         throw new BadRequestException(
-          'El destino tiene que ser un servidor, VM, CT, contenedor o base de datos no retirado',
+          apiError('path.invalid_target', 'The destination must be a server, VM, CT, container or database that is not retired'),
         );
       await m.query(
         `INSERT INTO dns_service_paths
@@ -184,7 +185,7 @@ export class ServicePathsService {
          RETURNING record_id`,
         [recordId],
       );
-      if (!row) throw new ConflictException('El registro no tiene destino fijado');
+      if (!row) throw new ConflictException(apiError('path.not_pinned', 'The record has no pinned destination'));
       await this.audit.record(actor, 'service.path_unpinned', {
         target: { type: record.type, id: record.id, label: record.name },
         manager: m,
@@ -219,7 +220,7 @@ export class ServicePathsService {
         }),
       );
       await this.audit.record(actor, 'settings.nat_created', {
-        target: { type: 'settings', label: 'Reenvíos NAT' },
+        target: { type: 'settings', label: 'NAT forwards' },
         details: natDetails(input, target.name),
         manager: m,
       });
@@ -236,7 +237,7 @@ export class ServicePathsService {
   ): Promise<NatForward> {
     await this.db.transaction(async (m) => {
       const existing = await m.findOne(NatForwardEntity, { where: { id } });
-      if (!existing) throw new NotFoundException('Reenvío no encontrado');
+      if (!existing) throw new NotFoundException(apiError('nat.not_found', 'Forward not found'));
       const target = await this.natTarget(input.targetAssetId, m);
       await this.saveNat(m, () =>
         m.update(NatForwardEntity, id, {
@@ -249,7 +250,7 @@ export class ServicePathsService {
         }),
       );
       await this.audit.record(actor, 'settings.nat_updated', {
-        target: { type: 'settings', label: 'Reenvíos NAT' },
+        target: { type: 'settings', label: 'NAT forwards' },
         details: natDetails(input, target.name),
         manager: m,
       });
@@ -264,10 +265,10 @@ export class ServicePathsService {
         where: { id },
         relations: { targetAsset: true },
       });
-      if (!existing) throw new NotFoundException('Reenvío no encontrado');
+      if (!existing) throw new NotFoundException(apiError('nat.not_found', 'Forward not found'));
       await m.delete(NatForwardEntity, id);
       await this.audit.record(actor, 'settings.nat_deleted', {
-        target: { type: 'settings', label: 'Reenvíos NAT' },
+        target: { type: 'settings', label: 'NAT forwards' },
         details: natDetails(existing, existing.targetAsset?.name ?? existing.targetAssetId),
         manager: m,
       });
@@ -282,7 +283,7 @@ export class ServicePathsService {
       where: { id },
       relations: { targetAsset: true },
     });
-    if (!row) throw new NotFoundException('Reenvío no encontrado');
+    if (!row) throw new NotFoundException(apiError('nat.not_found', 'Forward not found'));
     return toNatForward(row);
   }
 
@@ -291,10 +292,10 @@ export class ServicePathsService {
       where: { id },
       select: { id: true, name: true, type: true, status: true },
     });
-    if (!target) throw new NotFoundException('El destino no existe');
+    if (!target) throw new NotFoundException(apiError('path.target_not_found', 'The destination does not exist'));
     if (!NAT_TARGETS.has(target.type) || target.status === 'retired')
       throw new BadRequestException(
-        'El destino tiene que ser un servidor, VM, CT o contenedor no retirado',
+        apiError('nat.invalid_target', 'The destination must be a server, VM, CT or container that is not retired'),
       );
     return target;
   }
@@ -308,7 +309,7 @@ export class ServicePathsService {
         error instanceof QueryFailedError &&
         (error as QueryFailedError & { code?: string }).code === '23505'
       )
-        throw new ConflictException('Ya hay un reenvío para esa IP, puerto y protocolo');
+        throw new ConflictException(apiError('nat.exists', 'There is already a forward for that IP, port and protocol'));
       throw error;
     }
   }
@@ -321,7 +322,7 @@ export class ServicePathsService {
       where: { id },
       select: { id: true, name: true, type: true, status: true },
     });
-    if (!asset) throw new NotFoundException('Asset no encontrado');
+    if (!asset) throw new NotFoundException(apiError('asset.not_found', 'Asset not found'));
     return asset;
   }
 
@@ -334,7 +335,7 @@ export class ServicePathsService {
       })
       .catch(() => null);
     if (!done)
-      this.logger.warn(`El recálculo de los caminos (${reason}) no terminó a tiempo`);
+      this.logger.warn(`The path recalculation (${reason}) did not finish in time`);
   }
 
   private async views(recordIds: string[]): Promise<ServicePathView[]> {

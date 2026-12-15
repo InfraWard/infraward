@@ -112,12 +112,21 @@ describe('Recolección (e2e)', () => {
     return res;
   }
 
+  /**
+   * Hasta que el job termina en BullMQ **y** su fila de `job_runs` también: el JobRunTracker la
+   * cierra al recibir el evento, un poco después (el historial del asset lee de ahí).
+   */
   async function finished(id: string): Promise<JobStatus> {
     let last: JobStatus | undefined;
     await waitFor(
       async () => {
         last = (await request('GET', `/jobs/${id}`)).json<JobStatus>();
-        return last.state === 'completed' || last.state === 'failed';
+        if (last.state !== 'completed' && last.state !== 'failed') return false;
+        const [run]: { state: string }[] = await db.query(
+          'SELECT state FROM job_runs WHERE id = $1',
+          [id],
+        );
+        return !run || run.state === last.state;
       },
       30_000,
       () =>
@@ -183,9 +192,9 @@ describe('Recolección (e2e)', () => {
     const done = await finished(job.id);
     expect(done.state).toBe('failed');
     expect(done.failedReason).toMatch(
-      /^No se pudo leer la host key de 127\.0\.0\.1:1/,
+      /^Could not read the host key of 127\.0\.0\.1:1/,
     );
-    expect(done.events.at(-1)?.message).toMatch(/^Fallo: /);
+    expect(done.events.at(-1)?.message).toMatch(/^Failed: /);
     failedRunId = job.id;
     const after = (await request('GET', `/assets/${asset.id}`)).json<Asset>();
     expect(after).toMatchObject({
@@ -239,11 +248,11 @@ describe('Recolección (e2e)', () => {
     const [attempt] = log!.attempts;
     expect(attempt).toMatchObject({ attempt: 1, truncated: false });
     const messages = attempt!.entries.map((e) => `${e.level} ${e.kind} ${e.message}`);
-    expect(messages[0]).toMatch(/^info step asset\.collect en .+ \(intento 1\)$/);
+    expect(messages[0]).toMatch(/^info step asset\.collect on .+ \(attempt 1\)$/);
     expect(messages).toContainEqual(
       expect.stringMatching(/^(info|warn) command ssh-keyscan 127\.0\.0\.1:1$/),
     );
-    expect(messages.at(-1)).toMatch(/^error result Fallido: No se pudo leer la host key/);
+    expect(messages.at(-1)).toMatch(/^error result Failed: Could not read the host key/);
     const keyscan = attempt!.entries.find((e) => e.kind === 'command');
     expect(keyscan!.durationMs).toBeGreaterThanOrEqual(0);
 

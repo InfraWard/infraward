@@ -309,10 +309,10 @@ describe('HostScanner: host.scan', () => {
     await expect(
       setup({ asset: { type: 'container' } }).scan(),
     ).rejects.toThrow(
-      'Solo se genera el SBOM de servidores con conexión y de CT',
+      'SBOMs are only generated for servers with a connection and for CTs',
     );
     await expect(
       setup({ asset: { type: 'server', connection: null } }).scan(),
-    ).rejects.toThrow(/Solo se genera el SBOM/);
+    ).rejects.toThrow(/SBOMs are only generated/);
   });
 });

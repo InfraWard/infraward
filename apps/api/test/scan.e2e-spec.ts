@@ -1,4 +1,3 @@
-import { getQueueToken } from '@nestjs/bullmq';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { SecretsService } from '@infraward/secrets';
 import type {
@@ -21,7 +20,6 @@ import type {
   UserSummary,
   VulnerabilitySummary,
 } from '@infraward/shared-types';
-import type { Queue } from 'bullmq';
 import { readdirSync } from 'node:fs';
 import { DataSource } from 'typeorm';
 import { UsersService } from '../src/users/users.service.js';
@@ -39,11 +37,12 @@ import {
   type FakePveState,
 } from './support/fake-pve.js';
 import {
+  settle as settleQueues,
   startWorker,
   stopWorker,
   waitFor,
   type TestWorker,
-  waitPrioritized, WORK_QUEUES } from './support/worker.js';
+  waitPrioritized } from './support/worker.js';
 
 const VIEWER = {
   email: 'viewer-scan@infraward.test',
@@ -201,43 +200,8 @@ describe('Escaneo de imágenes y findings (e2e)', () => {
     return last as JobStatus & { result?: T };
   }
 
-  /**
-   * Espera a que las colas de descubrimiento y escaneo estén vacías y a que el historial lo
-   * refleje: el líder del worker (`JobEventsListener`) pasa las filas de `job_runs` a terminadas al recibir
-   * los eventos de BullMQ, un poco después (en un runner lento, el panel aún las contaría).
-   */
-  async function settle(): Promise<void> {
-    const queues = WORK_QUEUES.map((name) =>
-      app.get<Queue>(getQueueToken(name)),
-    );
-    await waitFor(
-      async () => {
-        for (const queue of queues) {
-          const counts = await queue.getJobCounts(
-            'waiting',
-            'active',
-            'delayed',
-            'prioritized',
-          );
-          if (Object.values(counts).some((n) => n > 0)) return false;
-        }
-        return true;
-      },
-      30_000,
-      () => `colas sin vaciar\n${worker?.output.join('')}`,
-    );
-    let pending: unknown[] = [];
-    await waitFor(
-      async () => {
-        pending = await db.query(
-          `SELECT name, state FROM job_runs WHERE state IN ('queued', 'active')`,
-        );
-        return pending.length === 0;
-      },
-      30_000,
-      () => `job_runs sin terminar: ${JSON.stringify(pending)}\n${worker?.output.join('')}`,
-    );
-  }
+  /** Colas de descubrimiento y escaneo vacías y su historial (`job_runs`) al día. */
+  const settle = () => settleQueues(app, db, { worker });
 
   async function containers(): Promise<AssetTreeSummaryNode[]> {
     const res = await request('GET', `/assets/${ct.id}/tree`);
@@ -546,7 +510,7 @@ describe('Escaneo de imágenes y findings (e2e)', () => {
     expect(ml.image).toMatchObject({
       imageId: HUGE,
       scanStatus: 'skipped',
-      scanReason: 'Supera TRIVY_MAX_IMAGE_SIZE (48 MiB > 10 MiB)',
+      scanReason: 'Exceeds TRIVY_MAX_IMAGE_SIZE (48 MiB > 10 MiB)',
     });
   });
 
@@ -699,7 +663,8 @@ describe('Escaneo de imágenes y findings (e2e)', () => {
 
   it('GET /vulnerabilities: una fila por CVE con sus imágenes y contenedores', async () => {
     // CVE-2025-0838 ya está `fixed` (re-escaneo tras parchear nginx): sin filtro de estado, sale.
-    // Por severidad: el orden por defecto (prioridad) depende de si el worker ya la calculó.
+    // Por severidad: el orden por defecto (prioridad) depende de si `findings.prioritize` ya
+    // pasó tras el último escaneo, y aquí se comprueba el contenido de cada fila.
     const res = await request('GET', '/vulnerabilities?sort=severity');
     expect(res.statusCode).toBe(200);
     const page = res.json<Page<VulnerabilitySummary>>();
@@ -821,7 +786,15 @@ describe('Escaneo de imágenes y findings (e2e)', () => {
     expect(summary.vulnerabilities.top.map((v) => v.vulnerabilityId)).toEqual(
       main.items.slice(0, 5).map((v) => v.vulnerabilityId),
     );
-    expect(summary.attention.failedJobs.count).toBe(0);
+    expect(
+      summary.attention.failedJobs.count,
+      JSON.stringify(
+        await db.query(
+          `SELECT r.name, r.error, a.name AS asset FROM job_runs r
+             LEFT JOIN assets a ON a.id = r.asset_id WHERE r.state = 'failed'`,
+        ),
+      ),
+    ).toBe(0);
     expect(summary.runningJobs).toBe(0);
     expect(summary.recentActivity.length).toBeGreaterThan(0);
     expect(summary.recentActivity.length).toBeLessThanOrEqual(8);
@@ -851,6 +824,7 @@ describe('Escaneo de imágenes y findings (e2e)', () => {
         'emergency',
         'id',
         'lastLoginAt',
+        'locale',
         'mfaEnabled',
         'mustChangePassword',
         'name',
@@ -907,7 +881,7 @@ describe('Escaneo de imágenes y findings (e2e)', () => {
     );
     expect(conflict.statusCode).toBe(409);
     expect(conflict.json<{ message: string }>().message).toMatch(
-      /servidores con conexión, CT, contenedores, imágenes y hosts Docker/,
+      /servers with a connection, CTs, containers, images and Docker/,
     );
     // Un viewer sí lee findings.
     expect(

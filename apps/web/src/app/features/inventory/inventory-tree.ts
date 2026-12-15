@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
@@ -71,11 +72,21 @@ import {
 
 /** Columnas del árbol: la cabecera y cada celda llevan el mismo `data-col`. */
 export const INVENTORY_COLUMNS = [
-  { key: 'name', label: 'Nombre', width: 'auto' },
-  { key: 'type', label: 'Tipo', width: '7.5rem' },
-  { key: 'address', label: 'Dirección', width: '14rem' },
-  { key: 'status', label: 'Estado', width: '12.5rem' },
-  { key: 'vulns', label: 'Vulnerabilidades', width: '17rem' },
+  { key: 'name', get label() {
+    return translate('inventory.tree.nombre');
+  }, width: 'auto' },
+  { key: 'type', get label() {
+    return translate('inventory.tree.tipo');
+  }, width: '7.5rem' },
+  { key: 'address', get label() {
+    return translate('inventory.tree.direccion');
+  }, width: '14rem' },
+  { key: 'status', get label() {
+    return translate('inventory.tree.estado');
+  }, width: '12.5rem' },
+  { key: 'vulns', get label() {
+    return translate('inventory.tree.vulnerabilidades_2');
+  }, width: '17rem' },
 ] as const;
 export type InventoryColumnKey = (typeof INVENTORY_COLUMNS)[number]['key'];
 
@@ -97,7 +108,7 @@ export function exportColumns(visible: readonly InventoryColumnKey[]): Inventory
 
 @Component({
   selector: 'app-inventory-tree',
-  imports: [
+  imports: [TranslocoPipe, 
     DatePipe,
     FormsModule,
     RouterLink,
@@ -144,8 +155,8 @@ export class InventoryTree {
   readonly root = input<string>();
   protected readonly topology = computed(() => this.view() === 'topology');
   protected readonly views = [
-    { value: 'tree', label: 'Árbol', icon: 'bi-list-nested' },
-    { value: 'topology', label: 'Topología', icon: 'bi-bounding-box-circles' },
+    { value: 'tree', label: translate('inventory.tree.arbol'), icon: 'bi-list-nested' },
+    { value: 'topology', label: translate('inventory.tree.topologia'), icon: 'bi-bounding-box-circles' },
   ];
   /**
    * `?q=`: búsqueda con la sintaxis de filtros (`tag:prod nombre:web`; el texto suelto, en el
@@ -381,7 +392,7 @@ export class InventoryTree {
         this.loading.set(false);
         // El 401 ya lo gestiona el interceptor (vuelta al login).
         if (err instanceof HttpErrorResponse && err.status === 401) return;
-        this.error.set('No se pudo cargar el inventario.');
+        this.error.set(translate('inventory.tree.no_se_pudo_cargar'));
       },
     });
   }

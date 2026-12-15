@@ -19,7 +19,7 @@ export type AlertChannelConfig =
 /**
  * Canal de alertas fuera de la app (DESIGN §10): webhook (POST JSON, firmado con HMAC si tiene
  * secreto) o correo (SMTP del worker). Recibe las notificaciones de la campana que admite su
- * filtro. La URL del webhook y su secreto de firma solo están como referencias `secret://`.
+ * filtro (tipos, solo admins y assets). La URL del webhook y su secreto de firma solo están como referencias `secret://`.
  */
 @Entity({ name: 'alert_channels' })
 @Check('CHK_alert_channels_type', `"type" IN ('webhook', 'email')`)
@@ -43,6 +43,21 @@ export class AlertChannel {
   /** También las que solo ven los admins (`audience_roles = {admin}`). */
   @Column({ name: 'include_admin_only', type: 'boolean', default: false })
   includeAdminOnly: boolean;
+
+  /**
+   * Assets elegidos (cada uno con lo que contiene); null = sin elegir. Sin clave ajena (es un
+   * array): un id de un asset ya purgado se queda y no casa con nada; si no queda ninguno que
+   * exista, el canal no recibe nada (no pasa a recibirlo todo) hasta que se edite.
+   */
+  @Column({ name: 'asset_ids', type: 'uuid', array: true, nullable: true })
+  assetIds: string[] | null;
+
+  /**
+   * Filtro de assets con la sintaxis de búsqueda del inventario; null = sin filtro. Con los dos,
+   * hay que cumplir ambos. Sin ninguno, el canal recibe las notificaciones de todos los assets.
+   */
+  @Column({ name: 'asset_query', type: 'varchar', length: 500, nullable: true })
+  assetQuery: string | null;
 
   @Column({ type: 'jsonb' })
   config: AlertChannelConfig;

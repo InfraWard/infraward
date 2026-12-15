@@ -1,5 +1,5 @@
 <a routerLink="/activity" (click)="back($event)" class="back" data-back>
-  <i class="bi bi-arrow-left" aria-hidden="true"></i> {{ inApp() ? 'Volver' : 'Actividad' }}
+  <i class="bi bi-arrow-left" aria-hidden="true"></i> {{ inApp() ? ('activity.run.volver' | transloco) : ('activity.run.actividad' | transloco) }}
 </a>
 
 @if (loaded(); as l) {
@@ -25,14 +25,14 @@
           </a>
           ·
         } @else if (run.assetName) {
-          <span [pTooltip]="run.name === 'assets.bulk' ? undefined : 'El asset ya no existe'">{{ run.assetName }}</span>
+          <span [pTooltip]="run.name === 'assets.bulk' ? undefined : ('activity.run.el_asset_ya_no' | transloco)">{{ run.assetName }}</span>
           ·
         }
-        <span class="text-muted">Encolada el {{ run.createdAt | date: 'medium' }}</span>
+        <span class="text-muted">{{ 'activity.run.encolada_el' | transloco: { createdAt: (run.createdAt | date: 'medium') } }}</span>
       </p>
     </div>
     @if (isRunning(run) || run.children?.running) {
-      <span class="text-muted live"><i class="bi bi-arrow-repeat spin" aria-hidden="true"></i> Actualizándose…</span>
+      <span class="text-muted live"><i class="bi bi-arrow-repeat spin" aria-hidden="true"></i> {{ 'activity.run.actualizandose' | transloco }}</span>
     }
   </header>
 
@@ -46,10 +46,10 @@
     <p-message severity="error" icon="bi bi-x-octagon" styleClass="mb" data-run-failure>{{ run.error }}</p-message>
   }
 
-  <section class="facts" aria-label="Datos de la ejecución">
+  <section class="facts" [attr.aria-label]="'activity.run.datos_de_la_ejecucion' | transloco">
     <dl>
       <div data-fact="origin">
-        <dt>Origen</dt>
+        <dt>{{ 'activity.run.origen' | transloco }}</dt>
         <dd>
           @if (run.origin; as o) {
             <span class="origin" [pTooltip]="originHints[o]">
@@ -66,27 +66,27 @@
                 <div class="sub text-muted" data-run-parent-summary>{{ p.message }}</div>
               }
             } @else if (o === 'chain') {
-              <div class="sub text-muted">La tarea que la encoló ya no está en el historial.</div>
+              <div class="sub text-muted">{{ 'activity.run.la_tarea_que_la' | transloco }}</div>
             }
           } @else {
-            <span class="text-muted" pTooltip="Ejecución anterior a que se registrara el origen">Sin registrar</span>
+            <span class="text-muted" [pTooltip]="'activity.run.ejecucion_anterior_a_que' | transloco">{{ 'activity.run.sin_registrar' | transloco }}</span>
           }
         </dd>
       </div>
       <div>
-        <dt>Inicio</dt>
+        <dt>{{ 'activity.run.inicio' | transloco }}</dt>
         <dd>{{ run.startedAt ? (run.startedAt | date: 'medium') : '—' }}</dd>
       </div>
       <div>
-        <dt>Fin</dt>
+        <dt>{{ 'activity.run.fin' | transloco }}</dt>
         <dd>{{ run.finishedAt ? (run.finishedAt | date: 'medium') : '—' }}</dd>
       </div>
       <div>
-        <dt>Duración</dt>
+        <dt>{{ 'activity.run.duracion' | transloco }}</dt>
         <dd data-fact="duration">{{ duration(run.durationMs) }}</dd>
       </div>
       <div>
-        <dt>Réplica</dt>
+        <dt>{{ 'activity.run.replica' | transloco }}</dt>
         <dd>
           @if (run.worker) {
             <code>{{ run.worker }}</code>
@@ -97,7 +97,7 @@
       </div>
       @if (showMessage(run)) {
         <div class="wide" data-fact="message">
-          <dt>{{ run.name === 'assets.bulk' ? 'Resumen' : 'Último mensaje' }}</dt>
+          <dt>{{ run.name === 'assets.bulk' ? ('activity.run.resumen' | transloco) : ('activity.run.ultimo_mensaje' | transloco) }}</dt>
           <dd>{{ run.message }}</dd>
         </div>
       }
@@ -108,23 +108,23 @@
     <section class="block" data-run-children>
       <div class="block-head">
         <h2>
-          Tareas que lanzó
+          {{ 'activity.run.tareas_que_lanzo' | transloco }}
           <span class="text-muted counts">
             {{ c.total }}
-            @if (c.running) { · {{ c.running }} en curso }
-            @if (c.failed) { · <span class="error">{{ c.failed }} {{ c.failed === 1 ? 'fallida' : 'fallidas' }}</span> }
+            @if (c.running) { {{ 'activity.run.en_curso' | transloco: { running: c.running } }} }
+            @if (c.failed) { · <span class="error">{{ c.failed }} {{ c.failed === 1 ? ('activity.run.fallida' | transloco) : ('activity.run.fallidas' | transloco) }}</span> }
           </span>
         </h2>
-        <a routerLink="/activity" [queryParams]="{ parentJobId: run.id }" class="small" data-run-children-all>Verlas en la Actividad</a>
+        <a routerLink="/activity" [queryParams]="{ parentJobId: run.id }" class="small" data-run-children-all>{{ 'activity.run.verlas_en_la_actividad' | transloco }}</a>
       </div>
       @if (d.children; as page) {
         <div class="table-scroll">
           <p-table [value]="page.items" dataKey="id" size="small" tableStyleClass="children-table">
             <ng-template #header>
               <tr>
-                <th scope="col">Tarea</th>
-                <th scope="col" style="width: 10rem">Estado</th>
-                <th scope="col" style="width: 7rem">Duración</th>
+                <th scope="col">{{ 'activity.run.tarea' | transloco }}</th>
+                <th scope="col" style="width: 10rem">{{ 'activity.run.estado' | transloco }}</th>
+                <th scope="col" style="width: 7rem">{{ 'activity.run.duracion' | transloco }}</th>
               </tr>
             </ng-template>
             <ng-template #body let-child>
@@ -147,22 +147,21 @@
           </p-table>
         </div>
         @if (page.total > page.items.length) {
-          <p class="text-muted small">Se muestran {{ page.items.length }} de {{ page.total }}: el resto, en la Actividad.</p>
+          <p class="text-muted small">{{ 'activity.run.se_muestran_de_el' | transloco: { items: page.items.length, total: page.total } }}</p>
         }
       }
     </section>
   }
 
   <section class="block" data-run-log-section>
-    <h2>Log</h2>
+    <h2>{{ 'activity.run.log' | transloco }}</h2>
     @if (run.name === 'assets.bulk') {
       <p class="text-muted" data-log-bulk>
-        Una operación en lote no ejecuta nada por sí misma: cada una de sus tareas tiene su propio log.
+        {{ 'activity.run.una_operacion_en_lote' | transloco }}
       </p>
     } @else if (!canReadLog()) {
       <p-message severity="info" icon="bi bi-lock" data-log-forbidden>
-        Ver el log de una ejecución requiere permiso para operar el inventario (admin, editor u
-        operador): lleva errores de los servidores.
+        {{ 'activity.run.ver_el_log_de' | transloco }}
       </p-message>
     } @else if (log(); as l) {
       @if (l.state === 'loading') {

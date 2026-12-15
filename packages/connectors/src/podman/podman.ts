@@ -108,13 +108,13 @@ export class PodmanDiscoverer implements Discoverer {
       // Sin la lista no se sabe qué rootless había: nada pasa a `missing`.
       complete = false;
       if (!isSudoDenial(users.stderr, users.code))
-        warnings.push(`no se pudo leer la lista de usuarios de Podman${failure(users)}`);
+        warnings.push(`could not read the list of Podman users${failure(users)}`);
     }
     for (const user of users.code === 0 ? parsePodmanUsers(users.stdout).users : []) {
       if (!user.socket) {
         complete = false;
         warnings.push(
-          `Podman rootless de ${user.name}: sin socket activo, sus contenedores no se ven (vuelve a habilitarlo desde la ficha)`,
+          `Rootless Podman of ${user.name}: no active socket, its containers are not visible (enable it again from the asset page)`,
         );
         continue;
       }
@@ -133,7 +133,7 @@ export class PodmanDiscoverer implements Discoverer {
     return {
       target: null,
       reason:
-        'Los contenedores, volúmenes y redes no se recogen con Ansible: sus datos vienen del host Podman',
+        'Containers, volumes and networks are not collected with Ansible: their data come from the Podman host',
     };
   }
 
@@ -160,7 +160,7 @@ export class PodmanDiscoverer implements Discoverer {
           pods.set(e.id, e.name);
       }
     } else if (!isSudoDenial(r.stderr, r.code))
-      warnings.push(`${label(user)} pod ps falló${failure(r)}`);
+      warnings.push(`${label(user)} pod ps failed${failure(r)}`);
     return new EngineLister(podmanEngine(parent.id, user, pods), this.now).list(
       host,
     );
@@ -179,7 +179,7 @@ export function podmanEngine(
 ): ContainerEngine {
   const owner = user?.name ?? ROOTFUL;
   return {
-    title: user ? `Podman de ${user.name}` : 'Podman',
+    title: user ? `Podman of ${user.name}` : 'Podman',
     label: label(user),
     queries: PODMAN_QUERIES,
     args: [user ? String(user.uid) : ROOTFUL],
@@ -241,7 +241,8 @@ function parseObject(line: string): Record<string, unknown> | null {
 }
 
 function failure(result: HostCommandResult): string {
-  if (result.code === null) return ' (tiempo agotado)';
+  if (result.code === null) return ' (timed out)';
   const line = result.stderr.trim().split('\n').at(-1);
-  return ` (código ${result.code})${line ? `: ${line.slice(0, 200)}` : ''}`;
+  const detail = line ? `: ${line.slice(0, 200)}` : '';
+  return ` (code ${result.code})${detail}`;
 }

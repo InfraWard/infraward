@@ -259,7 +259,7 @@ describe('AnsibleRunner', () => {
     const { runner: r, calls } = runner(ok);
     await expect(
       r.collect(TARGET, IDENTITY, HOST_KEY, { kind: 'pct', vmid: 7 }),
-    ).rejects.toThrow('vmid de CT no válido');
+    ).rejects.toThrow('Invalid CT vmid');
     expect(calls).toEqual([]);
   });
 
@@ -272,7 +272,7 @@ describe('AnsibleRunner', () => {
     }));
     await expect(r.collect(TARGET, IDENTITY, HOST_KEY)).rejects.toThrow(
       new CollectionError(
-        'El servidor rechazó la clave de InfraWard (Permission denied)',
+        'The server rejected the InfraWard key (Permission denied)',
       ),
     );
     expect(readdirSync(tmp)).toEqual([]);
@@ -285,7 +285,7 @@ describe('AnsibleRunner', () => {
       code: null,
     }));
     await expect(r.collect(TARGET, IDENTITY, HOST_KEY)).rejects.toThrow(
-      'La recolección superó el tiempo máximo',
+      'The collection exceeded the maximum time',
     );
     expect(readdirSync(tmp)).toEqual([]);
   });
@@ -297,14 +297,14 @@ describe('AnsibleRunner', () => {
       code: 0,
     }));
     await expect(missing.collect(TARGET, IDENTITY, HOST_KEY)).rejects.toThrow(
-      'Ansible terminó sin dejar el resultado',
+      'Ansible finished without leaving the result',
     );
     const { runner: broken } = runner((_c, output) => {
       writeFileSync(output, '{roto');
       return { stdout: '', stderr: '', code: 0 };
     });
     await expect(broken.collect(TARGET, IDENTITY, HOST_KEY)).rejects.toThrow(
-      'no es JSON válido',
+      'not valid JSON',
     );
     expect(readdirSync(tmp)).toEqual([]);
   });
@@ -335,7 +335,7 @@ describe('describeFailure', () => {
 
   it('traduce los casos conocidos', () => {
     expect(describeFailure(fatal('Host key verification failed.'))).toMatch(
-      /posible suplantación/,
+      /possible impersonation/,
     );
     expect(
       describeFailure(
@@ -348,12 +348,12 @@ describe('describeFailure', () => {
     const via = { kind: 'pct' as const, vmid: 100 };
     expect(
       describeFailure(fatal("CT 100 not running - can't execute"), via),
-    ).toBe('El CT 100 no está en marcha');
+    ).toBe('CT 100 is not running');
     expect(
       describeFailure(fatal('/bin/sh: 1: /usr/bin/python3: not found'), via),
-    ).toMatch(/python3 dentro del CT 100/);
+    ).toMatch(/python3 inside CT 100/);
     expect(describeFailure(fatal('sudo: a password is required'), via)).toMatch(
-      /no permite pct exec/,
+      /does not allow pct exec/,
     );
   });
 
@@ -365,8 +365,8 @@ describe('describeFailure', () => {
       stderr: '',
       code: 4,
     };
-    expect(describeFailure(local)).toMatch(/^El worker no pudo crear/);
-    expect(describeFailure(fatal(msg))).toMatch(/home del usuario de InfraWard/);
+    expect(describeFailure(local)).toMatch(/^The worker could not create/);
+    expect(describeFailure(fatal(msg))).toMatch(/home of the InfraWard user/);
   });
 
   it('recorta el mensaje genérico y sin fatal da el código', () => {
@@ -375,7 +375,7 @@ describe('describeFailure', () => {
     expect(long.endsWith('…')).toBe(true);
     expect(describeFailure(fatal('palabra '.repeat(100)))).toMatch(/palabra…$/);
     expect(describeFailure({ stdout: 'nada', stderr: '', code: 5 })).toBe(
-      'Fallo en la recolección (código 5)',
+      'Collection failed (code 5)',
     );
   });
 });

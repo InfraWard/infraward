@@ -1,3 +1,4 @@
+import { translate } from '@jsverse/transloco';
 import {
   ENROLL_SSH_USER,
   scanDisabledReason,
@@ -69,16 +70,16 @@ export function availableActions(
 
   // Un servidor manual sin conexión no se puede recoger.
   if (asset.type === 'lxc' || (asset.type === 'server' && asset.connection)) {
-    if (!active) add('collect', 'Solo se recogen assets activos');
+    if (!active) add('collect', translate('assetDetail.availableActions.solo_se_recogen_assets'));
     else if (asset.type === 'lxc' && context.runtimeState === 'stopped')
-      add('collect', 'El CT está parado');
+      add('collect', translate('assetDetail.availableActions.el_ct_esta_parado'));
     else add('collect');
   }
 
   const dockerHost =
     asset.roles.includes('docker-host') || asset.roles.includes('podman-host');
   if (asset.type === 'container')
-    add('scan', active ? null : 'Solo se escanean contenedores activos');
+    add('scan', active ? null : translate('assetDetail.availableActions.solo_se_escanean_contenedores'));
   else if (asset.type === 'image') add('scan');
   else if (asset.type === 'lxc' || (asset.type === 'server' && asset.connection)) {
     // Pendiente de alta: aún no hay forma de entrar (se escanea al recogerlo).
@@ -86,12 +87,12 @@ export function availableActions(
       add(
       'scan',
       !active
-        ? 'Solo se escanean assets activos'
+        ? translate('assetDetail.availableActions.solo_se_escanean_assets')
         : asset.type === 'lxc' && context.runtimeState === 'stopped'
-          ? 'El CT está parado'
+          ? translate('assetDetail.availableActions.el_ct_esta_parado')
           : null,
       );
-  } else if (dockerHost) add('scan', active ? null : 'El host no está activo');
+  } else if (dockerHost) add('scan', active ? null : translate('assetDetail.availableActions.el_host_no_esta'));
 
   if (asset.type === 'server' && asset.connection) {
     if (asset.status === 'pending_enrollment') {
@@ -108,9 +109,9 @@ export function availableActions(
       add(
         'migrate-ca',
         context.caAvailable === false
-          ? 'Ningún proveedor de secretos activo tiene CA SSH (configura OpenBao: SECRETS_PROVIDERS=openbao,…)'
+          ? translate('assetDetail.availableActions.ningun_proveedor_de_secretos')
           : context.caAvailable == null
-            ? 'Comprobando los proveedores de secretos…'
+            ? translate('assetDetail.availableActions.comprobando_los_proveedores_de')
             : null,
       );
   }

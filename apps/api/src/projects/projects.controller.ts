@@ -50,7 +50,7 @@ import { ProjectsService } from './projects.service.js';
 import { TagParamPipe } from './tag-param.pipe.js';
 
 const uuid = new ParseUUIDPipe();
-const FORBIDDEN = { description: 'Sin el permiso necesario para su rol' };
+const FORBIDDEN = { description: 'Without the permission its role requires' };
 
 /** Proyectos y su pertenencia (DESIGN §5). Leer no exige permiso. */
 @ApiTags('projects')
@@ -79,7 +79,7 @@ export class ProjectsController {
   @ApiCreatedResponse({ type: ProjectDto })
   @ApiBadRequestResponse()
   @ApiForbiddenResponse(FORBIDDEN)
-  @ApiConflictResponse({ description: 'Ya hay un proyecto con ese nombre' })
+  @ApiConflictResponse({ description: 'There is already a project with that name' })
   create(
     @Body() body: CreateProjectDto,
     @AuditCtx() actor: AuditActor,
@@ -93,7 +93,7 @@ export class ProjectsController {
   @ApiBadRequestResponse()
   @ApiForbiddenResponse(FORBIDDEN)
   @ApiNotFoundResponse()
-  @ApiConflictResponse({ description: 'Ya hay un proyecto con ese nombre' })
+  @ApiConflictResponse({ description: 'There is already a project with that name' })
   update(
     @Param('id', uuid) id: string,
     @Body() body: UpdateProjectDto,

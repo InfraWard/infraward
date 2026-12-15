@@ -8,6 +8,7 @@ import { ConfigService } from '@nestjs/config';
 import { WorkerRedis } from '../redis/redis.js';
 import { WorkerIdentity } from '../redis/worker-identity.js';
 import { SchemaGate } from '../schema-gate.js';
+import { signalSuffix } from '../shutdown-signal.js';
 import type { GatewayEnvironment } from './gateway.env.js';
 import { GatewayControl } from './gateway-control.js';
 import { GatewayServer } from './gateway.server.js';
@@ -51,11 +52,11 @@ export class GatewayLifecycle implements OnApplicationBootstrap, BeforeApplicati
     const name = await this.identity.claim();
     const port = await this.server.listen(name);
     await this.control.start(name);
-    this.logger.log(`Gateway listo (${name}) en el puerto ${port}`);
+    this.logger.log(`Gateway ready (${name}) on port ${port}`);
   }
 
   async beforeApplicationShutdown(signal?: string): Promise<void> {
-    this.logger.log(`Parando el gateway${signal ? ` (${signal})` : ''}`);
+    this.logger.log(`Stopping the gateway${signalSuffix(signal)}`);
     await this.server.drain(this.config.get('GATEWAY_SHUTDOWN_GRACE', { infer: true }) * 1000);
     await this.control.stop();
     await this.identity.release();

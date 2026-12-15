@@ -1,14 +1,13 @@
 <header class="page-head">
   <div>
-    <h1><i class="bi bi-activity" aria-hidden="true"></i> Actividad</h1>
+    <h1><i class="bi bi-activity" aria-hidden="true"></i> {{ 'activity.actividad' | transloco }}</h1>
     <p>
-      Recolecciones, descubrimientos, escaneos y verificaciones de alta, de la más reciente a la más
-      antigua, con de dónde viene cada una. Abre una para ver su log.
+      {{ 'activity.recolecciones_descubrimientos_escaneos_y' | transloco }}
     </p>
   </div>
   <div class="head-tags">
     @if (running(); as n) {
-      <p-tag severity="info" icon="bi bi-arrow-repeat" [value]="n + (n === 1 ? ' en curso' : ' en curso o en cola')" data-running />
+      <p-tag severity="info" icon="bi bi-arrow-repeat" [value]="n + (n === 1 ? ('activity.en_curso' | transloco) : ('activity.en_curso_o_en' | transloco))" data-running />
     }
     @if (workers(); as w) {
       <p-tag
@@ -40,7 +39,7 @@
     optionValue="value"
     [ngModel]="query().name ?? null"
     (ngModelChange)="setFilter({ name: $event })"
-    ariaLabel="Tipo de tarea"
+    [ariaLabel]="'activity.tipo_de_tarea' | transloco"
     data-filter="name"
   />
   <p-select
@@ -49,7 +48,7 @@
     optionValue="value"
     [ngModel]="query().origin ?? null"
     (ngModelChange)="setFilter({ origin: $event })"
-    ariaLabel="Origen"
+    [ariaLabel]="'activity.origen' | transloco"
     data-filter="origin"
   >
     <ng-template #item let-o>
@@ -63,7 +62,7 @@
   </p-select>
   @if (query().assetId) {
     <p-chip
-      [label]="'Asset: ' + assetName()"
+      [label]="('activity.asset' | transloco) + assetName()"
       icon="bi bi-funnel"
       [removable]="true"
       (onRemove)="setFilter({ assetId: null })"
@@ -73,12 +72,12 @@
   @if (query().parentJobId; as parentId) {
     <span class="parent-filter" data-filter="parent">
       <p-chip
-        [label]="parentRun() ? 'Tareas de: ' + parentLabel(parentRun()!) : 'Tareas de una operación'"
+        [label]="parentRun() ? ('activity.tareas_de' | transloco) + parentLabel(parentRun()!) : ('activity.tareas_de_una_operacion' | transloco)"
         [icon]="parentRun() ? 'bi ' + jobIcons[parentRun()!.name] : 'bi bi-ui-checks'"
         [removable]="true"
         (onRemove)="setFilter({ parentJobId: null })"
       />
-      <a [routerLink]="['/activity', parentId]" [state]="{ fromActivity: true }" class="small" data-parent-link>Ver la operación</a>
+      <a [routerLink]="['/activity', parentId]" [state]="{ fromActivity: true }" class="small" data-parent-link>{{ 'activity.ver_la_operacion' | transloco }}</a>
     </span>
   }
 </div>
@@ -105,13 +104,13 @@
   >
     <ng-template #header>
       <tr>
-        <th scope="col">Tarea</th>
-        <th scope="col" style="width: 15rem">Origen</th>
-        <th scope="col" style="width: 17rem">Estado</th>
-        <th scope="col" style="width: 7rem">Réplica</th>
-        <th scope="col" style="width: 9rem">Inicio</th>
-        <th scope="col" style="width: 7rem">Duración</th>
-        <th scope="col" style="width: 2.5rem"><span class="sr-only">Detalle</span></th>
+        <th scope="col">{{ 'activity.tarea' | transloco }}</th>
+        <th scope="col" style="width: 15rem">{{ 'activity.origen' | transloco }}</th>
+        <th scope="col" style="width: 17rem">{{ 'activity.estado' | transloco }}</th>
+        <th scope="col" style="width: 7rem">{{ 'activity.replica' | transloco }}</th>
+        <th scope="col" style="width: 9rem">{{ 'activity.inicio' | transloco }}</th>
+        <th scope="col" style="width: 7rem">{{ 'activity.duracion' | transloco }}</th>
+        <th scope="col" style="width: 2.5rem"><span class="sr-only">{{ 'activity.detalle' | transloco }}</span></th>
       </tr>
     </ng-template>
     <ng-template #body let-run>
@@ -136,7 +135,7 @@
             } @else if (run.name === 'assets.bulk') {
               <span class="text-muted">{{ run.assetName }}</span>
             } @else if (run.assetName) {
-              <span class="text-muted" pTooltip="El asset ya no existe">{{ run.assetName }}</span>
+              <span class="text-muted" [pTooltip]="'activity.el_asset_ya_no' | transloco">{{ run.assetName }}</span>
             }
           </div>
         </td>
@@ -153,7 +152,7 @@
                 </a>
               </div>
             } @else if (o === 'chain') {
-              <div class="sub text-muted" pTooltip="La tarea que la encoló ya no está en el historial">Tarea ya borrada</div>
+              <div class="sub text-muted" [pTooltip]="'activity.la_tarea_que_la' | transloco">{{ 'activity.tarea_ya_borrada' | transloco }}</div>
             }
           } @else {
             <span class="text-muted">—</span>
@@ -179,20 +178,20 @@
           @if (run.children; as c) {
             <div class="detail" data-children>
               <a [routerLink]="[]" [queryParams]="{ parentJobId: run.id, state: null, name: null, origin: null, assetId: null }" queryParamsHandling="merge">
-                {{ c.total }} {{ c.total === 1 ? 'tarea' : 'tareas' }}
+                {{ c.total }} {{ c.total === 1 ? ('activity.tarea_2' | transloco) : ('activity.tareas' | transloco) }}
               </a>
               @if (c.running) {
-                · <span class="text-muted">{{ c.running }} en curso</span>
+                · <span class="text-muted">{{ 'activity.en_curso_2' | transloco: { running: c.running } }}</span>
               }
               @if (c.failed) {
-                · <span class="error">{{ c.failed }} {{ c.failed === 1 ? 'fallida' : 'fallidas' }}</span>
+                · <span class="error">{{ c.failed }} {{ c.failed === 1 ? ('activity.fallida' | transloco) : ('activity.fallidas_2' | transloco) }}</span>
               }
             </div>
           }
         </td>
         <td class="nowrap" data-worker>
           @if (run.worker) {
-            <span class="worker" [pTooltip]="run.state === 'active' ? 'Réplica que lo ejecuta' : 'Réplica que lo ejecutó por última vez'">
+            <span class="worker" [pTooltip]="run.state === 'active' ? ('activity.replica_que_lo_ejecuta' | transloco) : ('activity.replica_que_lo_ejecuto' | transloco)">
               <i class="bi bi-cpu" aria-hidden="true"></i> {{ run.worker }}
             </span>
           } @else {
@@ -200,14 +199,14 @@
           }
         </td>
         <td class="nowrap">
-          <span [pTooltip]="'Encolada ' + (run.createdAt | date: 'medium')">
+          <span [pTooltip]="('activity.encolada' | transloco) + (run.createdAt | date: 'medium')">
             {{ (run.startedAt ?? run.createdAt) | date: 'short' }}
           </span>
         </td>
         <td class="nowrap" data-duration>{{ duration(run.durationMs) }}</td>
         <td class="chevron">
           @if (run.hasLog) {
-            <i class="bi bi-journal-text text-muted" pTooltip="Tiene log" aria-label="Tiene log"></i>
+            <i class="bi bi-journal-text text-muted" [pTooltip]="'activity.tiene_log' | transloco" [attr.aria-label]="'activity.tiene_log' | transloco"></i>
           } @else {
             <i class="bi bi-chevron-right text-muted" aria-hidden="true"></i>
           }
@@ -216,7 +215,7 @@
     </ng-template>
     <ng-template #emptymessage>
       <tr>
-        <td colspan="7" class="text-muted">Sin actividad con este filtro.</td>
+        <td colspan="7" class="text-muted">{{ 'activity.sin_actividad_con_este' | transloco }}</td>
       </tr>
     </ng-template>
   </p-table>

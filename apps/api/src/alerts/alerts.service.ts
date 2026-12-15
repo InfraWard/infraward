@@ -1,3 +1,4 @@
+import { apiError } from '../common/api-error.js';
 import {
   BadRequestException,
   ConflictException,
@@ -13,7 +14,7 @@ import {
   parseWebhookUrl,
   WebhookTargetError,
 } from '@infraward/connectors';
-import { AlertChannel as AlertChannelEntity } from '@infraward/domain';
+import { AlertChannel as AlertChannelEntity, Asset } from '@infraward/domain';
 import {
   formatSecretRef,
   parseSecretRef,
@@ -22,15 +23,18 @@ import {
 import {
   ALERT_CHANNELS_MAX,
   ALERTS_STATUS_KEY,
+  alertAssetQueryIssues,
+  alertScopeOrphaned,
   JOB_NAMES,
   type AlertChannel,
+  type AssetSummary,
   type AlertsStatus,
   type AlertTestResult,
 } from '@infraward/shared-types';
 import { Redis } from 'ioredis';
 import { isIP } from 'node:net';
 import { randomUUID } from 'node:crypto';
-import { DataSource, type EntityManager } from 'typeorm';
+import { DataSource, In, type EntityManager } from 'typeorm';
 import type { AuditActor } from '../audit/audit-context.decorator.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { EnvironmentVariables } from '../config/env.validation.js';
@@ -87,20 +91,75 @@ export class AlertsService implements OnApplicationShutdown {
     const rows = await this.db
       .getRepository(AlertChannelEntity)
       .find({ order: { name: 'ASC', createdAt: 'ASC' } });
-    return rows.map(toChannel);
+    const assets = await this.assetSummaries(rows.flatMap((r) => r.assetIds ?? []));
+    return rows.map((r) => toChannel(r, assets));
   }
 
   async get(id: string): Promise<AlertChannel> {
-    return toChannel(await this.find(this.db.manager, id));
+    const row = await this.find(this.db.manager, id);
+    return toChannel(row, await this.assetSummaries(row.assetIds ?? []));
+  }
+
+  /** Nombre y tipo de los assets elegidos que aún existen (los purgados no salen). */
+  private async assetSummaries(ids: string[]): Promise<Map<string, AssetSummary>> {
+    const unique = [...new Set(ids)];
+    if (!unique.length) return new Map();
+    const rows = await this.db.getRepository(Asset).find({
+      select: { id: true, name: true, type: true, status: true },
+      where: { id: In(unique) },
+    });
+    return new Map(
+      rows.map((a) => [a.id, { id: a.id, name: a.name, type: a.type, status: a.status }]),
+    );
+  }
+
+  /**
+   * Filtro por asset del cuerpo (solo lo que trae): ids sin repetir y que existan, y el filtro
+   * sin espacios y sin nada que la búsqueda ignoraría. Vacío = sin filtro (null). 400 si no vale.
+   * `kept`: los que ya tenía el canal, que se pueden mantener aunque ya no existan (si no, editar
+   * otra cosa de un canal con un asset purgado lo dejaría sin él y, si era el último, recibiendo
+   * las de todos).
+   */
+  private async assetScope(
+    body: { assetIds?: string[] | null; assetQuery?: string | null },
+    kept: readonly string[] = [],
+  ): Promise<Partial<Pick<AlertChannelEntity, 'assetIds' | 'assetQuery'>>> {
+    const scope: Partial<Pick<AlertChannelEntity, 'assetIds' | 'assetQuery'>> = {};
+    if (body.assetIds !== undefined) {
+      const ids = [...new Set((body.assetIds ?? []).map((id) => id.toLowerCase()))];
+      const added = ids.filter((id) => !kept.includes(id));
+      if (added.length) {
+        const found = await this.db
+          .getRepository(Asset)
+          .count({ where: { id: In(added) } });
+        if (found !== added.length) throw new BadRequestException(apiError('alerts.asset_not_found', 'One of the picked assets does not exist'));
+      }
+      scope.assetIds = ids.length ? ids : null;
+    }
+    if (body.assetQuery !== undefined) {
+      const query = body.assetQuery?.trim() ?? '';
+      const [issue] = query ? alertAssetQueryIssues(query) : [];
+      if (issue)
+        throw new BadRequestException(
+          apiError(
+            'alerts.invalid_asset_query',
+            'The asset filter is not valid at "{{raw}}" ({{reason}})',
+            { raw: issue.raw, reason: ISSUE_TEXT[issue.kind] },
+          ),
+        );
+      scope.assetQuery = query || null;
+    }
+    return scope;
   }
 
   async create(body: CreateAlertChannelDto, actor: AuditActor): Promise<AlertChannel> {
     const target = await this.target(body.type, body);
     if (body.type === 'email' && body.secret)
-      throw new BadRequestException('El correo no lleva secreto de firma');
+      throw new BadRequestException(apiError('alerts.email_no_signing_secret', 'An email channel has no signing secret'));
+    const scope = await this.assetScope(body);
     const count = await this.db.getRepository(AlertChannelEntity).count();
     if (count >= ALERT_CHANNELS_MAX)
-      throw new ConflictException(`Como mucho ${ALERT_CHANNELS_MAX} canales`);
+      throw new ConflictException(`At most ${ALERT_CHANNELS_MAX} channels`);
     const id = randomUUID();
     const stored: string[] = [];
     try {
@@ -119,6 +178,8 @@ export class AlertsService implements OnApplicationShutdown {
           enabled: body.enabled ?? true,
           kinds: body.kinds ?? null,
           includeAdminOnly: body.includeAdminOnly ?? false,
+          assetIds: scope.assetIds ?? null,
+          assetQuery: scope.assetQuery ?? null,
           config,
           secretRef,
         });
@@ -128,6 +189,7 @@ export class AlertsService implements OnApplicationShutdown {
             ...destination(config),
             type: body.type,
             enabled: body.enabled ?? true,
+            ...scopeDetails(scope),
             ...('urlRef' in config ? { storedIn: parseSecretRef(config.urlRef).provider } : {}),
           },
           manager: m,
@@ -147,11 +209,12 @@ export class AlertsService implements OnApplicationShutdown {
   ): Promise<AlertChannel> {
     const current = await this.find(this.db.manager, id);
     if (current.type === 'email' && body.secret)
-      throw new BadRequestException('El correo no lleva secreto de firma');
+      throw new BadRequestException(apiError('alerts.email_no_signing_secret', 'An email channel has no signing secret'));
     if (current.type === 'webhook' && body.recipients)
-      throw new BadRequestException('Un webhook no tiene destinatarios');
+      throw new BadRequestException(apiError('alerts.webhook_no_recipients', 'A webhook has no recipients'));
     if (current.type === 'email' && body.url)
-      throw new BadRequestException('Un canal de correo no tiene URL');
+      throw new BadRequestException(apiError('alerts.email_no_url', 'An email channel has no URL'));
+    const scope = await this.assetScope(body, current.assetIds ?? []);
     let config = current.config;
     if (body.url !== undefined || body.recipients !== undefined) {
       const target = await this.target(current.type, body);
@@ -186,6 +249,7 @@ export class AlertsService implements OnApplicationShutdown {
       ...(body.enabled !== undefined ? { enabled: body.enabled } : {}),
       ...(body.kinds !== undefined ? { kinds: body.kinds } : {}),
       ...(body.includeAdminOnly !== undefined ? { includeAdminOnly: body.includeAdminOnly } : {}),
+      ...scope,
       config,
       secretRef,
     };
@@ -198,6 +262,7 @@ export class AlertsService implements OnApplicationShutdown {
           ...destination(config),
           type: current.type,
           fields,
+          ...scopeDetails(scope),
           ...(body.secret !== undefined ? { secretChanged: true } : {}),
           ...(body.enabled === false ? { enabled: false } : {}),
         },
@@ -237,7 +302,7 @@ export class AlertsService implements OnApplicationShutdown {
       JOB_NAMES.alertTest,
       { channelId: id },
       { idPrefix: 'alert-test-', timeoutMs: TEST_TIMEOUT_MS },
-    )) ?? { ok: false, error: 'El worker no respondió a tiempo' };
+    )) ?? { ok: false, error: 'The worker did not answer in time' };
     await this.audit.tryRecord(actor, 'alerts.channel_tested', {
       target: { type: 'alert_channel', id, label: channel.name },
       outcome: result.ok ? 'success' : 'failure',
@@ -252,7 +317,7 @@ export class AlertsService implements OnApplicationShutdown {
 
   private async find(m: EntityManager, id: string): Promise<AlertChannelEntity> {
     const row = await m.findOneBy(AlertChannelEntity, { id });
-    if (!row) throw new NotFoundException('Canal no encontrado');
+    if (!row) throw new NotFoundException(apiError('alerts.channel_not_found', 'Channel not found'));
     return row;
   }
 
@@ -262,12 +327,12 @@ export class AlertsService implements OnApplicationShutdown {
     body: { url?: string; recipients?: string[] },
   ): Promise<{ url: string; host: string } | { recipients: string[] }> {
     if (type === 'email') {
-      if (!body.recipients?.length) throw new BadRequestException('Faltan los destinatarios');
-      if (body.url) throw new BadRequestException('Un canal de correo no tiene URL');
+      if (!body.recipients?.length) throw new BadRequestException(apiError('alerts.recipients_missing', 'The recipients are missing'));
+      if (body.url) throw new BadRequestException(apiError('alerts.email_no_url', 'An email channel has no URL'));
       return { recipients: [...new Set(body.recipients.map((r) => r.trim().toLowerCase()))] };
     }
-    if (!body.url) throw new BadRequestException('Falta la URL del webhook');
-    if (body.recipients) throw new BadRequestException('Un webhook no tiene destinatarios');
+    if (!body.url) throw new BadRequestException(apiError('alerts.webhook_url_missing', 'The webhook URL is missing'));
+    if (body.recipients) throw new BadRequestException(apiError('alerts.webhook_no_recipients', 'A webhook has no recipients'));
     const status = await this.status();
     try {
       const url = parseWebhookUrl(body.url.trim(), { allowHttp: status.allowHttp === true });
@@ -275,7 +340,7 @@ export class AlertsService implements OnApplicationShutdown {
       const host = url.hostname.replace(/^\[|\]$/g, '');
       if (isIP(host) && isForbiddenWebhookIp(host))
         throw new WebhookTargetError(
-          'La dirección no está permitida (loopback, enlace local o reservada)',
+          'The address is not allowed (loopback, link-local or reserved)',
         );
       return { url: url.toString(), host: url.host };
     } catch (error) {
@@ -322,6 +387,27 @@ export class AlertsService implements OnApplicationShutdown {
   }
 }
 
+/** Por qué no vale un filtro de assets (los avisos de la búsqueda, para un filtro guardado). */
+const ISSUE_TEXT: Record<ReturnType<typeof alertAssetQueryIssues>[number]['kind'], string> = {
+  unknown_key: 'unknown key',
+  wrong_scope: 'not an asset key',
+  unsupported: 'not available yet',
+  invalid_value: 'invalid value',
+  empty_value: 'missing value',
+  unclosed_quote: 'unclosed quote',
+  too_long: 'too long',
+};
+
+/** El filtro por asset para la auditoría: cuántos assets y el filtro (nunca hay secretos). */
+function scopeDetails(
+  scope: Partial<Pick<AlertChannelEntity, 'assetIds' | 'assetQuery'>>,
+): Record<string, string | number | null> {
+  return {
+    ...(scope.assetIds !== undefined ? { assets: scope.assetIds?.length ?? 0 } : {}),
+    ...(scope.assetQuery !== undefined ? { assetQuery: scope.assetQuery } : {}),
+  };
+}
+
 /** Referencia sin `#campo` (la que se borra en el gestor). */
 function baseOf(ref: string): string {
   const { provider, path } = parseSecretRef(ref);
@@ -334,7 +420,10 @@ function destination(config: AlertChannelEntity['config']): Record<string, strin
   return { recipients: config.recipients.length };
 }
 
-function toChannel(row: AlertChannelEntity): AlertChannel {
+function toChannel(
+  row: AlertChannelEntity,
+  assets: ReadonlyMap<string, AssetSummary>,
+): AlertChannel {
   return {
     id: row.id,
     name: row.name,
@@ -342,6 +431,11 @@ function toChannel(row: AlertChannelEntity): AlertChannel {
     enabled: row.enabled,
     kinds: row.kinds,
     includeAdminOnly: row.includeAdminOnly,
+    assetIds: row.assetIds,
+    assets: (row.assetIds ?? []).flatMap((id) => assets.get(id) ?? []),
+    missingAssetIds: (row.assetIds ?? []).filter((id) => !assets.has(id)),
+    assetScopeOrphaned: alertScopeOrphaned(row, assets),
+    assetQuery: row.assetQuery,
     host: 'host' in row.config ? row.config.host : null,
     recipients: 'recipients' in row.config ? row.config.recipients : null,
     hasSecret: !!row.secretRef,

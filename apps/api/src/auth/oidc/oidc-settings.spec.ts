@@ -23,10 +23,10 @@ describe('parseRoleMapping', () => {
   });
 
   it('rechaza roles desconocidos, entradas sin = y grupos con dos roles', () => {
-    expect(() => parseRoleMapping('admins=root')).toThrow(/rol desconocido/);
-    expect(() => parseRoleMapping('admins')).toThrow(/grupo=rol/);
-    expect(() => parseRoleMapping('=admin')).toThrow(/grupo=rol/);
-    expect(() => parseRoleMapping('g=admin,g=viewer')).toThrow(/dos roles/);
+    expect(() => parseRoleMapping('admins=root')).toThrow(/unknown role/);
+    expect(() => parseRoleMapping('admins')).toThrow(/group=role/);
+    expect(() => parseRoleMapping('=admin')).toThrow(/group=role/);
+    expect(() => parseRoleMapping('g=admin,g=viewer')).toThrow(/two different roles/);
     expect(parseRoleMapping('g=admin,g=admin').size).toBe(1);
   });
 });

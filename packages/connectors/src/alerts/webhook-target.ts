@@ -104,15 +104,15 @@ export function parseWebhookUrl(raw: string, policy: WebhookTargetPolicy = {}): 
   try {
     url = new URL(raw);
   } catch {
-    throw new WebhookTargetError('URL no válida');
+    throw new WebhookTargetError('Invalid URL');
   }
   if (url.protocol !== 'https:' && !(policy.allowHttp && url.protocol === 'http:'))
     throw new WebhookTargetError(
-      policy.allowHttp ? 'La URL tiene que ser http(s)' : 'La URL tiene que ser https',
+      policy.allowHttp ? 'The URL must be http(s)' : 'The URL must be https',
     );
   if (url.username || url.password)
-    throw new WebhookTargetError('La URL no puede llevar usuario ni contraseña');
-  if (!url.hostname) throw new WebhookTargetError('La URL no tiene host');
+    throw new WebhookTargetError('The URL cannot include a user or password');
+  if (!url.hostname) throw new WebhookTargetError('The URL has no host');
   return url;
 }
 
@@ -134,19 +134,19 @@ export async function resolveWebhookTarget(
     try {
       addresses = [...(await lookup(host))];
     } catch {
-      throw new WebhookTargetError('No se pudo resolver el host');
+      throw new WebhookTargetError('Could not resolve the host');
     }
   }
-  if (!addresses.length) throw new WebhookTargetError('El host no tiene direcciones');
+  if (!addresses.length) throw new WebhookTargetError('The host has no addresses');
   for (const { address } of addresses) {
     const ip = canonicalIp(address);
     if (isForbiddenWebhookIp(ip))
       throw new WebhookTargetError(
-        'El host resuelve a una dirección no permitida (loopback, enlace local o reservada)',
+        'The host resolves to an address that is not allowed (loopback, link-local or reserved)',
       );
     if (!policy.allowPrivate && isPrivateIp(ip))
       throw new WebhookTargetError(
-        'El host resuelve a una IP privada (permítelas con ALERTS_WEBHOOK_ALLOW_PRIVATE)',
+        'The host resolves to a private IP (allow them with ALERTS_WEBHOOK_ALLOW_PRIVATE)',
       );
   }
   const first = addresses[0]!;

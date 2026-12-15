@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { DatePipe } from '@angular/common';
 import { Component, inject, input, model, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -41,10 +42,11 @@ export function acceptExpiryIso(
 
 /** «Aceptado por x el d · motivo · hasta d» (para la etiqueta de un finding aceptado). */
 export function acceptanceText(a: FindingAcceptance, date: DatePipe): string {
+  const by = a.by ? translate('shared.acceptRiskDialog.por', { by: a.by }) : '';
   return [
-    `Aceptado${a.by ? ` por ${a.by}` : ''} el ${date.transform(a.at, 'd MMM y')}`,
+    translate('shared.acceptRiskDialog.aceptado_el', { by, transform: date.transform(a.at, 'd MMM y') }),
     `«${a.reason}»`,
-    a.expiresAt ? `hasta el ${date.transform(a.expiresAt, 'd MMM y')}` : 'sin caducidad',
+    a.expiresAt ? translate('shared.acceptRiskDialog.hasta_el', { transform: date.transform(a.expiresAt, 'd MMM y') }) : translate('shared.acceptRiskDialog.sin_caducidad'),
   ].join(' · ');
 }
 
@@ -54,7 +56,7 @@ export function acceptanceText(a: FindingAcceptance, date: DatePipe): string {
  */
 @Component({
   selector: 'app-accept-risk-dialog',
-  imports: [
+  imports: [TranslocoPipe, 
     FormsModule,
     ButtonModule,
     DialogModule,
@@ -64,31 +66,31 @@ export function acceptanceText(a: FindingAcceptance, date: DatePipe): string {
     TextareaModule,
   ],
   template: `
-    <p-dialog header="Aceptar el riesgo" [visible]="visible()" (visibleChange)="close($event)"
+    <p-dialog [header]="'shared.acceptRiskDialog.aceptar_el_riesgo' | transloco" [visible]="visible()" (visibleChange)="close($event)"
       [modal]="true" [style]="{ width: 'min(32rem, 95vw)' }" data-dialog="accept-risk">
       <p class="text-muted small" data-accept-scope>{{ scope() }}</p>
       <div class="form">
-        <label for="accept-reason">Motivo</label>
+        <label for="accept-reason">{{ 'shared.acceptRiskDialog.motivo' | transloco }}</label>
         <textarea pTextarea id="accept-reason" rows="3" [(ngModel)]="reason" [maxlength]="reasonMax"
-          placeholder="Por qué no se corrige ahora (no es explotable aquí, mitigado por…, sin parche…)"
+          [placeholder]="'shared.acceptRiskDialog.por_que_no_se' | transloco"
           data-field="reason"></textarea>
-        <label for="accept-expiry">Caduca</label>
+        <label for="accept-expiry">{{ 'shared.acceptRiskDialog.caduca' | transloco }}</label>
         <p-select inputId="accept-expiry" [options]="expiryOptions" optionLabel="label" optionValue="value"
           [(ngModel)]="expiry" appendTo="body" data-field="expiry" />
         @if (expiry === 'custom') {
-          <input pInputText type="date" aria-label="Fecha de caducidad" [(ngModel)]="customDate"
+          <input pInputText type="date" [attr.aria-label]="'shared.acceptRiskDialog.fecha_de_caducidad' | transloco" [(ngModel)]="customDate"
             [min]="minDate" [max]="maxDate" data-field="date" />
         }
         <small class="text-muted">
-          Sale de los recuentos de abiertos; al caducar vuelve a abrirse. Queda en la auditoría.
+          {{ 'shared.acceptRiskDialog.sale_de_los_recuentos' | transloco }}
         </small>
       </div>
       @if (error(); as message) {
         <p-message severity="error" icon="bi bi-exclamation-triangle" styleClass="mt">{{ message }}</p-message>
       }
       <ng-template #footer>
-        <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="close(false)" />
-        <p-button label="Aceptar el riesgo" icon="bi bi-shield-check" [loading]="busy()"
+        <p-button [label]="'shared.acceptRiskDialog.cancelar' | transloco" severity="secondary" [text]="true" (onClick)="close(false)" />
+        <p-button [label]="'shared.acceptRiskDialog.aceptar_el_riesgo' | transloco" icon="bi bi-shield-check" [loading]="busy()"
           (onClick)="submit()" data-action="accept-risk" />
       </ng-template>
     </p-dialog>
@@ -114,12 +116,12 @@ export class AcceptRiskDialog {
 
   protected readonly reasonMax = FINDING_ACCEPT_REASON_MAX;
   protected readonly expiryOptions = [
-    { label: '30 días', value: 30 },
-    { label: '90 días', value: 90 },
-    { label: '180 días', value: 180 },
-    { label: '1 año', value: FINDING_ACCEPT_MAX_DAYS },
-    { label: 'Otra fecha…', value: 'custom' },
-    { label: 'Sin caducidad', value: 'never' },
+    { label: translate('shared.acceptRiskDialog.30_dias'), value: 30 },
+    { label: translate('shared.acceptRiskDialog.90_dias'), value: 90 },
+    { label: translate('shared.acceptRiskDialog.180_dias'), value: 180 },
+    { label: translate('shared.acceptRiskDialog.1_ano'), value: FINDING_ACCEPT_MAX_DAYS },
+    { label: translate('shared.acceptRiskDialog.otra_fecha'), value: 'custom' },
+    { label: translate('shared.acceptRiskDialog.sin_caducidad_2'), value: 'never' },
   ];
   protected readonly minDate = dateInDays(1);
   protected readonly maxDate = dateInDays(FINDING_ACCEPT_MAX_DAYS - 1);
@@ -138,12 +140,12 @@ export class AcceptRiskDialog {
   protected submit(): void {
     const reason = this.reason.trim();
     if (reason.length < FINDING_ACCEPT_REASON_MIN) {
-      this.error.set(`Explica el motivo (al menos ${FINDING_ACCEPT_REASON_MIN} caracteres).`);
+      this.error.set(translate('shared.acceptRiskDialog.explica_el_motivo_al', { FINDING_ACCEPT_REASON_MIN }));
       return;
     }
     const expiresAt = acceptExpiryIso(this.expiry, this.customDate);
     if (expiresAt === undefined) {
-      this.error.set(`Elige una fecha futura, como mucho a ${FINDING_ACCEPT_MAX_DAYS} días.`);
+      this.error.set(translate('shared.acceptRiskDialog.elige_una_fecha_futura', { FINDING_ACCEPT_MAX_DAYS }));
       return;
     }
     this.busy.set(true);
@@ -157,7 +159,7 @@ export class AcceptRiskDialog {
       },
       error: (err: unknown) => {
         this.busy.set(false);
-        this.error.set(apiErrorMessage(err, 'No se pudo aceptar el riesgo'));
+        this.error.set(apiErrorMessage(err, translate('shared.acceptRiskDialog.no_se_pudo_aceptar')));
       },
     });
   }

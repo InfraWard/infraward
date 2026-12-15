@@ -6,6 +6,8 @@ import {
   VULNERABILITY_ID_PATTERN,
   type AlertDeliverJobData,
   type AlertTestJobData,
+  type CveWatchJobData,
+  type CveWatchJobResult,
   type FindingsPrioritizeJobResult,
   type MetricsSampleJobData,
   type MetricsSampleJobResult,
@@ -24,6 +26,7 @@ import { IntelUpdater } from '../intel/intel-updater.js';
 import { FindingPrioritizer } from '../intel/prioritizer.js';
 import { MetricSampler } from '../metrics/metric-sampler.js';
 import { TrivyDb } from '../scan/trivy-db.js';
+import { CveWatcher } from '../intel/cve-watcher.js';
 import { TrivyRunner } from '../scan/trivy-runner.js';
 import { reportProgress } from './progress.js';
 import { currentJob } from './job-context.js';
@@ -41,12 +44,13 @@ export class SystemProcessor {
     private readonly prioritizer: FindingPrioritizer,
     private readonly metrics: MetricSampler,
     private readonly alerts: AlertDelivery,
+    private readonly cves: CveWatcher,
   ) {
     this.trivyDb = new TrivyDb(trivy.cacheDir);
   }
 
   async process(job: Job): Promise<unknown> {
-    this.logger.log(`Procesando ${job.name} ${job.id}`);
+    this.logger.log(`Processing ${job.name} ${job.id}`);
     switch (job.name) {
       case JOB_NAMES.ping:
         return this.ping(job as Job<PingJobData, PingJobResult>);
@@ -58,6 +62,10 @@ export class SystemProcessor {
         return this.intel.run(
           job as Job<VulnerabilityIntelJobData, VulnerabilityIntelJobResult>,
         );
+      case JOB_NAMES.cveWatch:
+        // Como KEV/EPSS: el del job scheduler encola otro con un UUID (Actividad).
+        if (job.repeatJobKey) return { queued: await this.cves.enqueue('schedule') };
+        return this.cves.run(job as Job<CveWatchJobData, CveWatchJobResult>);
       case JOB_NAMES.metricsSample:
         // Como KEV/EPSS: el del job scheduler encola otro con un UUID (Actividad).
         if (job.repeatJobKey)
@@ -73,7 +81,7 @@ export class SystemProcessor {
         return this.prioritizer.run() satisfies Promise<FindingsPrioritizeJobResult>;
       default:
         throw new Error(
-          `Job desconocido en la cola ${job.queueName ?? QUEUE_NAMES.system}: ${job.name}`,
+          `Unknown job in queue ${job.queueName ?? QUEUE_NAMES.system}: ${job.name}`,
         );
     }
   }
@@ -84,7 +92,7 @@ export class SystemProcessor {
   ): Promise<VulnerabilityLookupJobResult> {
     const id = job.data.vulnerabilityId;
     if (typeof id !== 'string' || !VULNERABILITY_ID_PATTERN.test(id))
-      throw new Error('Identificador de vulnerabilidad no válido');
+      throw new Error('Invalid vulnerability identifier');
     return this.trivyDb.lookup(id);
   }
 
@@ -92,17 +100,17 @@ export class SystemProcessor {
     job: Job<PingJobData, PingJobResult>,
   ): Promise<PingJobResult> {
     const { steps, stepDelayMs, message } = job.data;
-    await reportProgress(job, 0, 'Inicio');
+    await reportProgress(job, 0, 'Start');
     for (let step = 1; step <= steps; step++) {
       // Al parar la réplica, la espera se corta y el job vuelve a la cola (DESIGN §20).
       await sleep(stepDelayMs, undefined, { signal: currentJob()?.signal });
       await reportProgress(
         job,
         Math.round((step / steps) * 100),
-        `Paso ${step}/${steps}`,
+        `Step ${step}/${steps}`,
       );
     }
-    this.logger.log(`Completado ${job.name} ${job.id}`);
+    this.logger.log(`Completed ${job.name} ${job.id}`);
     return {
       pong: true,
       message,

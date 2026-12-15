@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { Component, computed, inject, input } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
@@ -19,6 +20,7 @@ import { ApiTokensSettings } from './api-tokens-settings';
 import { AuditLog } from './audit-log';
 import { ConnectorsSettings } from './connectors-settings';
 import { ExpiryWarningsSettings } from './expiry-warnings-settings';
+import { AuthAlertsSettings } from './auth-alerts-settings';
 import { NatForwardsSettings } from './nat-forwards-settings';
 import { InventoryPolicySettings } from './inventory-policy-settings';
 import { TagColorsSettings } from './tag-colors-settings';
@@ -33,8 +35,12 @@ type Loaded<T> =
   | { state: 'ready'; value: T };
 
 const CAPABILITY_LABELS: Record<SecretProviderCapability, string> = {
-  write: 'guarda secretos',
-  ssh_certificates: 'certificados SSH',
+  get write() {
+    return translate('settings.guarda_secretos');
+  },
+  get ssh_certificates() {
+    return translate('settings.certificados_ssh');
+  },
 };
 
 export const SETTINGS_TABS = [
@@ -69,7 +75,7 @@ const TAB_PERMISSION: Partial<Record<SettingsTab, Permission>> = {
  */
 @Component({
   selector: 'app-settings',
-  imports: [
+  imports: [TranslocoPipe, 
     AlertsSettings,
     CardModule,
     MessageModule,
@@ -79,6 +85,7 @@ const TAB_PERMISSION: Partial<Record<SettingsTab, Permission>> = {
     AuditLog,
     ConnectorsSettings,
     ExpiryWarningsSettings,
+    AuthAlertsSettings,
     NatForwardsSettings,
     InventoryPolicySettings,
     TagColorsSettings,
@@ -122,7 +129,7 @@ export class Settings {
   protected readonly providers = toSignal(
     this.adminOnly(
       () => this.api.secretProviders(),
-      'No se pudo leer el estado de los proveedores de secretos.',
+      translate('settings.no_se_pudo_leer'),
     ),
     { initialValue: { state: 'loading' } as Loaded<SecretProviderInfo[]> },
   );

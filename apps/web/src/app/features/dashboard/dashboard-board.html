@@ -3,39 +3,39 @@
     @if (doc(); as d) {
       <span class="state" data-dashboard-state>
         @if (d.isDefault) {
-          {{ project() ? 'Plantilla del proyecto' : 'Panel por defecto' }}
+          {{ project() ? ('dashboard.board.plantilla_del_proyecto' | transloco) : ('dashboard.board.panel_por_defecto' | transloco) }}
         } @else {
-          Personalizado@if (d.updatedBy && project()) { · por {{ d.updatedBy }} }
+          {{ 'dashboard.board.personalizado' | transloco }}@if (d.updatedBy && project()) { {{ 'dashboard.board.por' | transloco: { updatedBy: d.updatedBy } }} }
         }
       </span>
     }
     @if (canEdit() && doc()) {
-      <p-button label="Personalizar" icon="bi bi-pencil-square" severity="secondary" [outlined]="true" size="small"
+      <p-button [label]="'dashboard.board.personalizar' | transloco" icon="bi bi-pencil-square" severity="secondary" [outlined]="true" size="small"
         (onClick)="startEdit()" data-action="customize" />
     }
   } @else {
     <span class="hint">
       @if (wide()) {
-        Arrastra un widget por <i class="bi bi-grip-vertical" aria-hidden="true"></i> y cambia su tamaño desde la esquina; <i class="bi bi-three-dots-vertical" aria-hidden="true"></i> para configurarlo o moverlo con el teclado.
+        {{ 'dashboard.board.arrastra_un_widget_por' | transloco }} <i class="bi bi-grip-vertical" aria-hidden="true"></i> {{ 'dashboard.board.y_cambia_su_tamano' | transloco }} <i class="bi bi-three-dots-vertical" aria-hidden="true"></i> {{ 'dashboard.board.para_configurarlo_o_moverlo' | transloco }}
       } @else {
-        Usa <i class="bi bi-three-dots-vertical" aria-hidden="true"></i> en cada widget para moverlo, cambiar su tamaño, configurarlo o quitarlo.
+        {{ 'dashboard.board.usa' | transloco }} <i class="bi bi-three-dots-vertical" aria-hidden="true"></i> {{ 'dashboard.board.en_cada_widget_para' | transloco }}
       }
     </span>
-    <p-button label="Añadir widget" icon="bi bi-plus-lg" severity="secondary" size="small" [disabled]="full()"
+    <p-button [label]="'dashboard.board.anadir_widget' | transloco" icon="bi bi-plus-lg" severity="secondary" size="small" [disabled]="full()"
       (onClick)="catalogOpen.set(true)" data-action="add-widget" />
     @if (!doc()?.isDefault) {
-      <p-button [label]="project() ? 'Volver a la plantilla' : 'Restablecer'" icon="bi bi-arrow-counterclockwise" severity="danger"
+      <p-button [label]="project() ? ('dashboard.board.volver_a_la_plantilla' | transloco) : ('dashboard.board.restablecer' | transloco)" icon="bi bi-arrow-counterclockwise" severity="danger"
         [text]="true" size="small" (onClick)="reset()" data-action="reset-dashboard" />
     }
-    <p-button label="Cancelar" severity="secondary" [text]="true" size="small" (onClick)="cancel()" data-action="cancel-edit" />
-    <p-button label="Guardar" icon="bi bi-check-lg" size="small" [loading]="saving()" (onClick)="save()" data-action="save-dashboard" />
+    <p-button [label]="'dashboard.board.cancelar' | transloco" severity="secondary" [text]="true" size="small" (onClick)="cancel()" data-action="cancel-edit" />
+    <p-button [label]="'dashboard.board.guardar' | transloco" icon="bi bi-check-lg" size="small" [loading]="saving()" (onClick)="save()" data-action="save-dashboard" />
   }
 </div>
 
 @if (saveError(); as e) {
   <p-message severity="error" icon="bi bi-exclamation-triangle" styleClass="board-message">
     {{ e }}
-    <p-button label="Recargar el panel" [text]="true" size="small" (onClick)="reload()" />
+    <p-button [label]="'dashboard.board.recargar_el_panel' | transloco" [text]="true" size="small" (onClick)="reload()" />
   </p-message>
 }
 
@@ -50,8 +50,8 @@
 } @else {
   @if (widgets().length === 0) {
     <p class="empty">
-      Este panel no tiene widgets.
-      @if (editing()) { Añade alguno con «Añadir widget». }
+      {{ 'dashboard.board.este_panel_no_tiene' | transloco }}
+      @if (editing()) { {{ 'dashboard.board.anade_alguno_con_anadir' | transloco }} }
     </p>
   }
   <!-- Al salir de la edición, el contenedor se crea de nuevo: gridstack deja clases y estilos en línea. -->

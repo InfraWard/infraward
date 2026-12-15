@@ -1,3 +1,4 @@
+import { uiText } from './i18n.js';
 import type { CredentialRevocation } from './enrollment.js';
 import type { InventoryPolicyFields } from './inventory.js';
 
@@ -96,10 +97,22 @@ export interface BulkPreviewResponse {
 
 /** Mismo mensaje en la Actividad y en la web. */
 export const BULK_ACTION_LABELS: Record<BulkAssetAction, string> = {
-  tags: 'Etiquetar',
-  project: 'Mover a un proyecto',
-  collect: 'Recolectar',
-  scan: 'Escanear',
-  policy: 'Aplicar una política',
-  retire: 'Dar de baja',
+  get tags() {
+    return uiText('bulk.etiquetar');
+  },
+  get project() {
+    return uiText('bulk.mover_a_un_proyecto');
+  },
+  get collect() {
+    return uiText('bulk.recolectar');
+  },
+  get scan() {
+    return uiText('bulk.escanear');
+  },
+  get policy() {
+    return uiText('bulk.aplicar_una_politica');
+  },
+  get retire() {
+    return uiText('bulk.dar_de_baja');
+  },
 };

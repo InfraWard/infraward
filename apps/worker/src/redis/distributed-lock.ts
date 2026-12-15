@@ -82,8 +82,8 @@ export class DistributedLock {
         .then((extended) => {
           if (extended === 1) return;
           clearInterval(timer);
-          this.logger.warn(`Lock ${key} perdido (caducó y lo tomó otro)`);
-          lost.abort(new Error(`Lock ${key} perdido`));
+          this.logger.warn(`Lock ${key} lost (it expired and another took it)`);
+          lost.abort(new Error(`Lock ${key} lost`));
         })
         // Un fallo puntual de Redis no da el lock por perdido: se reintenta en el siguiente.
         .catch(() => undefined);

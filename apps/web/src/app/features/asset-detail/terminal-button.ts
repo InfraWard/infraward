@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { Component, inject, input } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import type { AssetTerminalStatus } from '@infraward/shared-types';
@@ -13,13 +14,13 @@ import { TerminalApi } from '../../core/api/terminal-api';
  */
 @Component({
   selector: 'app-terminal-button',
-  imports: [ButtonModule, TooltipModule],
+  imports: [TranslocoPipe, ButtonModule, TooltipModule],
   template: `
     @if (status(); as s) {
       @if (s.allowed) {
         <span [pTooltip]="s.available ? hint(s) : (s.reason ?? undefined)" tooltipPosition="bottom">
           <p-button
-            label="Abrir terminal"
+            [label]="'assetDetail.terminalButton.abrir_terminal' | transloco"
             icon="bi bi-terminal"
             size="small"
             [outlined]="true"
@@ -56,6 +57,6 @@ export class TerminalButton {
   }
 
   hint(s: AssetTerminalStatus): string {
-    return s.host ? `Como ${s.account} a través de ${s.host.name} (en otra pestaña)` : '';
+    return s.host ? translate('assetDetail.terminalButton.como_a_traves_de', { account: s.account, name: s.host.name }) : '';
   }
 }

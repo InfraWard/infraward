@@ -25,7 +25,7 @@ import {
 } from 'class-validator';
 
 export class FindingAcceptanceDto implements FindingAcceptance {
-  @ApiProperty({ type: String, nullable: true, description: 'Email de quien lo aceptó' })
+  @ApiProperty({ type: String, nullable: true, description: 'Email of whoever accepted it' })
   by: string | null;
 
   @ApiProperty({ format: 'date-time' })
@@ -38,7 +38,7 @@ export class FindingAcceptanceDto implements FindingAcceptance {
     type: String,
     format: 'date-time',
     nullable: true,
-    description: 'Al llegar, vuelve a abierto; null: no caduca',
+    description: 'When reached, it goes back to open; null: never expires',
   })
   expiresAt: string | null;
 }
@@ -46,7 +46,7 @@ export class FindingAcceptanceDto implements FindingAcceptance {
 export const ACCEPTANCE_PROPERTY = {
   type: FindingAcceptanceDto,
   nullable: true,
-  description: 'Última aceptación del riesgo (vigente si status = accepted)',
+  description: 'Last risk acceptance (in force if status = accepted)',
 } as const;
 
 export class ReopenFindingsDto implements ReopenFindingsRequest {
@@ -54,7 +54,7 @@ export class ReopenFindingsDto implements ReopenFindingsRequest {
     type: [String],
     format: 'uuid',
     maxItems: FINDING_ACCEPT_MAX,
-    description: 'Los findings (no se combina con vulnerabilityIds)',
+    description: 'The findings (not combined with vulnerabilityIds)',
   })
   @IsOptional()
   @IsArray()
@@ -66,7 +66,7 @@ export class ReopenFindingsDto implements ReopenFindingsRequest {
   @ApiPropertyOptional({
     type: [String],
     maxItems: BULK_VULNERABILITIES_MAX,
-    description: 'Todos los findings de estos CVE (de assets no retirados que escanean)',
+    description: 'All the findings of these CVEs (of non-retired assets that scan)',
   })
   @IsOptional()
   @IsArray()
@@ -78,7 +78,7 @@ export class ReopenFindingsDto implements ReopenFindingsRequest {
 
   @ApiPropertyOptional({
     format: 'uuid',
-    description: 'Con vulnerabilityIds: solo los de assets de este proyecto',
+    description: 'With vulnerabilityIds: only those of assets of this project',
   })
   @IsOptional()
   @IsUUID()
@@ -92,7 +92,7 @@ export class AcceptFindingsDto
   @ApiProperty({
     minLength: FINDING_ACCEPT_REASON_MIN,
     maxLength: FINDING_ACCEPT_REASON_MAX,
-    description: 'Por qué se acepta (queda en la ficha y en la auditoría)',
+    description: 'Why it is accepted (kept in the asset page and the audit)',
   })
   @IsString()
   @MinLength(FINDING_ACCEPT_REASON_MIN)
@@ -103,7 +103,7 @@ export class AcceptFindingsDto
     type: String,
     format: 'date-time',
     nullable: true,
-    description: 'Caducidad (futura, como mucho a un año); sin ella, no caduca',
+    description: 'Expiry (future, at most a year away); without it, it never expires',
   })
   @IsOptional()
   @ValidateIf((_, v) => v !== null)
@@ -112,9 +112,9 @@ export class AcceptFindingsDto
 }
 
 export class FindingAcceptanceResultDto implements FindingAcceptanceResult {
-  @ApiProperty({ description: 'Findings que cambiaron de estado' })
+  @ApiProperty({ description: 'Findings that changed status' })
   updated: number;
 
-  @ApiProperty({ description: 'CVE distintos de esos findings' })
+  @ApiProperty({ description: 'Distinct CVEs of those findings' })
   vulnerabilities: number;
 }

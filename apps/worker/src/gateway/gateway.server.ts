@@ -59,7 +59,7 @@ export class GatewayServer {
       session.revoke(message);
       cut++;
     }
-    if (cut > 0) this.logger.log(`${cut} terminal(es) cortada(s) a petición de la API`);
+    if (cut > 0) this.logger.log(`${cut} terminal(s) cut at the request of the API`);
     return cut;
   }
 
@@ -86,12 +86,12 @@ export class GatewayServer {
       path: '/terminal',
       maxPayload: MAX_MESSAGE_BYTES,
       verifyClient: ({ req }: { req: IncomingMessage }, done) => {
-        if (this.draining) return done(false, 503, 'El gateway se está parando');
+        if (this.draining) return done(false, 503, 'The gateway is stopping');
         const origin = req.headers.origin;
         // Sin Origin: un cliente que no es un navegador (el de pruebas, que manda la cookie de su
         // login igual). Con Origin, solo la web: otra página no puede abrir una terminal.
         if (origin !== undefined && !this.origins.includes(origin))
-          return done(false, 403, 'Origen no permitido');
+          return done(false, 403, 'Origin not allowed');
         done(true);
       },
     });
@@ -129,10 +129,10 @@ export class GatewayServer {
     const open = [...this.sessions];
     if (open.length > 0) {
       const seconds = Math.round(graceMs / 1000);
-      this.logger.log(`Parada: ${open.length} terminales abiertas; se cerrarán en ${seconds} s como mucho`);
+      this.logger.log(`Stopping: ${open.length} open terminals; they will close in ${seconds} s at most`);
       for (const s of open)
         s.notice(
-          `El gateway se va a reiniciar: guarda tu trabajo, la sesión se cerrará en ${seconds} s`,
+          `The gateway is about to restart: save your work, the session will close in ${seconds} s`,
         );
       const all = Promise.all(open.map((s) => s.done));
       let timer: NodeJS.Timeout | undefined;
@@ -142,8 +142,8 @@ export class GatewayServer {
       ]);
       clearTimeout(timer);
       if (expired) {
-        this.logger.log(`Cerrando ${this.sessions.size} terminales que siguen abiertas`);
-        for (const s of this.sessions) s.close('gateway_shutdown', 'El gateway se ha reiniciado');
+        this.logger.log(`Closing ${this.sessions.size} terminals that are still open`);
+        for (const s of this.sessions) s.close('gateway_shutdown', 'The gateway has restarted');
         await Promise.race([all, new Promise((r) => setTimeout(r, 10_000))]);
       }
     }

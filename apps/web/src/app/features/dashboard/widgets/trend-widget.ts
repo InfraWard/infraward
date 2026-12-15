@@ -1,22 +1,23 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { DatePipe } from '@angular/common';
 import { Component, input } from '@angular/core';
 import type { TrendData } from '@infraward/shared-types';
 import { TooltipModule } from '@openng/optimus-ui/tooltip';
 import { TrendChart } from './trend-chart';
 
-const APPROXIMATE =
-  'Reconstruido con las fechas de apertura y corrección de cada hallazgo (sin ruido): un hallazgo ' +
-  'que se reabrió pierde sus ciclos anteriores y los de assets purgados ya no están.';
+function approximate(): string {
+  return translate('dashboard.trendWidget.approximateHint');
+}
 
 @Component({
   selector: 'app-trend-widget',
-  imports: [DatePipe, TooltipModule, TrendChart],
+  imports: [TranslocoPipe, DatePipe, TooltipModule, TrendChart],
   template: `
     @let d = data();
     <p class="dw-meta">
       @if (d.since) {
         <span data-trend-since
-          >Datos desde el {{ d.since | date: 'mediumDate' }}</span
+          >{{ 'dashboard.trendWidget.datos_desde_el' | transloco: { since: (d.since | date: 'mediumDate') } }}</span
         >
       }
       @if (d.approximate) {
@@ -27,17 +28,17 @@ const APPROXIMATE =
           tabindex="0"
           data-trend-approximate
         >
-          <i class="bi bi-info-circle" aria-hidden="true"></i> aproximado
+          <i class="bi bi-info-circle" aria-hidden="true"></i> {{ 'dashboard.trendWidget.aproximado' | transloco }}
         </span>
       }
       @if (d.ignoredFilters) {
         <span
           class="dw-badge warn"
-          pTooltip="Las muestras diarias solo se guardan por proyecto: los tags y tipos no se aplican"
+          [pTooltip]="'dashboard.trendWidget.las_muestras_diarias_solo' | transloco"
           tooltipPosition="top"
           tabindex="0"
         >
-          <i class="bi bi-funnel" aria-hidden="true"></i> solo por proyecto
+          <i class="bi bi-funnel" aria-hidden="true"></i> {{ 'dashboard.trendWidget.solo_por_proyecto' | transloco }}
         </span>
       }
     </p>
@@ -45,11 +46,11 @@ const APPROXIMATE =
       <app-trend-chart [data]="d" />
       @if (d.points.length === 1) {
         <p class="dw-muted">
-          Una sola muestra por ahora: el gráfico crecerá cada día.
+          {{ 'dashboard.trendWidget.una_sola_muestra_por' | transloco }}
         </p>
       }
     } @else {
-      <p class="dw-muted">Aún no hay datos para este gráfico.</p>
+      <p class="dw-muted">{{ 'dashboard.trendWidget.aun_no_hay_datos' | transloco }}</p>
     }
   `,
   styles: `
@@ -63,5 +64,5 @@ const APPROXIMATE =
 })
 export class TrendWidget {
   readonly data = input.required<TrendData>();
-  protected readonly approximate = APPROXIMATE;
+  protected readonly approximate = approximate();
 }

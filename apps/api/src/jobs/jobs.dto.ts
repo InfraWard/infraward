@@ -150,7 +150,7 @@ export class JobRunListQueryDto
 {
   @ApiPropertyOptional({
     format: 'uuid',
-    description: 'Del asset y, si es un contenedor, también de su imagen',
+    description: 'Of the asset and, if it is a container, also of its image',
   })
   @IsOptional()
   @IsUUID()
@@ -158,7 +158,7 @@ export class JobRunListQueryDto
 
   @ApiPropertyOptional({
     enum: JOB_RUN_STATE_FILTERS,
-    description: '`running`: en cola o en curso',
+    description: '`running`: queued or running',
   })
   @IsOptional()
   @IsIn(JOB_RUN_STATE_FILTERS)
@@ -172,7 +172,7 @@ export class JobRunListQueryDto
   @ApiPropertyOptional({
     format: 'uuid',
     description:
-      'Los que lanzó una operación en lote (o encadenó otro job)',
+      'Those launched by a bulk operation (or chained by another job)',
   })
   @IsOptional()
   @IsUUID()
@@ -181,7 +181,7 @@ export class JobRunListQueryDto
   @ApiPropertyOptional({
     enum: JOB_RUN_ORIGINS,
     description:
-      'De dónde viene: `bulk` (operación en lote), `chain` (encadenada por otra tarea), `manual` (petición a la API), `schedule` (comprobación periódica) o `enrollment` (alta)',
+      'Where it comes from: `bulk` (bulk operation), `chain` (chained by another task), `manual` (API request), `schedule` (periodic check) or `enrollment` (enrollment)',
   })
   @IsOptional()
   @IsIn(JOB_RUN_ORIGINS)
@@ -192,7 +192,7 @@ class JobRunChildrenDto {
   @ApiProperty()
   total: number;
 
-  @ApiProperty({ description: 'En cola o en curso' })
+  @ApiProperty({ description: 'Queued or running' })
   running: number;
 
   @ApiProperty()
@@ -221,7 +221,7 @@ class JobRunParentDto implements JobRunParent {
   @ApiProperty({
     type: String,
     nullable: true,
-    description: 'En un lote, su resumen (acción, assets y quién lo lanzó)',
+    description: 'In a batch, its summary (action, assets and who launched it)',
   })
   message: string | null;
 }
@@ -263,21 +263,21 @@ export class JobRunSummaryDto implements JobRunSummary {
   @ApiProperty({
     type: JobRunParentDto,
     nullable: true,
-    description: 'El lote o el job que lo encoló, si sigue en el historial',
+    description: 'The batch or job that queued it, if still in the history',
   })
   parent: JobRunParentDto | null;
 
   @ApiProperty({
     enum: JOB_RUN_ORIGINS,
     nullable: true,
-    description: 'De dónde viene; null en ejecuciones antiguas',
+    description: 'Where it comes from; null in old runs',
   })
   origin: JobRunOrigin | null;
 
   @ApiProperty({
     type: String,
     nullable: true,
-    description: 'Réplica del worker que lo ejecuta o lo ejecutó por última vez',
+    description: 'Worker replica running it or that ran it last',
   })
   worker: string | null;
 
@@ -295,12 +295,12 @@ export class JobRunSummaryDto implements JobRunSummary {
 
   @ApiPropertyOptional({
     type: JobRunChildrenDto,
-    description: 'Jobs que colgaron de este (lote o cadena)',
+    description: 'Jobs that hung from this one (batch or chain)',
   })
   children?: JobRunChildrenDto;
 
   @ApiPropertyOptional({
-    description: 'Tiene log guardado (`GET /jobs/runs/:id/log`)',
+    description: 'Has a saved log (`GET /jobs/runs/:id/log`)',
   })
   hasLog?: boolean;
 }
@@ -317,7 +317,7 @@ export class JobRunPageDto implements Page<JobRunSummary> {
 export class AssetRunListQueryDto extends PageQueryDto {
   @ApiPropertyOptional({
     enum: JOB_RUN_STATE_FILTERS,
-    description: '`running`: en cola o en curso',
+    description: '`running`: queued or running',
   })
   @IsOptional()
   @IsIn(JOB_RUN_STATE_FILTERS)
@@ -339,14 +339,14 @@ export class JobLogEntryDto implements JobLogEntry {
   @ApiProperty({
     enum: JOB_LOG_KINDS,
     description:
-      'Paso del job, comando lanzado por el worker, línea de su salida o resultado',
+      'Job step, command launched by the worker, line of its output or result',
   })
   kind: JobLogKind;
 
-  @ApiProperty({ description: 'Sin secretos: el worker los censura al guardar' })
+  @ApiProperty({ description: 'No secrets: the worker redacts them when saving' })
   message: string;
 
-  @ApiPropertyOptional({ description: 'Duración del comando (ms)' })
+  @ApiPropertyOptional({ description: 'Command duration (ms)' })
   durationMs?: number;
 
   @ApiPropertyOptional({ type: Number, nullable: true })
@@ -369,10 +369,10 @@ export class JobRunLogAttemptDto implements JobRunLogAttempt {
   @ApiProperty({ format: 'date-time' })
   updatedAt: string;
 
-  @ApiProperty({ description: 'Se llegó al tope de tamaño' })
+  @ApiProperty({ description: 'The size limit was reached' })
   truncated: boolean;
 
-  @ApiProperty({ description: 'Líneas descartadas por el tope' })
+  @ApiProperty({ description: 'Lines dropped by the limit' })
   dropped: number;
 
   @ApiProperty()
@@ -388,7 +388,7 @@ export class JobRunLogDto implements JobRunLog {
 
   @ApiProperty({
     type: [JobRunLogAttemptDto],
-    description: 'Un bloque por intento, del primero al último; vacío si caducó',
+    description: 'One block per attempt, from first to last; empty if it expired',
   })
   attempts: JobRunLogAttemptDto[];
 }
@@ -400,15 +400,15 @@ export class WorkerReplicaDto implements WorkerReplica {
   @ApiProperty({ enum: Object.values(QUEUE_NAMES), isArray: true })
   queues: QueueName[];
 
-  @ApiProperty({ description: 'Máquina (hostname) en la que corre' })
+  @ApiProperty({ description: 'Machine (hostname) it runs on' })
   host: string;
 
-  @ApiProperty({ description: 'Segundos desde que arrancó' })
+  @ApiProperty({ description: 'Seconds since it started' })
   uptimeSeconds: number;
 
   @ApiProperty({
     description:
-      'Es el líder: programa los jobs periódicos, registra la Actividad y recupera huérfanos',
+      'It is the leader: schedules the periodic jobs, records Activity and recovers orphans',
   })
   leader: boolean;
 }

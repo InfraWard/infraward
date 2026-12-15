@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import {
   Component,
   computed,
@@ -51,21 +52,45 @@ interface Suggestion {
 }
 
 export const SEARCH_ISSUE_LABELS: Record<SearchIssueKind, string> = {
-  unknown_key: 'Clave desconocida: se busca como texto',
-  wrong_scope: 'Esta clave no se usa aquí: se ignora',
-  unsupported: 'Aún no disponible: se ignora',
-  invalid_value: 'Valor no válido: se ignora',
-  empty_value: 'Falta el valor: se ignora',
-  unclosed_quote: 'Comillas sin cerrar: llegan hasta el final',
-  too_long: 'Demasiado larga: se ignora el resto',
+  get unknown_key() {
+    return translate('shared.queryInput.clave_desconocida_se_busca');
+  },
+  get wrong_scope() {
+    return translate('shared.queryInput.esta_clave_no_se');
+  },
+  get unsupported() {
+    return translate('shared.queryInput.aun_no_disponible_se');
+  },
+  get invalid_value() {
+    return translate('shared.queryInput.valor_no_valido_se');
+  },
+  get empty_value() {
+    return translate('shared.queryInput.falta_el_valor_se');
+  },
+  get unclosed_quote() {
+    return translate('shared.queryInput.comillas_sin_cerrar_llegan');
+  },
+  get too_long() {
+    return translate('shared.queryInput.demasiado_larga_se_ignora');
+  },
 };
 
 const SEVERITY_LABELS: Record<string, string> = {
-  CRITICAL: 'Crítica',
-  HIGH: 'Alta',
-  MEDIUM: 'Media',
-  LOW: 'Baja',
-  UNKNOWN: 'Desconocida',
+  get CRITICAL() {
+    return translate('shared.queryInput.critica');
+  },
+  get HIGH() {
+    return translate('shared.queryInput.alta');
+  },
+  get MEDIUM() {
+    return translate('shared.queryInput.media');
+  },
+  get LOW() {
+    return translate('shared.queryInput.baja');
+  },
+  get UNKNOWN() {
+    return translate('shared.queryInput.desconocida');
+  },
 };
 
 const MAX_SUGGESTIONS = 12;
@@ -129,7 +154,7 @@ export function querySuggestions(
           value: `${prefix}${key}`,
           label: key,
           description: info.unsupported
-            ? `${info.description} · aún no disponible`
+            ? translate('shared.queryInput.aun_no_disponible', { description: info.description })
             : info.description,
         },
       ];
@@ -144,7 +169,7 @@ export function querySuggestions(
  */
 @Component({
   selector: 'app-query-input',
-  imports: [FormsModule, AutoCompleteModule],
+  imports: [TranslocoPipe, FormsModule, AutoCompleteModule],
   template: `
     <div class="query" data-query-input>
       <p-autocomplete
@@ -179,7 +204,7 @@ export function querySuggestions(
         </ng-template>
       </p-autocomplete>
       @if (chips().length || loose().length) {
-        <ul class="chips" aria-label="Filtros activos">
+        <ul class="chips" [attr.aria-label]="'shared.queryInput.filtros_activos' | transloco">
           @for (chip of chips(); track chip.term.start) {
             <li
               class="chip"
@@ -205,7 +230,7 @@ export function querySuggestions(
               <button
                 type="button"
                 class="remove"
-                [attr.aria-label]="'Quitar ' + chip.term.raw"
+                [attr.aria-label]="('shared.queryInput.quitar' | transloco) + chip.term.raw"
                 (click)="remove(chip.term)"
               >
                 <i class="bi bi-x" aria-hidden="true"></i>
@@ -224,7 +249,7 @@ export function querySuggestions(
               <button
                 type="button"
                 class="remove"
-                [attr.aria-label]="'Quitar ' + issue.raw"
+                [attr.aria-label]="('shared.queryInput.quitar' | transloco) + issue.raw"
                 (click)="remove(issue)"
               >
                 <i class="bi bi-x" aria-hidden="true"></i>
@@ -239,7 +264,7 @@ export function querySuggestions(
                 (click)="value.set('')"
                 data-action="clear-query"
               >
-                Quitar todos
+                {{ 'shared.queryInput.quitar_todos' | transloco }}
               </button>
             </li>
           }
@@ -338,9 +363,9 @@ export class QueryInput {
   readonly value = model('');
   readonly scope = input<SearchScope>('inventory');
   readonly placeholder = input(
-    'Buscar por nombre o con filtros: tag:prod tipo:servidor',
+    translate('shared.queryInput.buscar_por_nombre_o'),
   );
-  readonly ariaLabel = input('Buscar con filtros');
+  readonly ariaLabel = input(translate('shared.queryInput.buscar_con_filtros'));
   /** Valores extra por clave (p. ej. los roles del árbol cargado). */
   readonly extraValues = input<
     Partial<Record<SearchKey, readonly QueryValueOption[]>>
@@ -368,7 +393,7 @@ export class QueryInput {
     return terms.map((term) => ({
       term,
       issue: issues.find((i) => i.start === term.start) ?? null,
-      title: term.key === null ? 'Texto en el nombre' : undefined,
+      title: term.key === null ? translate('shared.queryInput.texto_en_el_nombre') : undefined,
     }));
   });
   /** Avisos de lo que se ignora (no filtra: no tiene término). */

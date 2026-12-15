@@ -88,7 +88,7 @@ describe('InteractiveRoutes', () => {
     // El script nunca lleva el id dentro: llega como $1.
     expect(DOCKER_SHELL_SCRIPT).not.toContain(ID);
     expect(DOCKER_SHELL_SCRIPT).toContain('exec docker exec -it "$id" /bin/bash');
-    expect(DOCKER_SHELL_SCRIPT).toContain('El contenedor no tiene shell (sh ni bash)');
+    expect(DOCKER_SHELL_SCRIPT).toContain('The container has no shell (neither sh nor bash)');
   });
 
   it('contenedor de Podman (root): podman exec -it; los rootless, no', async () => {
@@ -109,7 +109,7 @@ describe('InteractiveRoutes', () => {
     expect(route.hops).toEqual([{ kind: 'podman', containerId: ID }]);
     expect(PODMAN_SHELL_SCRIPT).toBe(DOCKER_SHELL_SCRIPT.replaceAll('docker ', 'podman '));
     expect(PODMAN_SHELL_SCRIPT).not.toMatch(/docker/);
-    await expect(resolver.resolve('r', 'infraward-admin')).rejects.toThrow('Podman rootless');
+    await expect(resolver.resolve('r', 'infraward-admin')).rejects.toThrow('rootless Podman');
   });
 
   it('rechaza inventory y root, ids de contenedor raros, tipos sin terminal y nodos sin CA o sin huella', async () => {
@@ -118,10 +118,10 @@ describe('InteractiveRoutes', () => {
       bad: { id: 'bad', type: 'container', facts: { docker: { id: 'abc; rm -rf /' } } as never },
       d: { id: 'd', type: 'domain' },
     });
-    await expect(resolver.resolve('s', 'inventory')).rejects.toThrow('Cuenta');
-    await expect(resolver.resolve('s', 'root')).rejects.toThrow('Cuenta');
-    await expect(resolver.resolve('bad', 'infraward-admin')).rejects.toThrow('id de Docker');
-    await expect(resolver.resolve('d', 'infraward-admin')).rejects.toThrow('servidores, CT');
+    await expect(resolver.resolve('s', 'inventory')).rejects.toThrow('administration account');
+    await expect(resolver.resolve('s', 'root')).rejects.toThrow('administration account');
+    await expect(resolver.resolve('bad', 'infraward-admin')).rejects.toThrow('Docker id');
+    await expect(resolver.resolve('d', 'infraward-admin')).rejects.toThrow('servers, CTs');
     routes.route.mockResolvedValueOnce({
       connection: { host: 'h', port: 22, user: 'inventory' },
       auth: 'static_key',
@@ -129,7 +129,7 @@ describe('InteractiveRoutes', () => {
       pinned: PIN,
       host: { id: 's', name: 'srv' },
     });
-    await expect(resolver.resolve('s', 'infraward-admin')).rejects.toThrow('modo CA');
+    await expect(resolver.resolve('s', 'infraward-admin')).rejects.toThrow('CA mode');
     routes.route.mockResolvedValueOnce({
       connection: { host: 'h', port: 22, user: 'inventory' },
       auth: 'ca_certificate',
@@ -137,7 +137,7 @@ describe('InteractiveRoutes', () => {
       pinned: null,
       host: { id: 's', name: 'srv' },
     });
-    await expect(resolver.resolve('s', 'infraward-admin')).rejects.toThrow('host key fijada');
+    await expect(resolver.resolve('s', 'infraward-admin')).rejects.toThrow('no pinned host key');
   });
 
   it('acción «Habilitar Podman»: comando fijo de solo lectura con los usuarios como argumentos', async () => {
@@ -156,12 +156,12 @@ describe('InteractiveRoutes', () => {
       'sudo', '-n', 'pct', 'exec', '101', '--', 'sh', '-c', PODMAN_ENABLE_SCRIPT, 'sh', 'alice', 'bob',
     ]);
     expect((await resolver.resolve('s', 'infraward-admin')).readOnly).toBe(false);
-    await expect(resolver.resolve('c', 'infraward-admin', action)).rejects.toThrow('servidores y CT');
+    await expect(resolver.resolve('c', 'infraward-admin', action)).rejects.toThrow('servers and CTs');
     await expect(
       resolver.resolve('s', 'infraward-admin', { kind: 'podman-enable', users: ['a;id'] }),
-    ).rejects.toThrow('Acción no válida');
+    ).rejects.toThrow('Invalid action');
     await expect(
       resolver.resolve('s', 'infraward-admin', { kind: 'otra', users: ['alice'] } as never),
-    ).rejects.toThrow('Acción no válida');
+    ).rejects.toThrow('Invalid action');
   });
 });

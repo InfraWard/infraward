@@ -232,7 +232,7 @@ describe('PleskDiscoverer', () => {
       ),
     ).rejects.toThrow(
       new DiscoveryError(
-        "No se pudo leer Plesk: plesk db (databases) falló (código 1): ERROR 1054 (42S22): Unknown column 'b.type'",
+        "Could not read Plesk: plesk db (databases) failed (code 1): ERROR 1054 (42S22): Unknown column 'b.type'",
       ),
     );
   });
@@ -247,9 +247,9 @@ describe('PleskDiscoverer', () => {
     );
     expect(listing.complete).toBe(false);
     expect(listing.warnings).toEqual([
-      'plesk db (domains) devolvió una fila que no se entiende',
-      'plesk db (domains) devolvió una fila que no se entiende',
-      'base de datos huerfana: su dominio (77) no aparece en Plesk',
+      'plesk db (domains) returned a row that cannot be understood',
+      'plesk db (domains) returned a row that cannot be understood',
+      'database huerfana: its domain (77) does not appear in Plesk',
     ]);
   });
 

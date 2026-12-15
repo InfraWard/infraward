@@ -131,7 +131,7 @@ describe('copyPackageDatabases', () => {
     );
     expect(error).toBeInstanceOf(SkipScan);
     expect((error as Error).message).toBe(
-      'No se pudo leer ninguna BD de paquetes (/var/lib/rpm/rpmdb.sqlite)',
+      'Could not read any package database (/var/lib/rpm/rpmdb.sqlite)',
     );
     expect(existsSync(join(dest, 'var/lib/rpm/rpmdb.sqlite'))).toBe(false);
   });
@@ -139,7 +139,7 @@ describe('copyPackageDatabases', () => {
   it('sin BDs de paquetes reconocidas (solo os-release), se omite con el motivo', async () => {
     const { host } = fakeHost({ '/etc/os-release': 'ID=nixos\n' });
     await expect(copyPackageDatabases(host, dest, LIMITS)).rejects.toThrow(
-      'Ninguna BD de paquetes reconocida (dpkg, apk o rpm)',
+      'No recognized package database (dpkg, apk or rpm)',
     );
   });
 
@@ -149,7 +149,7 @@ describe('copyPackageDatabases', () => {
       '/var/lib/dpkg/status': 'y'.repeat(600),
     });
     await expect(copyPackageDatabases(host, dest, LIMITS)).rejects.toThrow(
-      /superan HOST_SBOM_MAX_SIZE/,
+      /exceed HOST_SBOM_MAX_SIZE/,
     );
   });
 
@@ -159,7 +159,7 @@ describe('copyPackageDatabases', () => {
       { lsCode: 1, lsStderr: 'sudo: a password is required\n' },
     );
     await expect(copyPackageDatabases(host, dest, LIMITS)).rejects.toThrow(
-      /sudo no permite leer el CT desde el nodo/,
+      /sudo does not allow reading the CT from the node/,
     );
   });
 

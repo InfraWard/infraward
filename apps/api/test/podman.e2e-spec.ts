@@ -157,8 +157,8 @@ describe('Podman (e2e)', { timeout: 120_000 }, () => {
     expect(facts.detected).toMatchObject({ docker: null, podman: '5.4.2' });
     expect(facts.infraward.sudoersOutdated).toBe(false);
     const warnings = facts.infraward.warnings.join('\n');
-    expect(warnings).toMatch(/2 contenedores de Podman rootless de carol sin inventariar/);
-    expect(warnings).toMatch(/Podman rootless de bob: sin socket activo/);
+    expect(warnings).toMatch(/2 rootless Podman containers of carol not in the inventory/);
+    expect(warnings).toMatch(/Rootless Podman of bob: no active socket/);
     expect(warnings).not.toMatch(/alice/);
     // Detección automática: la ficha los lista para «Habilitar» (bob y carol).
     expect(
@@ -207,8 +207,10 @@ describe('Podman (e2e)', { timeout: 120_000 }, () => {
 
   it('volúmenes, redes (la por defecto se llama podman y se enlaza) e imágenes', async () => {
     const d = await get<DockerHostResources>(`/assets/${server.id}/docker`);
+    // Ordenados aquí: el orden de la API sigue la collation de la BD (glibc en postgres:18, que
+    // ignora la puntuación en la primera pasada: «red6» va antes que «red-app»).
     const usage = (list: DockerHostResources['volumes']) =>
-      list.map((r) => [r.name, r.containers]);
+      list.map((r) => [r.name, r.containers]).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
     expect(usage(d.volumes)).toEqual([
       ['alice/udatos', 1],
       ['datos', 1],

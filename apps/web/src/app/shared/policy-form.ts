@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { Component, computed, input, model } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { InventoryPolicyFields, ScanExclusions } from '@infraward/shared-types';
@@ -23,10 +24,10 @@ const INHERIT = 'inherit';
  */
 @Component({
   selector: 'app-policy-form',
-  imports: [FormsModule, SelectModule, ScanExclusionsForm],
+  imports: [TranslocoPipe, FormsModule, SelectModule, ScanExclusionsForm],
   template: `
     <div class="policy-form">
-      <label [for]="id() + '-interval'">Reconciliación</label>
+      <label [for]="id() + '-interval'">{{ 'shared.policyForm.reconciliacion' | transloco }}</label>
       <p-select
         [inputId]="id() + '-interval'"
         [options]="intervalOptions()"
@@ -38,7 +39,7 @@ const INHERIT = 'inherit';
         appendTo="body"
         data-field="reconcileIntervalMinutes"
       />
-      <label [for]="id() + '-scan'">Escaneo de vulnerabilidades</label>
+      <label [for]="id() + '-scan'">{{ 'shared.policyForm.escaneo_de_vulnerabilidades' | transloco }}</label>
       <p-select
         [inputId]="id() + '-scan'"
         [options]="scanOptions()"
@@ -50,7 +51,7 @@ const INHERIT = 'inherit';
         appendTo="body"
         data-field="scanEnabled"
       />
-      <label [for]="id() + '-periodic'">Escaneo automático</label>
+      <label [for]="id() + '-periodic'">{{ 'shared.policyForm.escaneo_automatico' | transloco }}</label>
       <p-select
         [inputId]="id() + '-periodic'"
         [options]="periodicOptions()"
@@ -61,6 +62,18 @@ const INHERIT = 'inherit';
         (ngModelChange)="set('scanPeriodic', $event)"
         appendTo="body"
         data-field="scanPeriodic"
+      />
+      <label [for]="id() + '-auth'">{{ 'shared.policyForm.avisos_de_accesos' | transloco }}</label>
+      <p-select
+        [inputId]="id() + '-auth'"
+        [options]="scanOptions()"
+        optionLabel="label"
+        optionValue="value"
+        [ngModelOptions]="{ standalone: true }"
+        [ngModel]="toOption(value().authAlerts)"
+        (ngModelChange)="set('authAlerts', $event)"
+        appendTo="body"
+        data-field="authAlerts"
       />
     </div>
     @if (showExclusions()) {
@@ -109,7 +122,7 @@ export class PolicyForm {
   readonly showExclusions = input(true);
 
   private readonly inherit = computed<Option<string>[]>(() =>
-    this.allowInherit() ? [{ label: 'Heredar', value: INHERIT }] : [],
+    this.allowInherit() ? [{ label: translate('shared.policyForm.heredar'), value: INHERIT }] : [],
   );
 
   protected readonly intervalOptions = computed<Option<string | number>[]>(() => {
@@ -121,19 +134,19 @@ export class PolicyForm {
     presets.sort((a, b) => a - b);
     return [
       ...this.inherit(),
-      { label: 'Nunca', value: 0 },
+      { label: translate('shared.policyForm.nunca'), value: 0 },
       ...presets.map((m) => ({ label: formatInterval(m), value: m })),
     ];
   });
   protected readonly scanOptions = computed<Option<string | boolean>[]>(() => [
     ...this.inherit(),
-    { label: 'Activado', value: true },
-    { label: 'Desactivado', value: false },
+    { label: translate('shared.policyForm.activado'), value: true },
+    { label: translate('shared.policyForm.desactivado'), value: false },
   ]);
   protected readonly periodicOptions = computed<Option<string | boolean>[]>(() => [
     ...this.inherit(),
-    { label: 'Sí (tras recoger y descubrir)', value: true },
-    { label: 'Solo bajo demanda', value: false },
+    { label: translate('shared.policyForm.si_tras_recoger_y'), value: true },
+    { label: translate('shared.policyForm.solo_bajo_demanda'), value: false },
   ]);
 
   protected toOption(value: number | boolean | null | undefined): unknown {

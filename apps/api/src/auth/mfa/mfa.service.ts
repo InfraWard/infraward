@@ -1,3 +1,4 @@
+import { apiError } from '../../common/api-error.js';
 import {
   BadRequestException,
   ConflictException,
@@ -83,7 +84,7 @@ export class MfaService {
     const user = await this.findUser(userId);
     if (user.origin === 'oidc')
       throw new ConflictException(
-        'Tu cuenta entra con el proveedor OIDC: la verificación en dos pasos la aplica el proveedor',
+        apiError('mfa.oidc_managed', 'Your account signs in with the OIDC provider: the provider enforces two-step verification'),
       );
     const secret = generateTotpSecret();
     const base = formatSecretRef({
@@ -116,7 +117,7 @@ export class MfaService {
   ): Promise<RecoveryCodesResponse> {
     const user = await this.findUser(userId);
     if (!user.totpPendingRef)
-      throw new ConflictException('Empieza de nuevo la configuración');
+      throw new ConflictException(apiError('mfa.restart_setup', 'Start the setup again'));
     const secret = await this.secrets.resolve(user.totpPendingRef, { fresh: true });
     const step = verifyTotp(secret, code.trim());
     if (step === null) {
@@ -125,7 +126,7 @@ export class MfaService {
         target: userTarget(user),
         details: { reason: 'bad_code' },
       });
-      throw new BadRequestException('El código no es correcto');
+      throw new BadRequestException(apiError('auth.wrong_code', 'The code is not correct'));
     }
     const previous = user.totpSecretRef;
     const recoveryCodes = await this.db.transaction(async (m) => {
@@ -138,7 +139,7 @@ export class MfaService {
           totpLastStep: step,
         },
       );
-      if (!res.affected) throw new ConflictException('Empieza de nuevo la configuración');
+      if (!res.affected) throw new ConflictException(apiError('mfa.restart_setup', 'Start the setup again'));
       const codes = await this.replaceRecoveryCodes(m, user.id);
       await this.audit.record(actor, 'auth.mfa_enabled', {
         target: userTarget(user),
@@ -158,7 +159,7 @@ export class MfaService {
     if (!user.totpSecretRef) return;
     if (mfaRequired(user))
       throw new ConflictException(
-        'Los administradores no pueden quitarse la verificación en dos pasos (pueden cambiar de dispositivo)',
+        apiError('mfa.admin_cannot_disable', 'Administrators cannot remove two-step verification (they can change device)'),
       );
     await this.clear(user, actor, 'auth.mfa_disabled', {});
   }
@@ -170,7 +171,7 @@ export class MfaService {
   ): Promise<RecoveryCodesResponse> {
     const user = await this.findUser(userId);
     if (!user.totpSecretRef)
-      throw new ConflictException('No tienes activada la verificación en dos pasos');
+      throw new ConflictException(apiError('mfa.not_enabled_self', 'You do not have two-step verification turned on'));
     const recoveryCodes = await this.db.transaction(async (m) => {
       const codes = await this.replaceRecoveryCodes(m, user.id);
       await this.audit.record(actor, 'auth.mfa_recovery_regenerated', {
@@ -189,12 +190,12 @@ export class MfaService {
   async adminReset(targetId: string, actor: AuditActor): Promise<User> {
     if (targetId === actor.actorId)
       throw new BadRequestException(
-        'Para la tuya, usa tu perfil (cambiar de dispositivo)',
+        apiError('mfa.reset_self', 'For your own, use your profile (change device)'),
       );
     const user = await this.db.getRepository(User).findOneBy({ id: targetId });
-    if (!user) throw new NotFoundException('Usuario no encontrado');
+    if (!user) throw new NotFoundException(apiError('user.not_found', 'User not found'));
     if (!user.totpSecretRef && !user.totpPendingRef)
-      throw new ConflictException('No tiene activada la verificación en dos pasos');
+      throw new ConflictException(apiError('mfa.not_enabled', 'They do not have two-step verification turned on'));
     await this.clear(user, actor, 'user.mfa_reset', { revokeSessions: true });
     return user;
   }

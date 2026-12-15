@@ -1,3 +1,4 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { Component, inject, signal, type OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { VaultStatus } from '@infraward/shared-types';
@@ -12,18 +13,17 @@ import { VaultEntries } from './vault-entries';
  */
 @Component({
   selector: 'app-vault-page',
-  imports: [RouterLink, MessageModule, VaultEntries],
+  imports: [TranslocoPipe, RouterLink, MessageModule, VaultEntries],
   template: `
     <header class="page-head">
       <div>
-        <h1><i class="bi bi-safe2" aria-hidden="true"></i> Caja fuerte</h1>
+        <h1><i class="bi bi-safe2" aria-hidden="true"></i> {{ 'vault.page.caja_fuerte' | transloco }}</h1>
         <p class="muted">
-          Credenciales para personas: la contraseña de root para la consola, paneles web, IPMI…
-          InfraWard nunca las usa ni el worker puede leerlas.
+          {{ 'vault.page.credenciales_para_personas_la' | transloco }}
           @if (auth.can('vault.admin')) {
-            Revelar una pide confirmar tu identidad y queda en la auditoría.
+            {{ 'vault.page.revelar_una_pide_confirmar' | transloco }}
           } @else {
-            Puedes guardarlas y cambiarlas, pero solo un admin puede revelarlas.
+            {{ 'vault.page.puedes_guardarlas_y_cambiarlas' | transloco }}
           }
         </p>
       </div>
@@ -31,16 +31,16 @@ import { VaultEntries } from './vault-entries';
     @if (status(); as s) {
       @if (s.provider === 'none') {
         <p-message severity="warn" icon="bi bi-exclamation-triangle" data-block="not-configured">
-          La caja fuerte no está configurada: define <code>VAULT_PROVIDER</code> en la API (ver
+          {{ 'vault.page.la_caja_fuerte_no' | transloco }} <code>VAULT_PROVIDER</code> {{ 'vault.page.en_la_api_ver' | transloco }}
           @if (auth.can('vault.admin')) {
-            <a routerLink="/settings" [queryParams]="{ tab: 'vault' }">Ajustes › Caja fuerte</a>).
+            <a routerLink="/settings" [queryParams]="{ tab: 'vault' }">{{ 'vault.page.ajustes_caja_fuerte' | transloco }}</a>).
           } @else {
-            Ajustes › Caja fuerte, con un admin).
+            {{ 'vault.page.ajustes_caja_fuerte_con' | transloco }}
           }
         </p-message>
       } @else if (!s.healthy) {
         <p-message severity="error" icon="bi bi-exclamation-octagon">
-          El almacén de la caja fuerte ({{ s.provider === 'openbao' ? 'OpenBao' : 'local' }}) no responde.
+          {{ 'vault.page.el_almacen_de_la' | transloco: { local: (s.provider === 'openbao' ? 'OpenBao' : 'local') } }}
         </p-message>
       }
     }

@@ -1,3 +1,4 @@
+import { apiError } from '../common/api-error.js';
 import {
   Body,
   Controller,
@@ -109,7 +110,7 @@ export class AssetsController {
   @Get('topology')
   @ApiOkResponse({ type: AssetGraphDto })
   @ApiBadRequestResponse()
-  @ApiNotFoundResponse({ description: 'No existe `rootId`' })
+  @ApiNotFoundResponse({ description: '`rootId` does not exist' })
   topology(@Query() query: TopologyQueryDto): Promise<AssetGraph> {
     return this.graphs.topology(query);
   }
@@ -134,10 +135,10 @@ export class AssetsController {
 
   @Post()
   @Can('assets.write')
-  @ApiForbiddenResponse({ description: 'Sin el permiso necesario para su rol' })
+  @ApiForbiddenResponse({ description: 'Without the permission its role requires' })
   @ApiCreatedResponse({ type: AssetDto })
   @ApiBadRequestResponse()
-  @ApiConflictResponse({ description: 'naturalKey duplicada para ese tipo' })
+  @ApiConflictResponse({ description: 'Duplicate naturalKey for that type' })
   create(
     @Body() body: CreateAssetDto,
     @AuditCtx() actor: AuditActor,
@@ -147,10 +148,10 @@ export class AssetsController {
 
   @Patch(':id')
   @Can('assets.write')
-  @ApiForbiddenResponse({ description: 'Sin el permiso necesario para su rol' })
+  @ApiForbiddenResponse({ description: 'Without the permission its role requires' })
   @ApiOkResponse({ type: AssetDto })
   @ApiNotFoundResponse()
-  @ApiConflictResponse({ description: 'naturalKey duplicada para ese tipo' })
+  @ApiConflictResponse({ description: 'Duplicate naturalKey for that type' })
   update(
     @Param('id', uuid) id: string,
     @Body() body: UpdateAssetDto,
@@ -168,7 +169,7 @@ export class AssetsController {
   @RecentAuth('asset.purge', (request) => isPurge(request))
   @ApiOkResponse({ type: DeleteAssetResponseDto })
   @ApiNotFoundResponse()
-  @ApiForbiddenResponse({ description: 'Sin el permiso necesario para su rol' })
+  @ApiForbiddenResponse({ description: 'Without the permission its role requires' })
   remove(
     @Param('id', uuid) id: string,
     @Query() query: DeleteAssetQueryDto,
@@ -177,7 +178,7 @@ export class AssetsController {
   ): Promise<DeleteAssetResponse> {
     // Retirar es reversible (assets.write); purgar no: solo con assets.purge.
     if (query.purge && !hasPermission(user.role, 'assets.purge'))
-      throw new ForbiddenException('Purgar requiere el permiso assets.purge');
+      throw new ForbiddenException(apiError('asset.purge_permission_required', 'Purging requires the assets.purge permission'));
     return this.assets.remove(id, query.purge ?? false, actor);
   }
 
@@ -240,12 +241,12 @@ export class AssetRelationsController {
 
   @Post()
   @Can('assets.write')
-  @ApiForbiddenResponse({ description: 'Sin el permiso necesario para su rol' })
+  @ApiForbiddenResponse({ description: 'Without the permission its role requires' })
   @ApiCreatedResponse({ type: AssetRelationDto })
-  @ApiNotFoundResponse({ description: 'No existe alguno de los assets' })
+  @ApiNotFoundResponse({ description: 'One of the assets does not exist' })
   @ApiConflictResponse({
     description:
-      'Autorrelación, relación duplicada, segundo padre `contains` o ciclo',
+      'Self-relation, duplicate relation, second `contains` parent or cycle',
   })
   create(@Body() body: CreateAssetRelationDto): Promise<AssetRelation> {
     return this.assets.createRelation(body);
@@ -253,7 +254,7 @@ export class AssetRelationsController {
 
   @Delete(':id')
   @Can('assets.write')
-  @ApiForbiddenResponse({ description: 'Sin el permiso necesario para su rol' })
+  @ApiForbiddenResponse({ description: 'Without the permission its role requires' })
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse()
   @ApiNotFoundResponse()

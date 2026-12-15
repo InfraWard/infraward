@@ -1,3 +1,4 @@
+import { apiError } from '../common/api-error.js';
 import {
   BadRequestException,
   HttpException,
@@ -111,10 +112,10 @@ export class BulkService {
     const add = [...new Set(dto.add)];
     const remove = new Set(dto.remove);
     if (!add.length && !remove.size)
-      throw new BadRequestException('Indica algún tag que añadir o quitar');
+      throw new BadRequestException(apiError('bulk.tags_required', 'Give some tag to add or remove'));
     if (add.some((t) => remove.has(t)))
       throw new BadRequestException(
-        'Un tag no puede añadirse y quitarse a la vez',
+        apiError('bulk.tag_add_and_remove', 'A tag cannot be added and removed at the same time'),
       );
     return this.mutate('tags', dto, actor, async (m, assets, skipped) => {
       const applied: BulkAsset[] = [];
@@ -126,12 +127,12 @@ export class BulkService {
         if (next.length > LABELS_MAX) {
           skipped.push({
             ...ref(asset),
-            reason: `Pasaría de ${LABELS_MAX} tags`,
+            reason: `It would exceed ${LABELS_MAX} tags`,
           });
           continue;
         }
         if (JSON.stringify(next) === JSON.stringify(asset.tags)) {
-          skipped.push({ ...ref(asset), reason: 'Ya estaba así' });
+          skipped.push({ ...ref(asset), reason: 'Already like that' });
           continue;
         }
         await m.update(Asset, { id: asset.id }, { tags: next });
@@ -148,7 +149,7 @@ export class BulkService {
   ): Promise<BulkOperationResult> {
     return this.mutate('project', dto, actor, async (m, assets, skipped) => {
       const project = await m.findOneBy(Project, { id: dto.project });
-      if (!project) throw new NotFoundException('Proyecto no encontrado');
+      if (!project) throw new NotFoundException(apiError('project.not_found', 'Project not found'));
       const applied: BulkAsset[] = [];
       for (const asset of assets) {
         const before = await this.projects.applyMemberIn(
@@ -158,7 +159,7 @@ export class BulkService {
           dto.mode,
         );
         if (before === undefined)
-          skipped.push({ ...ref(asset), reason: 'Ya estaba así' });
+          skipped.push({ ...ref(asset), reason: 'Already like that' });
         else applied.push(asset);
       }
       return {
@@ -178,7 +179,7 @@ export class BulkService {
     const set = Object.entries(fields).filter(([, v]) => v !== undefined);
     if (!dto.clear && !set.length)
       throw new BadRequestException(
-        'Indica algún campo de la política o «clear»',
+        apiError('bulk.policy_required', 'Give some policy field or «clear»'),
       );
     return this.mutate('policy', dto, actor, async (m, assets, skipped) => {
       const applied: BulkAsset[] = [];
@@ -191,7 +192,7 @@ export class BulkService {
             clear: dto.clear,
           },
         );
-        if (!change) skipped.push({ ...ref(asset), reason: 'Ya estaba así' });
+        if (!change) skipped.push({ ...ref(asset), reason: 'Already like that' });
         else applied.push(asset);
       }
       return {
@@ -217,7 +218,7 @@ export class BulkService {
         const roots: BulkAsset[] = [];
         for (const asset of assets)
           if (asset.status === 'retired')
-            skipped.push({ ...ref(asset), reason: 'Ya estaba dado de baja' });
+            skipped.push({ ...ref(asset), reason: 'Already retired' });
           else roots.push(asset);
         const removed = await this.assets.removeSubtreesIn(
           m,
@@ -308,7 +309,7 @@ export class BulkService {
       try {
         const queued = await enqueue(asset, operationId);
         if (!queued.length) {
-          skipped.push({ ...ref(asset), reason: 'Nada que encolar' });
+          skipped.push({ ...ref(asset), reason: 'Nothing to queue' });
           continue;
         }
         for (const job of queued) {
@@ -350,7 +351,7 @@ export class BulkService {
     const byCves = !!target.vulnerabilityIds?.length;
     if (byIds === byCves)
       throw new BadRequestException(
-        'Indica assetIds o vulnerabilityIds (uno de los dos)',
+        apiError('bulk.ids_required', 'Give assetIds or vulnerabilityIds (one of the two)'),
       );
     let ids: string[];
     if (byIds) ids = [...new Set(target.assetIds)];
@@ -374,11 +375,11 @@ export class BulkService {
       );
       ids = rows.map((r) => r.id);
       if (!ids.length)
-        throw new NotFoundException('Ningún asset afectado por esos CVE');
+        throw new NotFoundException(apiError('bulk.no_affected', 'No asset affected by those CVEs'));
     }
     if (ids.length > BULK_ASSETS_MAX)
       throw new BadRequestException(
-        `Son ${ids.length} assets: como mucho ${BULK_ASSETS_MAX} por operación`,
+        apiError('bulk.too_many', 'There are {{idsLength}} assets: at most {{BULK_ASSETS_MAX}} per operation', { idsLength: ids.length, BULK_ASSETS_MAX }),
       );
     const found = await m.find(Asset, {
       select: { id: true, name: true, type: true, status: true, tags: true },
@@ -391,7 +392,7 @@ export class BulkService {
     for (const id of ids) {
       const asset = byId.get(id);
       if (asset) assets.push(asset);
-      else skipped.push({ id, name: id, type: 'unknown', reason: 'No existe' });
+      else skipped.push({ id, name: id, type: 'unknown', reason: 'Does not exist' });
     }
     return { assets, skipped };
   }
@@ -409,15 +410,15 @@ export class BulkService {
     const message = [
       `${label} · ${outcome.applied.length} ${outcome.applied.length === 1 ? 'asset' : 'assets'}`,
       outcome.skipped.length
-        ? `${outcome.skipped.length} ${outcome.skipped.length === 1 ? 'omitido' : 'omitidos'}`
+        ? `${outcome.skipped.length} skipped`
         : null,
       outcome.jobs.length
-        ? `${outcome.jobs.length} ${outcome.jobs.length === 1 ? 'tarea' : 'tareas'}`
+        ? `${outcome.jobs.length} ${outcome.jobs.length === 1 ? 'task' : 'tasks'}`
         : null,
       typeof outcome.details['alreadyRunning'] === 'number'
-        ? `${outcome.details['alreadyRunning']} ya en curso`
+        ? `${outcome.details['alreadyRunning']} already running`
         : null,
-      actor.actorEmail ? `por ${actor.actorEmail}` : null,
+      actor.actorEmail ? `by ${actor.actorEmail}` : null,
     ]
       .filter(Boolean)
       .join(' · ');
@@ -470,7 +471,7 @@ export class BulkService {
 
 /** «web1, web2, web3 y 4 más» (la columna Asset de la Actividad). */
 export function summarizeNames(names: readonly string[], max = 3): string {
-  if (!names.length) return 'Ningún asset';
+  if (!names.length) return 'No assets';
   const head = names.slice(0, max).join(', ');
-  return names.length > max ? `${head} y ${names.length - max} más` : head;
+  return names.length > max ? `${head} and ${names.length - max} more` : head;
 }

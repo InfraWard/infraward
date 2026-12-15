@@ -1,4 +1,3 @@
-import { getQueueToken } from '@nestjs/bullmq';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { SecretsService } from '@infraward/secrets';
 import type {
@@ -17,7 +16,6 @@ import type {
   SbomReevaluateJobResult,
   ScanAssetResponse,
 } from '@infraward/shared-types';
-import type { Queue } from 'bullmq';
 import { readdirSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { DataSource } from 'typeorm';
@@ -36,10 +34,11 @@ import {
   type FakeVuln,
 } from './support/fake-pve.js';
 import {
+  settle as settleQueues,
   startWorker,
   stopWorker,
   waitFor,
-  type TestWorker, WORK_QUEUES } from './support/worker.js';
+  type TestWorker } from './support/worker.js';
 
 const VIEWER = {
   email: 'viewer-sbom@infraward.test',
@@ -194,42 +193,9 @@ describe('SBOMs y re-evaluación (e2e)', { timeout: 120_000 }, () => {
     return last as JobStatus & { result?: T };
   }
 
-  /** Espera a que las colas de descubrimiento y escaneo estén vacías. */
-  async function settle(): Promise<void> {
-    const queues = WORK_QUEUES.map((name) =>
-      app.get<Queue>(getQueueToken(name)),
-    );
-    await waitFor(
-      async () => {
-        for (const queue of queues) {
-          const counts = await queue.getJobCounts(
-            'waiting',
-            'active',
-            'delayed',
-            'prioritized',
-          );
-          if (Object.values(counts).some((n) => n > 0)) return false;
-        }
-        return true;
-      },
-      // Un escaneo que encuentra ocupado el hueco del host se aplaza 20-40 s (HostBusy).
-      60_000,
-      () => `colas sin vaciar\n${worker?.output.join('')}`,
-    );
-    // BullMQ da el job por terminado antes de que el JobRunTracker pase su fila de job_runs a
-    // completed: la Actividad y el estado de la re-evaluación (lastRun) se leen de ahí.
-    let pending: unknown[] = [];
-    await waitFor(
-      async () => {
-        pending = await db.query(
-          `SELECT name, state FROM job_runs WHERE state IN ('queued', 'active')`,
-        );
-        return pending.length === 0;
-      },
-      30_000,
-      () => `job_runs sin terminar: ${JSON.stringify(pending)}\n${worker?.output.join('')}`,
-    );
-  }
+  /** Colas de descubrimiento y escaneo vacías y su historial (`job_runs`) al día. */
+  // Un escaneo que encuentra ocupado el hueco del host se aplaza 20-40 s (HostBusy).
+  const settle = () => settleQueues(app, db, { worker, timeoutMs: 60_000 });
 
   async function reevaluate(): Promise<SbomReevaluateJobResult> {
     const res = await request('POST', '/sboms/reevaluate');
@@ -330,7 +296,7 @@ describe('SBOMs y re-evaluación (e2e)', { timeout: 120_000 }, () => {
     expect(plainRuns.map((r) => [r.state, r.message])).toEqual([
       [
         'completed',
-        'No escaneado: Ninguna BD de paquetes reconocida (dpkg, apk o rpm)',
+        'Not scanned: No recognized package database (dpkg, apk or rpm)',
       ],
     ]);
     expect(
@@ -555,7 +521,7 @@ describe('SBOMs y re-evaluación (e2e)', { timeout: 120_000 }, () => {
     expect(after.lastRun).toMatchObject({
       jobId: done.id,
       state: 'completed',
-      message: expect.stringContaining('SBOMs evaluados'),
+      message: expect.stringContaining('SBOMs evaluated'),
     });
     const [audit]: { details: Record<string, unknown> }[] = await db.query(
       `SELECT details FROM audit_events WHERE action = 'vulnerabilities.reevaluate_requested'

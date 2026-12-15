@@ -181,6 +181,25 @@ describe('parseNginxRoutes', () => {
 });
 
 describe('etiquetas de Traefik y Caddy', () => {
+  it('Caddy: quita esquema, puerto y ruta de cada sitio', () => {
+    const routes = parseProxyLabels([
+      ['caddy', 'https://A.example.com:8443/x, b.example.com/ruta:1 c.example.com:80,d.example.com'],
+      ['caddy.reverse_proxy', 'app:80'],
+    ]);
+    expect(routes.map((r) => r.hosts)).toEqual([
+      ['a.example.com', 'b.example.com', 'c.example.com', 'd.example.com'],
+    ]);
+  });
+
+  it('Caddy: lineal con sitios llenos de `:` y `/`', () => {
+    const start = performance.now();
+    parseProxyLabels([
+      ['caddy', `x${':/'.repeat(50_000)}`],
+      ['caddy.reverse_proxy', 'app:80'],
+    ]);
+    expect(performance.now() - start).toBeLessThan(200);
+  });
+
   const pairs: [string, string][] = [
     ['traefik.enable', 'true'],
     ['traefik.http.routers.app.rule', 'Host(`app.example.com`) || Host(`www.example.com`) && PathPrefix(`/x`)'],

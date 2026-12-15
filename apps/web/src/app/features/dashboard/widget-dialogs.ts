@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import {
   Component,
   computed,
@@ -33,10 +34,10 @@ import { ASSET_TYPE_LABELS } from '../../shared/labels';
 /** Catálogo de widgets: elegir el tipo que se añade. */
 @Component({
   selector: 'app-widget-catalog',
-  imports: [DialogModule],
+  imports: [TranslocoPipe, DialogModule],
   template: `
     <p-dialog
-      header="Añadir un widget"
+      [header]="'dashboard.widgetDialogs.anadir_un_widget' | transloco"
       [visible]="visible()"
       (visibleChange)="!$event && closed.emit()"
       [modal]="true"
@@ -119,7 +120,7 @@ interface OptionField {
  */
 @Component({
   selector: 'app-widget-config',
-  imports: [
+  imports: [TranslocoPipe, 
     FormsModule,
     ButtonModule,
     DialogModule,
@@ -131,7 +132,7 @@ interface OptionField {
   template: `
     @if (widget(); as w) {
       <p-dialog
-        [header]="(adding() ? 'Añadir: ' : 'Configurar: ') + defs[w.type].label"
+        [header]="(adding() ? ('dashboard.widgetDialogs.anadir' | transloco) : ('dashboard.widgetDialogs.configurar' | transloco)) + defs[w.type].label"
         [visible]="true"
         (visibleChange)="!$event && closed.emit()"
         [modal]="true"
@@ -140,7 +141,7 @@ interface OptionField {
       >
         <form class="form" (ngSubmit)="submit()" data-widget-config>
           <div class="field">
-            <label for="cfg-title">Título</label>
+            <label for="cfg-title">{{ 'dashboard.widgetDialogs.titulo' | transloco }}</label>
             <input
               pInputText
               id="cfg-title"
@@ -153,7 +154,7 @@ interface OptionField {
           </div>
           @if (allows('projectId')) {
             <div class="field">
-              <label for="cfg-project">Proyecto</label>
+              <label for="cfg-project">{{ 'dashboard.widgetDialogs.proyecto' | transloco }}</label>
               @if (lockedProject()) {
                 <input
                   pInputText
@@ -163,8 +164,7 @@ interface OptionField {
                   disabled
                 />
                 <small
-                  >El panel de un proyecto solo enseña lo de ese
-                  proyecto.</small
+                  >{{ 'dashboard.widgetDialogs.el_panel_de_un' | transloco }}</small
                 >
               } @else {
                 <p-select
@@ -174,22 +174,21 @@ interface OptionField {
                   optionLabel="name"
                   optionValue="id"
                   [showClear]="true"
-                  placeholder="Todos los proyectos"
+                  [placeholder]="'dashboard.widgetDialogs.todos_los_proyectos' | transloco"
                   [ngModel]="projectId()"
                   (ngModelChange)="projectId.set($event ?? undefined)"
                   appendTo="body"
                   data-config="project"
                 />
                 <small
-                  >El selector de proyecto de la página, si se usa, lo
-                  sustituye.</small
+                  >{{ 'dashboard.widgetDialogs.el_selector_de_proyecto' | transloco }}</small
                 >
               }
             </div>
           }
           @if (allows('tags')) {
             <div class="field">
-              <label for="cfg-tags">Tags (alguno de ellos)</label>
+              <label for="cfg-tags">{{ 'dashboard.widgetDialogs.tags_alguno_de_ellos' | transloco }}</label>
               <p-multiselect
                 inputId="cfg-tags"
                 name="tags"
@@ -199,7 +198,7 @@ interface OptionField {
                 [filter]="true"
                 display="chip"
                 [selectionLimit]="tagsMax"
-                placeholder="Cualquiera"
+                [placeholder]="'dashboard.widgetDialogs.cualquiera' | transloco"
                 appendTo="body"
                 data-config="tags"
               />
@@ -207,7 +206,7 @@ interface OptionField {
           }
           @if (allows('types')) {
             <div class="field">
-              <label for="cfg-types">Tipo de asset (alguno de ellos)</label>
+              <label for="cfg-types">{{ 'dashboard.widgetDialogs.tipo_de_asset_alguno' | transloco }}</label>
               <p-multiselect
                 inputId="cfg-types"
                 name="types"
@@ -217,23 +216,23 @@ interface OptionField {
                 [ngModel]="types()"
                 (ngModelChange)="types.set($event ?? [])"
                 display="chip"
-                placeholder="Cualquiera"
+                [placeholder]="'dashboard.widgetDialogs.cualquiera' | transloco"
                 appendTo="body"
                 data-config="types"
               />
             </div>
           }
           <div class="field">
-            <label for="cfg-site">Sitio</label>
+            <label for="cfg-site">{{ 'dashboard.widgetDialogs.sitio' | transloco }}</label>
             <input
               pInputText
               id="cfg-site"
               name="site"
               [value]="w.filters.site ?? ''"
               disabled
-              placeholder="Aún no hay sitios"
+              [placeholder]="'dashboard.widgetDialogs.aun_no_hay_sitios' | transloco"
             />
-            <small>Llegará con los workers remotos: hoy no tiene efecto.</small>
+            <small>{{ 'dashboard.widgetDialogs.llegara_con_los_workers' | transloco }}</small>
           </div>
           @for (f of fields(); track f.key) {
             <div class="field">
@@ -290,14 +289,14 @@ interface OptionField {
           }
           <div class="actions">
             <p-button
-              label="Cancelar"
+              [label]="'dashboard.widgetDialogs.cancelar' | transloco"
               severity="secondary"
               [text]="true"
               (onClick)="closed.emit()"
             />
             <p-button
               type="submit"
-              [label]="adding() ? 'Añadir' : 'Aplicar'"
+              [label]="adding() ? ('dashboard.widgetDialogs.anadir_2' | transloco) : ('dashboard.widgetDialogs.aplicar' | transloco)"
               icon="bi bi-check-lg"
               data-config-submit
             />
@@ -370,7 +369,7 @@ export class WidgetConfig {
   protected readonly lockedName = computed(
     () =>
       this.store.projectsById().get(this.lockedProject() ?? '')?.name ??
-      'Este proyecto',
+      translate('dashboard.widgetDialogs.este_proyecto'),
   );
   protected readonly fields = computed<OptionField[]>(() => {
     const w = this.widget();
@@ -415,7 +414,7 @@ export class WidgetConfig {
         spec.kind === 'multi' &&
         !(options[key] as unknown[] | undefined)?.length
       ) {
-        this.error.set(`${spec.label}: elige al menos uno.`);
+        this.error.set(translate('dashboard.widgetDialogs.pickOne', { label: spec.label }));
         return;
       }
     const title = this.title().trim();

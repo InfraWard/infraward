@@ -31,6 +31,10 @@ import { Asset } from './asset.entity.js';
 @Index('IDX_findings_status_priority', { synchronize: false })
 // (accept_expires_at) WHERE status = 'accepted': en la migración (índice parcial).
 @Index('IDX_findings_accept_expires', { synchronize: false })
+// upper(vulnerability_id) text_pattern_ops y package_name con trigramas (GIN, si hay pg_trgm): en
+// la migración (TypeORM no declara expresiones ni GIN).
+@Index('IDX_findings_vulnerability_id_upper', { synchronize: false })
+@Index('IDX_findings_package_name_trgm', { synchronize: false })
 export class Finding {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -50,6 +54,7 @@ export class Finding {
   @Column({ name: 'vulnerability_id', type: 'varchar', length: 128 })
   vulnerabilityId: string;
 
+  @Index('IDX_findings_package_name')
   @Column({ name: 'package_name', type: 'varchar', length: 255 })
   packageName: string;
 

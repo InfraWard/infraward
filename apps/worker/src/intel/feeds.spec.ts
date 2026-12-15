@@ -95,8 +95,8 @@ describe('parseEpss', () => {
 
   it('gzip roto o sin cabecera: error', () => {
     const broken = gzipSync(EPSS_CSV).subarray(0, 20);
-    expect(() => parseEpss(broken)).toThrow('no se pudo descomprimir');
-    expect(() => parseEpss(Buffer.from('a,b\n1,2\n'))).toThrow('no reconocido');
+    expect(() => parseEpss(broken)).toThrow('could not be decompressed');
+    expect(() => parseEpss(Buffer.from('a,b\n1,2\n'))).toThrow('unrecognized');
   });
 });
 
@@ -155,16 +155,16 @@ describe('fetchConditional', () => {
     ).rejects.toThrow(/^HTTP 503$/);
     await expect(
       call(vi.fn<FetchFn>().mockRejectedValue(new TypeError('fetch failed'))),
-    ).rejects.toThrow('no se pudo conectar');
+    ).rejects.toThrow('could not connect');
     const timeout = Object.assign(new Error('t'), { name: 'TimeoutError' });
     await expect(
       call(vi.fn<FetchFn>().mockRejectedValue(timeout)),
-    ).rejects.toThrow('sin respuesta en 1 s');
+    ).rejects.toThrow('no response in 1 s');
     await expect(
       call(
         vi.fn<FetchFn>().mockResolvedValue(response(200, 'x'.repeat(100))),
         10,
       ),
-    ).rejects.toThrow('demasiado grande');
+    ).rejects.toThrow('too large');
   });
 });

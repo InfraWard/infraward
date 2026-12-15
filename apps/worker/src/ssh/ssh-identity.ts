@@ -66,21 +66,21 @@ export class SshIdentities {
               keyId,
               ttlSeconds: this.ttlSeconds,
             });
-            this.logger.log(`Certificado SSH firmado por ${ca.id}: ${keyId}`);
+            this.logger.log(`SSH certificate signed by ${ca.id}: ${keyId}`);
             return certificate;
           },
         };
       }
       if (!access.keyRef || options.strict)
         throw new CollectionError(
-          'El servidor está en modo CA y ningún proveedor de secretos activo tiene CA SSH',
+          'The server is in CA mode and no active secrets provider has an SSH CA',
         );
       this.logger.warn(
-        `Asset ${trace.assetId} en modo CA sin proveedor con CA SSH: se usa su clave estática`,
+        `Asset ${trace.assetId} in CA mode without a provider with an SSH CA: using its static key`,
       );
     }
     if (!access.keyRef)
-      throw new CollectionError('El servidor no tiene clave SSH');
+      throw new CollectionError('The server has no SSH key');
     return {
       kind: 'key',
       privateKey: await this.secrets.resolve(access.keyRef, { fresh: true }),

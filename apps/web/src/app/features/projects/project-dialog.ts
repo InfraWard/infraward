@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { Component, effect, inject, input, model, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
@@ -19,7 +20,7 @@ import { ColorSwatches } from '../../shared/color-swatches';
 /** Alta o edición de un proyecto: nombre, descripción y color. */
 @Component({
   selector: 'app-project-dialog',
-  imports: [
+  imports: [TranslocoPipe, 
     FormsModule,
     ButtonModule,
     DialogModule,
@@ -30,7 +31,7 @@ import { ColorSwatches } from '../../shared/color-swatches';
   ],
   template: `
     <p-dialog
-      [header]="project() ? 'Editar el proyecto' : 'Nuevo proyecto'"
+      [header]="project() ? ('projects.dialog.editar_el_proyecto' | transloco) : ('projects.dialog.nuevo_proyecto' | transloco)"
       [visible]="visible()"
       (visibleChange)="visible.set($event)"
       [modal]="true"
@@ -38,7 +39,7 @@ import { ColorSwatches } from '../../shared/color-swatches';
       data-dialog="project"
     >
       <form class="form" (ngSubmit)="save()" id="project-form">
-        <label for="project-name">Nombre</label>
+        <label for="project-name">{{ 'projects.dialog.nombre' | transloco }}</label>
         <input
           pInputText
           id="project-name"
@@ -48,7 +49,7 @@ import { ColorSwatches } from '../../shared/color-swatches';
           (ngModelChange)="name.set($event)"
           autocomplete="off"
         />
-        <label for="project-description">Descripción <span class="muted">(opcional)</span></label>
+        <label for="project-description">{{ 'projects.dialog.descripcion' | transloco }} <span class="muted">{{ 'projects.dialog.opcional' | transloco }}</span></label>
         <textarea
           pTextarea
           id="project-description"
@@ -58,16 +59,16 @@ import { ColorSwatches } from '../../shared/color-swatches';
           [ngModel]="description()"
           (ngModelChange)="description.set($event)"
         ></textarea>
-        <span class="label">Color</span>
-        <app-color-swatches [(value)]="color" label="Color del proyecto" />
+        <span class="label">{{ 'projects.dialog.color' | transloco }}</span>
+        <app-color-swatches [(value)]="color" [label]="'projects.dialog.color_del_proyecto' | transloco" />
         @if (error(); as message) {
           <p-message severity="error" icon="bi bi-exclamation-triangle">{{ message }}</p-message>
         }
       </form>
       <ng-template #footer>
-        <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="visible.set(false)" />
+        <p-button [label]="'projects.dialog.cancelar' | transloco" severity="secondary" [text]="true" (onClick)="visible.set(false)" />
         <p-button
-          [label]="project() ? 'Guardar' : 'Crear'"
+          [label]="project() ? ('projects.dialog.guardar' | transloco) : ('projects.dialog.crear' | transloco)"
           (onClick)="save()"
           icon="bi bi-check-lg"
           [loading]="saving()"
@@ -128,7 +129,7 @@ export class ProjectDialog {
   save(): void {
     const name = this.name().trim();
     if (!name) {
-      this.error.set('Ponle un nombre.');
+      this.error.set(translate('projects.dialog.ponle_un_nombre'));
       return;
     }
     const body = {
@@ -145,14 +146,14 @@ export class ProjectDialog {
         this.store.reloadProjects();
         this.messages.add({
           severity: 'success',
-          summary: p ? 'Proyecto guardado' : `Proyecto «${project.name}» creado`,
+          summary: p ? translate('projects.dialog.proyecto_guardado') : translate('projects.dialog.proyecto_creado', { name: project.name }),
           life: 2500,
         });
         this.saved.emit(project);
       },
       error: (err: unknown) => {
         this.saving.set(false);
-        this.error.set(apiErrorMessage(err, 'No se pudo guardar el proyecto.'));
+        this.error.set(apiErrorMessage(err, translate('projects.dialog.no_se_pudo_guardar')));
       },
     });
   }

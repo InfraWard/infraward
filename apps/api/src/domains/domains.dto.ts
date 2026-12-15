@@ -60,7 +60,7 @@ export class CreateConnectorDto implements CreateConnectorRequest {
 
   @ApiProperty({
     description:
-      'Token de API de solo lectura (Cloudflare: permisos Zone:Read y DNS:Read). Se guarda en el proveedor de secretos y no vuelve a salir.',
+      'Read-only API token (Cloudflare: Zone:Read and DNS:Read permissions). Stored in the secrets provider and never returned.',
     writeOnly: true,
     minLength: CONNECTOR_TOKEN_MIN_LENGTH,
     maxLength: CONNECTOR_TOKEN_MAX_LENGTH,
@@ -69,7 +69,7 @@ export class CreateConnectorDto implements CreateConnectorRequest {
   @IsString()
   @MinLength(CONNECTOR_TOKEN_MIN_LENGTH)
   @MaxLength(CONNECTOR_TOKEN_MAX_LENGTH)
-  @Matches(TOKEN_PATTERN, { message: 'apiToken tiene caracteres no válidos' })
+  @Matches(TOKEN_PATTERN, { message: 'apiToken has invalid characters' })
   apiToken: string;
 }
 
@@ -83,7 +83,7 @@ export class ReplaceConnectorTokenDto implements ReplaceConnectorTokenRequest {
   @IsString()
   @MinLength(CONNECTOR_TOKEN_MIN_LENGTH)
   @MaxLength(CONNECTOR_TOKEN_MAX_LENGTH)
-  @Matches(TOKEN_PATTERN, { message: 'apiToken tiene caracteres no válidos' })
+  @Matches(TOKEN_PATTERN, { message: 'apiToken has invalid characters' })
   apiToken: string;
 }
 
@@ -108,7 +108,7 @@ class ConnectorSyncDto {
 }
 
 export class ConnectorDto implements Connector {
-  @ApiProperty({ format: 'uuid', description: 'Id del asset dns_provider' })
+  @ApiProperty({ format: 'uuid', description: 'Id of the dns_provider asset' })
   id: string;
   @ApiProperty() name: string;
   @ApiProperty({ enum: DOMAIN_PROVIDER_KINDS }) kind: DomainProviderKind;
@@ -128,7 +128,7 @@ export class ConnectorTestResponseDto implements ConnectorTestResponse {
   @ApiProperty({
     type: ConnectorVerificationDto,
     nullable: true,
-    description: 'null si el worker no respondió a tiempo',
+    description: 'null if the worker did not respond in time',
   })
   verify: ConnectorVerification | null;
 }
@@ -147,7 +147,7 @@ export class DnsRecordCheckDto implements DnsRecordCheck {
   @ApiProperty({ type: String, nullable: true }) takeoverService: string | null;
   @ApiProperty({ format: 'date-time' }) checkedAt: string;
   @ApiProperty({
-    description: 'Avisos informativos sin aceptar con el mismo destino (este incluido)',
+    description: 'Unaccepted informational warnings with the same destination (this one included)',
   })
   sameTarget: number;
   @ApiProperty({ type: DnsRecordAcceptanceDto, nullable: true })
@@ -173,7 +173,7 @@ export class AssetDomainRecordDto implements AssetDomainRecord {
   @ApiProperty({ type: AssetSummaryDto, nullable: true })
   domain: AssetSummaryDto | null;
   @ApiProperty({ type: DomainRecordDnsDto }) dns: DomainRecordDnsDto;
-  @ApiProperty({ description: '1 = directo; más = a través de CNAME' })
+  @ApiProperty({ description: '1 = direct; more = through CNAME' })
   hops: number;
   @ApiProperty({ type: [AssetSummaryDto] }) via: AssetSummaryDto[];
   @ApiProperty({ type: DomainRecordCertificateDto, nullable: true })
@@ -186,7 +186,7 @@ export class AssetDomainsDto implements AssetDomains {
 }
 
 export class AcceptDnsTargetDto implements AcceptDnsTargetRequest {
-  @ApiProperty({ example: '203.0.113.10', description: 'IP o nombre de destino' })
+  @ApiProperty({ example: '203.0.113.10', description: 'Destination IP or name' })
   @Transform(trim)
   @IsString()
   @MinLength(1)
@@ -202,7 +202,7 @@ export class ExpiryWarningSettingsDto implements ExpiryWarningSettings {
   @ApiProperty({
     type: [Number],
     example: [30, 7],
-    description: `Días antes de la caducidad en los que se avisa (1–${EXPIRY_WARNING_MAX_DAYS}, hasta ${EXPIRY_WARNING_MAX_THRESHOLDS}, sin repetir)`,
+    description: `Days before expiry on which to warn (1–${EXPIRY_WARNING_MAX_DAYS}, up to ${EXPIRY_WARNING_MAX_THRESHOLDS}, no repeats)`,
   })
   @IsArray()
   @ArrayMinSize(1)

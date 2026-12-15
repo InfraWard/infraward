@@ -1,3 +1,4 @@
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { DatePipe } from '@angular/common';
 import {
   Component,
@@ -32,7 +33,7 @@ import { TableModule } from '@openng/optimus-ui/table';
 import { TagModule } from '@openng/optimus-ui/tag';
 import { TooltipModule } from '@openng/optimus-ui/tooltip';
 import type { TableLazyLoadEvent } from '@openng/optimus-ui/types/table';
-import { catchError, map, of, startWith, switchMap, timer } from 'rxjs';
+import { catchError, exhaustMap, map, of, startWith, switchMap, timer } from 'rxjs';
 import { JobsApi } from '../../core/api/jobs-api';
 import { apiErrorMessage } from '../../shared/api-errors';
 import {
@@ -50,7 +51,7 @@ import {
   parentLabel,
   type TagSeverity,
 } from '../../shared/labels';
-import { pollWhile } from '../../shared/poll';
+import { pollWhile, whenVisible } from '../../shared/poll';
 
 export const ACTIVITY_PAGE = 25;
 /** Con algo en cola o en curso, la lista se refresca con esta cadencia. */
@@ -67,12 +68,12 @@ export function workersSummary(workers: readonly WorkerReplica[]): {
   return {
     label:
       n === 0
-        ? 'Ningún worker conectado'
-        : `${n} ${n === 1 ? 'worker conectado' : 'workers conectados'}`,
+        ? translate('activity.ningun_worker_conectado')
+        : `${n} ${n === 1 ? translate('activity.worker_conectado') : translate('activity.workers_conectados')}`,
     detail: workers
       .map(
         (w) =>
-          `${w.name} en ${w.host}${w.leader ? ' (líder)' : ''}: ${w.queues.join(', ')}`,
+          translate(w.leader ? 'activity.workerLeader' : 'activity.worker', { name: w.name, host: w.host, queues: w.queues.join(', ') }),
       )
       .join('\n'),
   };
@@ -131,7 +132,7 @@ type Loaded =
  */
 @Component({
   selector: 'app-activity',
-  imports: [
+  imports: [TranslocoPipe, 
     DatePipe,
     FormsModule,
     RouterLink,
@@ -177,19 +178,19 @@ export class Activity {
   protected readonly bulkSummary = bulkSummary;
 
   protected readonly stateOptions = [
-    { label: 'Todas', value: null },
-    { label: 'En curso', value: 'running' },
-    { label: 'Fallidas', value: 'failed' },
-    { label: 'Terminadas', value: 'completed' },
+    { label: translate('activity.todas'), value: null },
+    { label: translate('activity.en_curso_3'), value: 'running' },
+    { label: translate('activity.fallidas'), value: 'failed' },
+    { label: translate('activity.terminadas'), value: 'completed' },
   ];
   protected readonly nameOptions = [
-    { label: 'Todos los tipos', value: null },
+    { label: translate('activity.todos_los_tipos'), value: null },
     ...Object.values(JOB_NAMES)
       .filter((n) => n !== JOB_NAMES.ping)
       .map((n) => ({ label: JOB_LABELS[n], value: n })),
   ];
   protected readonly originOptions = [
-    { label: 'Cualquier origen', value: null },
+    { label: translate('activity.cualquier_origen'), value: null },
     ...JOB_RUN_ORIGINS.map((o) => ({
       label: JOB_ORIGIN_LABELS[o],
       value: o,
@@ -224,7 +225,7 @@ export class Activity {
           catchError((err: unknown) =>
             of<Loaded>({
               state: 'error',
-              message: apiErrorMessage(err, 'No se pudo cargar la actividad.'),
+              message: apiErrorMessage(err, translate('activity.no_se_pudo_cargar')),
             }),
           ),
           startWith<Loaded>({ state: 'loading' }),
@@ -243,9 +244,13 @@ export class Activity {
   protected readonly running = computed(
     () => this.page().items.filter(isRunning).length,
   );
-  /** Réplicas del worker (null si no se pudo saber: la Actividad funciona igual). */
+  /**
+   * Réplicas del worker (null si no se pudo saber: la Actividad funciona igual). Con la pestaña
+   * oculta no se pregunta: se vuelve a pedir al volver.
+   */
   protected readonly workers = toSignal(
     timer(0, WORKERS_POLL_MS).pipe(
+      exhaustMap(() => whenVisible()),
       switchMap(() =>
         this.api.workers().pipe(
           map(workersSummary),
@@ -271,7 +276,7 @@ export class Activity {
   );
   /** Nombre del asset filtrado (de las filas, para el chip). */
   protected readonly assetName = computed(
-    () => this.page().items.find((r) => r.assetId === this.query().assetId)?.assetName ?? 'este asset',
+    () => this.page().items.find((r) => r.assetId === this.query().assetId)?.assetName ?? translate('activity.este_asset'),
   );
 
   setFilter(change: {

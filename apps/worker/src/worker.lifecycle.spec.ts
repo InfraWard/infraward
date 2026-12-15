@@ -58,7 +58,7 @@ describe('WorkerLifecycle', () => {
     const { lifecycle, order } = setup();
     await lifecycle.onApplicationBootstrap();
     expect(order).toEqual(['redis', 'esquema', 'identidad', 'limpieza', 'workers', 'ficha', 'líder']);
-    expect(log).toHaveBeenCalledWith('Worker listo: worker-2 (h1): collect×4, scan×1');
+    expect(log).toHaveBeenCalledWith('Worker ready: worker-2 (h1): collect×4, scan×1');
     log.mockRestore();
   });
 

@@ -98,10 +98,13 @@ code {
   vertical-align: 0;
 }
 
-/* Tooltips con su ancho natural (con tope): así OptimusNG detecta cuando no caben junto al borde
-   de la ventana y los recoloca, en vez de estrecharlos hasta una palabra por línea. */
+/* Tooltips con su ancho natural (con tope), esté donde esté. OptimusNG les pone `width:
+   fit-content` en línea y, pegados al borde derecho, el navegador los estrechaba al hueco que
+   quedaba (una palabra por línea) antes de comprobar si cabían: de ahí el `!important`. La
+   colocación (lado donde caben enteros o, si no, desplazados dentro de la ventana) está en
+   shared/tooltip-placement.ts. */
 .p-tooltip {
-  width: max-content;
-  max-width: min(22rem, calc(100vw - 1rem));
+  width: max-content !important;
+  max-width: min(22rem, calc(100vw - 2.5rem));
 }
 

@@ -20,6 +20,13 @@ server {
     server_tokens off;
     gzip on;
     gzip_types text/css application/javascript application/json image/svg+xml;
+    # También detrás de otro proxy (con `Via`, nginx no comprimía nada por defecto), `Vary` para que
+    # ninguna caché intermedia sirva la versión comprimida a quien no la pide, sin comprimir lo
+    # que ya es pequeño y con algo más de nivel (las respuestas grandes son JSON: el árbol, etc.).
+    gzip_proxied any;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_comp_level 5;
 
     # Cabeceras de seguridad. nginx solo hereda los add_header de este nivel en las location que
     # no tienen ninguno propio, así que las de abajo que ponen Cache-Control las repiten.

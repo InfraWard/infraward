@@ -52,7 +52,7 @@ export class JobRunLogs {
     } catch (error) {
       log.dirty = true;
       this.logger.warn(
-        `No se pudo guardar el log del job ${jobId}: ${(error as Error).name}`,
+        `Could not save the log of job ${jobId}: ${(error as Error).name}`,
       );
     }
   }
@@ -66,12 +66,12 @@ export class JobRunLogs {
       );
       if (result[1] > 0)
         this.logger.log(
-          `${result[1]} logs de ejecuciones de más de ${days} días borrados`,
+          `${result[1]} run logs older than ${days} days deleted`,
         );
       return result[1];
     } catch (error) {
       this.logger.warn(
-        `No se pudieron borrar los logs antiguos: ${(error as Error).name}`,
+        `Could not delete the old logs: ${(error as Error).name}`,
       );
       return 0;
     }

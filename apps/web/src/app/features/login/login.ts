@@ -1,3 +1,5 @@
+import { LanguageSelect } from '../../shared/language-select';
+import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
@@ -26,7 +28,7 @@ import { BrandMark } from '../../shared/brand-mark';
 
 @Component({
   selector: 'app-login',
-  imports: [
+  imports: [TranslocoPipe, LanguageSelect, 
     ReactiveFormsModule,
     IconFieldModule,
     InputIconModule,
@@ -65,7 +67,7 @@ export class Login implements OnInit {
   });
   protected readonly oidcMessage = computed(() => {
     const code = this.oidcError();
-    return code ? oidcErrorMessage(code, this.providers()?.oidc?.name ?? 'el proveedor') : null;
+    return code ? oidcErrorMessage(code, this.providers()?.oidc?.name ?? translate('login.el_proveedor')) : null;
   });
 
   protected readonly loading = signal(false);
@@ -132,15 +134,15 @@ export class Login implements OnInit {
 }
 
 const OIDC_ERRORS: Record<OidcLoginError, (provider: string) => string> = {
-  failed: (p) => `No se pudo completar el inicio de sesión con ${p}. Vuelve a intentarlo.`,
+  failed: (p) => translate('login.no_se_pudo_completar', { p }),
   denied: (p) =>
-    `Tu cuenta de ${p} no tiene acceso a InfraWard. Pide a un administrador que te añada a un grupo con acceso.`,
-  disabled: () => 'Tu cuenta de InfraWard está desactivada. Habla con un administrador.',
+    translate('login.tu_cuenta_de_no', { p }),
+  disabled: () => translate('login.tu_cuenta_de_infraward'),
   email_conflict: () =>
-    'Ya hay una cuenta de InfraWard con tu email y no se puede enlazar automáticamente. Habla con un administrador.',
+    translate('login.ya_hay_una_cuenta'),
   email_unverified: (p) =>
-    `${p} no marca tu email como verificado y sin eso no se crea tu cuenta de InfraWard. Verifícalo en ${p} o habla con un administrador.`,
-  unavailable: (p) => `${p} no responde ahora mismo. Inténtalo dentro de un rato.`,
+    translate('login.no_marca_tu_email', { p }),
+  unavailable: (p) => translate('login.no_responde_ahora_mismo', { p }),
 };
 
 export function oidcErrorMessage(code: string, provider: string): string {
@@ -152,14 +154,14 @@ export function oidcErrorMessage(code: string, provider: string): string {
 
 function loginError(err: unknown): string {
   if (err instanceof HttpErrorResponse) {
-    if (err.status === 401) return 'Email o contraseña incorrectos.';
+    if (err.status === 401) return translate('login.email_o_contrasena_incorrectos');
     if (err.status === 429) {
       const wait = Number(err.headers.get('Retry-After'));
       return Number.isFinite(wait) && wait > 0
-        ? `Demasiados intentos. Espera ${wait} s y vuelve a probar.`
-        : 'Demasiados intentos. Espera un poco y vuelve a probar.';
+        ? translate('login.demasiados_intentos_espera_s', { wait })
+        : translate('login.demasiados_intentos_espera_un');
     }
-    if (err.status === 0) return 'No se puede conectar con la API.';
+    if (err.status === 0) return translate('login.no_se_puede_conectar');
   }
-  return 'No se pudo iniciar sesión. Inténtalo de nuevo.';
+  return translate('login.no_se_pudo_iniciar');
 }

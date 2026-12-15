@@ -1,3 +1,4 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { AssetDomainRecord } from '@infraward/shared-types';
@@ -18,12 +19,12 @@ const MAX_SHOWN = 12;
  */
 @Component({
   selector: 'app-asset-domains',
-  imports: [RouterLink, CardModule, TagModule, TooltipModule],
+  imports: [TranslocoPipe, RouterLink, CardModule, TagModule, TooltipModule],
   template: `
     @if (records().length) {
       <p-card styleClass="card" data-section="domains">
         <ng-template #title>
-          <i class="bi bi-globe2" aria-hidden="true"></i> Dominios que le apuntan ({{ records().length }})
+          <i class="bi bi-globe2" aria-hidden="true"></i> {{ 'assetDetail.domains.dominios_que_le_apuntan' | transloco: { records: records().length } }}
         </ng-template>
         <ul class="records">
           @for (r of shown(); track r.record.id) {
@@ -32,11 +33,11 @@ const MAX_SHOWN = 12;
                 <a [routerLink]="['/assets', r.record.id]" class="record-name">{{ r.dns.name }}</a>
                 <span class="record-type">{{ r.dns.type }}</span>
                 @if (r.dns.proxied) {
-                  <i class="bi bi-cloud-fill proxied" pTooltip="Pasa por el proxy de Cloudflare"
-                    aria-label="Con proxy de Cloudflare"></i>
+                  <i class="bi bi-cloud-fill proxied" [pTooltip]="'assetDetail.domains.pasa_por_el_proxy' | transloco"
+                    [attr.aria-label]="'assetDetail.domains.con_proxy_de_cloudflare' | transloco"></i>
                 }
                 @if (r.record.status !== 'active') {
-                  <p-tag value="Desaparecido" severity="warn" />
+                  <p-tag [value]="'assetDetail.domains.desaparecido' | transloco" severity="warn" />
                 }
                 @if (expiryOf(r); as e) {
                   <p-tag [value]="'cert. ' + e.label" [severity]="e.severity" icon="bi bi-patch-check"
@@ -44,13 +45,13 @@ const MAX_SHOWN = 12;
                 }
               </div>
               @if (r.via.length) {
-                <span class="via">vía {{ viaText(r) }}</span>
+                <span class="via">{{ 'assetDetail.domains.via' | transloco: { r: viaText(r) } }}</span>
               }
             </li>
           }
         </ul>
         @if (records().length > shown().length) {
-          <p class="muted small">y {{ records().length - shown().length }} más en Relaciones.</p>
+          <p class="muted small">{{ 'assetDetail.domains.y_mas_en_relaciones' | transloco: { shown: (records().length - shown().length) } }}</p>
         }
       </p-card>
     }

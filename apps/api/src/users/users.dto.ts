@@ -25,7 +25,7 @@ export class UserSummaryDto extends UserProfileDto implements UserSummary {
   @ApiProperty()
   active: boolean;
 
-  @ApiProperty({ description: 'Tiene una contraseña temporal pendiente' })
+  @ApiProperty({ description: 'Has a pending temporary password' })
   mustChangePassword: boolean;
 
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
@@ -33,7 +33,7 @@ export class UserSummaryDto extends UserProfileDto implements UserSummary {
 
   @ApiProperty({
     description:
-      'Es el admin local de emergencia (LOCAL_LOGIN_EMERGENCY_EMAIL)',
+      'Is the local emergency admin (LOCAL_LOGIN_EMERGENCY_EMAIL)',
   })
   emergency: boolean;
 }
@@ -72,7 +72,7 @@ export class UpdateUserDto implements UpdateUserRequest {
 
   @ApiPropertyOptional({
     example: 'ana@example.com',
-    description: 'Solo usuarios locales sin enlazar al proveedor OIDC',
+    description: 'Only local users not linked to the OIDC provider',
   })
   @IsOptional()
   @Transform(trim)
@@ -87,7 +87,7 @@ export class TemporaryPasswordResponseDto implements TemporaryPasswordResponse {
 
   @ApiProperty({
     description:
-      'Contraseña temporal de un solo uso. Solo aparece en esta respuesta: la API guarda su hash',
+      'Single-use temporary password. It only appears in this response: the API stores its hash',
   })
   temporaryPassword: string;
 

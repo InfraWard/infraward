@@ -11,6 +11,9 @@ import {
   MANUAL_ASSET_TYPES,
   ASSET_NOTES_MAX,
   SEVERITIES,
+  CONNECTION_SUGGESTION_SOURCES,
+  type ConnectionSuggestion,
+  type ConnectionSuggestionSource,
   type AdminAccess,
   type AdminAccessMode,
   type Asset,
@@ -137,7 +140,7 @@ export class UpdateAssetDto implements UpdateAssetRequest {
     nullable: true,
     maxLength: 255,
     description:
-      'Nombre visible puesto a mano; null para volver al descubierto (que nunca se edita)',
+      'Display name set by hand; null to go back to the discovered one (which is never edited)',
   })
   @IsOptional()
   @Transform(({ value }: { value: unknown }) =>
@@ -152,7 +155,7 @@ export class UpdateAssetDto implements UpdateAssetRequest {
     type: String,
     nullable: true,
     maxLength: ASSET_NOTES_MAX,
-    description: 'Notas en Markdown; null o vacío para quitarlas',
+    description: 'Markdown notes; null or empty to remove them',
   })
   @IsOptional()
   @IsString()
@@ -161,7 +164,7 @@ export class UpdateAssetDto implements UpdateAssetRequest {
 
   @ApiPropertyOptional({
     enum: MANUAL_ASSET_STATUSES,
-    description: 'Para retirar, DELETE /assets/:id',
+    description: 'To retire, DELETE /assets/:id',
   })
   @IsOptional()
   @IsIn(MANUAL_ASSET_STATUSES)
@@ -171,7 +174,7 @@ export class UpdateAssetDto implements UpdateAssetRequest {
     type: String,
     nullable: true,
     maxLength: 512,
-    description: 'null para quitarla',
+    description: 'null to remove it',
   })
   @IsOptional()
   @IsString()
@@ -195,7 +198,7 @@ export class UpdateAssetDto implements UpdateAssetRequest {
   @Matches(LABEL, { each: true })
   tags?: string[];
 
-  @ApiPropertyOptional({ ...FACTS_SCHEMA, description: 'Sustituye los facts' })
+  @ApiPropertyOptional({ ...FACTS_SCHEMA, description: 'Replaces the facts' })
   @IsOptional()
   @IsObject()
   facts?: AssetFacts;
@@ -243,7 +246,7 @@ export class AssetListQueryDto extends PageQueryDto implements AssetListQuery {
 
   @ApiPropertyOptional({
     format: 'uuid',
-    description: 'Solo los del proyecto (heredados incluidos)',
+    description: 'Only those of the project (inherited included)',
   })
   @IsOptional()
   @IsUUID()
@@ -251,7 +254,7 @@ export class AssetListQueryDto extends PageQueryDto implements AssetListQuery {
 
   @ApiPropertyOptional({
     description:
-      'Nombre visible o descubierto que lo contenga, sin distinguir mayúsculas',
+      'Display or discovered name containing it, case-insensitive',
   })
   @IsOptional()
   @IsString()
@@ -259,7 +262,7 @@ export class AssetListQueryDto extends PageQueryDto implements AssetListQuery {
   q?: string;
 
   @ApiPropertyOptional({
-    description: 'Objeto JSON que deben contener los facts (`@>`)',
+    description: 'JSON object the facts must contain (`@>`)',
     example: '{"os":{"family":"Debian"}}',
   })
   @IsOptional()
@@ -271,7 +274,7 @@ export class AssetListQueryDto extends PageQueryDto implements AssetListQuery {
 export class TreeQueryDto {
   @ApiPropertyOptional({
     description:
-      'Búsqueda con la sintaxis de filtros (`tag:prod nombre:web -estado:retirado ip:10.0.0.0/24`); lo que no se entiende se ignora',
+      'Search with the filter syntax (`tag:prod name:web -status:retired ip:10.0.0.0/24`); what is not understood is ignored',
     maxLength: SEARCH_QUERY_INPUT_MAX,
   })
   @IsOptional()
@@ -281,7 +284,7 @@ export class TreeQueryDto {
 
   @ApiPropertyOptional({
     default: false,
-    description: 'Incluir los assets retirados (y lo que cuelga de ellos)',
+    description: 'Include retired assets (and what hangs from them)',
   })
   @IsOptional()
   @Transform(toBoolean)
@@ -293,7 +296,7 @@ export class DeleteAssetQueryDto {
   @ApiPropertyOptional({
     default: false,
     description:
-      'Borrado físico del asset y su subárbol (relaciones y snapshots). Solo admin.',
+      'Physical deletion of the asset and its subtree (relations and snapshots). Admin only.',
   })
   @IsOptional()
   @Transform(toBoolean)
@@ -328,6 +331,23 @@ export class AssetConnectionDto implements AssetConnection {
   user: string;
 }
 
+export class ConnectionSuggestionDto implements ConnectionSuggestion {
+  @ApiProperty({ example: '192.0.2.20' })
+  host: string;
+
+  @ApiProperty({ enum: CONNECTION_SUGGESTION_SOURCES })
+  source: ConnectionSuggestionSource;
+
+  @ApiProperty({ type: String, nullable: true, format: 'uuid' })
+  sourceAssetId: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  sourceAssetName: string | null;
+
+  @ApiProperty({ format: 'date-time' })
+  suggestedAt: string;
+}
+
 export class AdminAccessDto implements AdminAccess {
   @ApiProperty({ enum: ADMIN_ACCESS_MODES })
   mode: AdminAccessMode;
@@ -344,7 +364,7 @@ export class AdminAccessDto implements AdminAccess {
 
 export class AssetCredentialsDto implements AssetCredentials {
   @ApiPropertyOptional({
-    description: 'Referencia a la clave privada SSH (nunca el valor)',
+    description: 'Reference to the SSH private key (never the value)',
     example: 'secret://local/assets/<id>/ssh#privateKey',
   })
   sshPrivateKey?: string;
@@ -358,34 +378,34 @@ export class AssetDto implements Asset {
   type: AssetType;
 
   @ApiProperty({
-    description: 'Nombre visible: displayName o, si no, el descubierto',
+    description: 'Display name: displayName or, otherwise, the discovered one',
   })
   name: string;
 
   @ApiProperty({
     description:
-      'Nombre que pone el descubridor (o el del alta a mano); lo mantiene la reconciliación',
+      'Name set by the discoverer (or the manual enrollment); kept up to date by reconciliation',
   })
   discoveredName: string;
 
   @ApiProperty({
     type: String,
     nullable: true,
-    description: 'Nombre puesto a mano (null = se ve el descubierto)',
+    description: 'Name set by hand (null = the discovered one is shown)',
   })
   displayName: string | null;
 
   @ApiPropertyOptional({
     type: String,
     nullable: true,
-    description: 'Notas en Markdown (solo en GET /assets/:id)',
+    description: 'Markdown notes (only in GET /assets/:id)',
   })
   notes?: string | null;
 
   @ApiProperty({
     type: [String],
     format: 'uuid',
-    description: 'Proyectos a los que pertenece, heredados incluidos',
+    description: 'Projects it belongs to, inherited included',
   })
   projects: string[];
 
@@ -407,13 +427,28 @@ export class AssetDto implements Asset {
   @ApiProperty({ type: AssetConnectionDto, nullable: true })
   connection: AssetConnectionDto | null;
 
+  @ApiProperty({
+    type: AssetConnectionDto,
+    nullable: true,
+    description: 'Previous address, if it was changed by hand',
+  })
+  previousConnection: AssetConnectionDto | null;
+
+  @ApiProperty({
+    type: () => ConnectionSuggestionDto,
+    nullable: true,
+    description:
+      'Suggested address (Proxmox or DNS) when the server stops responding; never applied automatically',
+  })
+  connectionSuggestion: ConnectionSuggestionDto | null;
+
   @ApiProperty({ type: AssetCredentialsDto })
   credentials: AssetCredentialsDto;
 
   @ApiProperty({
     enum: SSH_AUTH_MODES,
     description:
-      'Clave estática o certificados de vida corta de la CA SSH (DESIGN §6)',
+      'Static key or short-lived certificates from the SSH CA (DESIGN §6)',
   })
   sshAuth: SshAuthMode;
 
@@ -424,7 +459,7 @@ export class AssetDto implements Asset {
     type: AdminAccessDto,
     nullable: true,
     description:
-      'Acceso interactivo de administración instalado por el script (terminal); null si no lo tiene',
+      'Interactive administration access installed by the script (terminal); null if it does not have it',
   })
   adminAccess: AdminAccess | null;
 
@@ -433,21 +468,29 @@ export class AssetDto implements Asset {
     format: 'uuid',
     nullable: true,
     description:
-      'Asset no retirado que ya tiene el machine-id de este servidor; mientras esté puesto, la recolección no guarda nada',
+      'Non-retired asset that already has this server machine-id; while set, the collection saves nothing',
   })
   duplicateOfId: string | null;
 
   @ApiPropertyOptional({
     type: () => AssetSummaryDto,
     nullable: true,
-    description: 'Solo en GET /assets/:id',
+    description: 'Only in GET /assets/:id',
   })
   duplicateOf?: AssetSummaryDto | null;
 
   @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'Only in GET /assets/:id of a duplicate: pinned fingerprint of the original. If it differs from this one, merging them requires `assets.host_key` and typing the name of the original',
+  })
+  duplicateOfHostKey?: string | null;
+
+  @ApiPropertyOptional({
     type: () => [AssetSummaryDto],
     description:
-      'Solo en GET /assets/:id: assets marcados como duplicados de este',
+      'Only in GET /assets/:id: assets marked as duplicates of this one',
   })
   duplicates?: AssetSummaryDto[];
 
@@ -456,7 +499,7 @@ export class AssetDto implements Asset {
 
   @ApiProperty({
     description:
-      'Descubrimientos completos sin verlo (missing); a RECONCILE_RETIRE_AFTER pasa a retired',
+      'Complete discoveries without seeing it (missing); at RECONCILE_RETIRE_AFTER it becomes retired',
   })
   missingRuns: number;
 
@@ -465,7 +508,7 @@ export class AssetDto implements Asset {
 
   @ApiProperty({
     description:
-      'Retirado por la reconciliación (no a mano): vuelve a active si reaparece',
+      'Retired by reconciliation (not by hand): goes back to active if it reappears',
   })
   retiredAuto: boolean;
 
@@ -502,11 +545,11 @@ export class DockerResourceDto extends AssetSummaryDto implements DockerResource
   @ApiProperty({
     type: 'integer',
     description:
-      'Contenedores activos que lo usan (en las imágenes, de cualquier host)',
+      'Active containers using it (for images, on any host)',
   })
   containers: number;
 
-  @ApiProperty({ description: 'false = sin uso (ningún contenedor activo)' })
+  @ApiProperty({ description: 'false = unused (no active container)' })
   inUse: boolean;
 }
 
@@ -519,7 +562,7 @@ export class DockerHostResourcesDto implements DockerHostResources {
 
   @ApiProperty({
     type: [DockerResourceDto],
-    description: 'Imágenes del host (stores), las use o no algún contenedor',
+    description: 'Images of the host (stores), whether or not a container uses them',
   })
   images: DockerResourceDto[];
 }
@@ -531,7 +574,7 @@ export class AssetTreeSummaryNodeDto
   @ApiProperty({
     type: String,
     nullable: true,
-    description: 'Nombre descubierto, solo si está renombrado',
+    description: 'Discovered name, only if renamed',
   })
   discoveredName: string | null;
 
@@ -544,7 +587,7 @@ export class AssetTreeSummaryNodeDto
   @ApiProperty({
     type: [String],
     format: 'uuid',
-    description: 'Proyectos (heredados incluidos)',
+    description: 'Projects (inherited included)',
   })
   projects: string[];
 
@@ -552,7 +595,7 @@ export class AssetTreeSummaryNodeDto
     type: String,
     nullable: true,
     description:
-      'Host de conexión (o IPv4) de un servidor, IPv4 de un CT/VM o puertos publicados de un contenedor',
+      'Connection host (or IPv4) of a server, IPv4 of a CT/VM or published ports of a container',
     example: '8080→80/tcp',
   })
   address: string | null;
@@ -560,7 +603,7 @@ export class AssetTreeSummaryNodeDto
   @ApiProperty({
     type: [String],
     description:
-      'IPs para la búsqueda `ip:`: host de conexión si es una IP, IPv4 por defecto e IPs de sus interfaces',
+      'IPs for the `ip:` search: connection host if it is an IP, default IPv4 and the IPs of its interfaces',
     example: ['10.0.0.12'],
   })
   ips: string[];
@@ -569,20 +612,20 @@ export class AssetTreeSummaryNodeDto
     enum: ASSET_RUNTIME_STATES,
     nullable: true,
     description:
-      'Estado de ejecución (Docker o Proxmox), aparte del de inventario',
+      'Runtime state (Docker or Proxmox), separate from the inventory status',
   })
   runtimeState: AssetRuntimeState | null;
 
   @ApiProperty({
     type: String,
     nullable: true,
-    description: 'Estado tal como lo da la fuente (`exited`, `created`…)',
+    description: 'State as given by the source (`exited`, `created`…)',
   })
   runtimeDetail: string | null;
 
   @ApiProperty({
     description:
-      'Findings `open` por severidad (los de un contenedor son los de su imagen), sin los de un kernel que no está en ejecución',
+      '`open` findings by severity (a container has those of its image), without those of a kernel that is not running',
     type: 'object',
     properties: Object.fromEntries(
       SEVERITIES.map((s) => [s, { type: 'integer' }]),
@@ -592,7 +635,7 @@ export class AssetTreeSummaryNodeDto
   openFindings: Record<Severity, number>;
 
   @ApiProperty({
-    description: 'Findings `open` CRITICAL y HIGH con versión corregida',
+    description: '`open` CRITICAL and HIGH findings with a fixed version',
     type: 'object',
     properties: { CRITICAL: { type: 'integer' }, HIGH: { type: 'integer' } },
     required: ['CRITICAL', 'HIGH'],
@@ -601,20 +644,20 @@ export class AssetTreeSummaryNodeDto
 
   @ApiPropertyOptional({
     description:
-      'Findings `open` de un kernel que no está en ejecución (o de sus cabeceras y herramientas): no cuentan en openFindings ni fixableFindings',
+      '`open` findings of a kernel that is not running (or of its headers and tools): they do not count in openFindings or fixableFindings',
     type: 'integer',
   })
   kernelNotRunningFindings?: number;
 
   @ApiProperty({
     description:
-      'La última recolección vio el sudoers por debajo de la versión que necesitan sus roles',
+      'The last collection saw the sudoers below the version its roles need',
   })
   sudoersOutdated: boolean;
 
   @ApiProperty({
     type: 'integer',
-    description: 'Avisos de recolección parcial de la última recolección',
+    description: 'Partial collection warnings of the last collection',
   })
   collectionWarnings: number;
 
@@ -622,13 +665,13 @@ export class AssetTreeSummaryNodeDto
     type: String,
     format: 'uuid',
     nullable: true,
-    description: 'Asset del que este es duplicado (mismo machine-id)',
+    description: 'Asset this one is a duplicate of (same machine-id)',
   })
   duplicateOf: string | null;
 
   @ApiProperty({
     description:
-      'Comparte machine-id con otros assets con host keys distintas (clon sin regenerar)',
+      'Shares its machine-id with other assets with different host keys (clone not regenerated)',
   })
   machineIdClone: boolean;
 
@@ -637,7 +680,7 @@ export class AssetTreeSummaryNodeDto
     format: 'date-time',
     nullable: true,
     description:
-      'Certificados: fin de validez (notAfter); dominios: caducidad del registro (RDAP); null en el resto',
+      'Certificates: end of validity (notAfter); domains: registration expiry (RDAP); null for the rest',
   })
   expiresAt: string | null;
 
@@ -645,13 +688,13 @@ export class AssetTreeSummaryNodeDto
     enum: DNS_CHECK_LEVELS,
     nullable: true,
     description:
-      'Registros DNS: aviso de colgante sin marcar como esperado (high: takeover o destino retirado; info: IP pública desconocida)',
+      'DNS records: dangling warning not marked as expected (high: takeover or retired target; info: unknown public IP)',
   })
   dnsWarning: DnsCheckLevel | null;
 
   @ApiProperty({
     description:
-      'Modo CA y el servidor no confía exactamente en las CA vigentes: hay que volver a ejecutar el script',
+      'CA mode and the server does not trust exactly the current CAs: the script must be run again',
   })
   sshCaOutdated: boolean;
 
@@ -659,13 +702,13 @@ export class AssetTreeSummaryNodeDto
     enum: ['root-password', 'root', 'password'],
     nullable: true,
     description:
-      'sshd admite el login de root o por contraseña (sshd -T, sudoers v7); null si no o sin datos',
+      'sshd allows root or password login (sshd -T, sudoers v7); null if not or without data',
   })
   sshdRisk: SshdRiskLevel | null;
 
   @ApiProperty({
     description:
-      'Escaneo desactivado por su política: sus findings no cuentan en openFindings/fixableFindings',
+      'Scanning disabled by its policy: its findings do not count in openFindings/fixableFindings',
   })
   scanDisabled: boolean;
 
@@ -678,12 +721,12 @@ export class CredentialRevocationDto implements CredentialRevocation {
   assetId: string;
 
   @ApiProperty({
-    description: 'Si se borró la clave del proveedor de secretos',
+    description: 'Whether the key was deleted from the secrets provider',
   })
   secretRemoved: boolean;
 
   @ApiProperty({
-    description: 'Comando para quitar el acceso de InfraWard del servidor',
+    description: 'Command to remove InfraWard access from the server',
   })
   command: string;
 }
@@ -722,7 +765,7 @@ export class AssetRelationWithPeerDto
 {
   @ApiProperty({
     type: AssetSummaryDto,
-    description: 'El otro extremo de la relación',
+    description: 'The other end of the relation',
   })
   peer: AssetSummaryDto;
 }
@@ -758,7 +801,7 @@ export class SnapshotSummaryDto implements SnapshotSummary {
     type: String,
     format: 'uuid',
     nullable: true,
-    description: 'Snapshot anterior con el que se calculó el diff',
+    description: 'Previous snapshot the diff was computed against',
   })
   previousId: string | null;
 
@@ -766,7 +809,7 @@ export class SnapshotSummaryDto implements SnapshotSummary {
     type: [SnapshotChangeSummaryDto],
     nullable: true,
     description:
-      'Cambios por sección respecto al anterior (null en el primero y en los anteriores al diff)',
+      'Changes by section compared to the previous one (null in the first one and in those before the diff)',
   })
   changeSummary: SnapshotChangeSummaryDto[] | null;
 }
