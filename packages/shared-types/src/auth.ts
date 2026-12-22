@@ -100,8 +100,8 @@ export interface LoginRequest {
  * Cómo se creó la cuenta: `local` (alta en Ajustes o administrador inicial, con contraseña) u
  * `oidc` (alta automática al entrar con el proveedor OIDC; sin contraseña).
  */
-/** Idiomas de la interfaz (issue #6): inglés por defecto y español. */
-export const UI_LANGUAGES = ['en', 'es'] as const;
+/** Idiomas de la interfaz (issue #6): inglés por defecto, español y ruso. */
+export const UI_LANGUAGES = ['en', 'es', 'ru'] as const;
 export type UiLanguage = (typeof UI_LANGUAGES)[number];
 
 export const USER_ORIGINS = ['local', 'oidc'] as const;
