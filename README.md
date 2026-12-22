@@ -18,7 +18,7 @@ Inventario inteligente de infraestructura: un CMDB ligero que se rellena solo. D
 - **Organización y operaciones en lote**: proyectos, etiquetas con estilo y políticas de inventario, búsqueda con sintaxis de filtros (`tag:prod ip:10.0.0.0/24 -estado:retirado`), acciones sobre varios assets a la vez y exportación a CSV o JSON.
 - **Paneles personalizables**: widgets en una rejilla editable, por usuario y por proyecto, con gráficos de evolución.
 - **Varias réplicas del worker**: colas por tipo de trabajo, límite de jobs por servidor, locks y líder en Redis.
-- **Inglés y español**: interfaz en los dos idiomas (inglés por defecto), elegido por cada usuario en su perfil o tomado del navegador.
+- **Inglés, español y ruso**: interfaz en los tres idiomas (inglés por defecto), elegido por cada usuario en su perfil o tomado del navegador.
 
 Pendiente: grabación de las sesiones de la terminal, gateway SSH con `ssh` nativo, proveedor Vaultwarden y workers remotos por sitio (ver [docs/DESIGN.md](docs/DESIGN.md)).
 

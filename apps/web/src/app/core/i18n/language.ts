@@ -7,7 +7,11 @@ export const LANGUAGE_STORAGE_KEY = 'infraward.lang';
 export const DEFAULT_LANGUAGE: UiLanguage = 'en';
 
 /** Locale de Angular (fechas y números) de cada idioma. */
-export const LOCALE_OF: Record<UiLanguage, string> = { en: 'en', es: 'es' };
+export const LOCALE_OF: Record<UiLanguage, string> = {
+  en: 'en',
+  es: 'es',
+  ru: 'ru',
+};
 
 export function isUiLanguage(value: unknown): value is UiLanguage {
   return typeof value === 'string' && (UI_LANGUAGES as readonly string[]).includes(value);
@@ -15,8 +19,8 @@ export function isUiLanguage(value: unknown): value is UiLanguage {
 
 /**
  * Idioma con el que arranca la web: el guardado (lo pone el login con la preferencia del usuario
- * o el selector) o, si no hay, el primero del navegador que se sepa (español si lo prefiere; si
- * no, inglés).
+ * o el selector) o, si no hay, el primer idioma compatible del navegador.
+ * Si ninguno es compatible, se usa el inglés.
  */
 export function initialLanguage(
   stored: string | null = readStored(),

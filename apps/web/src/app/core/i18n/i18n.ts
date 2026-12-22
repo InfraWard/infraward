@@ -48,21 +48,39 @@ export async function applyLanguage(
  * Idioma al arrancar (en el inicializador, tras recuperar la sesión): el del usuario si lo
  * eligió (y se guarda para el login de la próxima vez); si no, el guardado o el del navegador.
  */
-export function languageInitializer(): (userLocale: UiLanguage | null | undefined) => Promise<void> {
+export function languageInitializer(): (
+  userLocale: UiLanguage | null | undefined,
+) => Promise<void> {
   // En el contexto de inyección (antes de cualquier await).
   const transloco = inject(TranslocoService);
   const document = inject(DOCUMENT);
   const optimus = inject(Optimus, { optional: true });
   return async (userLocale) => {
     if (userLocale) storeLanguage(userLocale);
-    await applyLanguage(userLocale ?? initialLanguage(), transloco, document, optimus);
+    await applyLanguage(
+      userLocale ?? initialLanguage(),
+      transloco,
+      document,
+      optimus,
+    );
   };
 }
 
 /**
- * Plural sencillo: `<key>.one` con 1 y `<key>.other` con el resto, con `count` entre los
- * parámetros (`{{count}}` en el texto).
+ * Plural según el idioma activo: one/other para inglés y español,
+ * y las categorías de Intl.PluralRules para ruso.
  */
-export function plural(key: string, count: number, params: Record<string, unknown> = {}): string {
-  return translate(`${key}.${count === 1 ? 'one' : 'other'}`, { count, ...params });
+export function plural(
+  key: string,
+  count: number,
+  params: Record<string, unknown> = {},
+): string {
+  const form =
+    active === 'ru'
+      ? new Intl.PluralRules('ru').select(count)
+      : count === 1
+        ? 'one'
+        : 'other';
+
+  return translate(`${key}.${form}`, { count, ...params });
 }

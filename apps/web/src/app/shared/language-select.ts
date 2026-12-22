@@ -7,6 +7,12 @@ import { SelectModule } from '@openng/optimus-ui/select';
 import { LanguageService } from '../core/i18n/language.service';
 import { apiErrorMessage } from './api-errors';
 
+const LANGUAGE_LABELS: Record<UiLanguage, string> = {
+  en: 'English',
+  es: 'Español',
+  ru: 'Русский',
+};
+
 /**
  * Selector de idioma (issue #6). Con sesión se guarda en el usuario y la página se recarga (para
  * que fechas y números también cambien); sin sesión (login), solo en este navegador.
@@ -38,7 +44,7 @@ export class LanguageSelect {
 
   /** Cada idioma en su propio idioma (no se traduce). */
   protected readonly options = computed(() =>
-    UI_LANGUAGES.map((value) => ({ value, label: value === 'en' ? 'English' : 'Español' })),
+    UI_LANGUAGES.map((value) => ({ value, label: LANGUAGE_LABELS[value] })),
   );
 
   protected async change(lang: UiLanguage): Promise<void> {
@@ -47,7 +53,10 @@ export class LanguageSelect {
       if (this.persist()) await this.language.save(lang);
       else await this.language.useLocally(lang);
     } catch (err) {
-      this.messages?.add({ severity: 'error', summary: apiErrorMessage(err, translate('language.saveFailed')) });
+      this.messages?.add({
+        severity: 'error',
+        summary: apiErrorMessage(err, translate('language.saveFailed')),
+      });
     }
   }
 }

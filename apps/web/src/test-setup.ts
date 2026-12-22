@@ -6,6 +6,7 @@
 // solo a veces. Aquí se deja limpio lo que es global.
 import { registerLocaleData } from '@angular/common';
 import localeEs from '@angular/common/locales/es';
+import localeRu from '@angular/common/locales/ru';
 import {
   LOCALE_ID,
   createEnvironmentInjector,
@@ -22,15 +23,16 @@ import {
 } from '@jsverse/transloco';
 import en from '../public/i18n/en.json';
 import es from '../public/i18n/es.json';
+import ru from '../public/i18n/ru.json';
 import { primeSessionForTests } from './app/core/auth/auth.service';
 import { setUiTextTranslator } from '@infraward/shared-types';
 import { setActiveLanguage } from './app/core/i18n/i18n';
 
 // Textos (issue #6): los specs comprueban los de verdad en español, con los JSON de public/i18n.
 const TRANSLOCO: TranslocoTestingOptions = {
-  langs: { es, en },
+  langs: { es, en, ru },
   translocoConfig: {
-    availableLangs: ['en', 'es'],
+    availableLangs: ['en', 'es', 'ru'],
     defaultLang: 'es',
     fallbackLang: 'en',
     missingHandler: { useFallbackTranslation: true, logMissingKey: false },
@@ -41,16 +43,24 @@ const TRANSLOCO: TranslocoTestingOptions = {
 // principio (cada TestBed crea después la suya, con los mismos textos).
 const injector = createEnvironmentInjector(
   // Ámbito `root`: TranslocoService es `providedIn: 'root'`.
-  [{ provide: INJECTOR_SCOPE, useValue: 'root' }, provideTransloco({ config: TRANSLOCO.translocoConfig! })],
+  [
+    { provide: INJECTOR_SCOPE, useValue: 'root' },
+    provideTransloco({ config: TRANSLOCO.translocoConfig! }),
+  ],
   Injector.NULL as unknown as EnvironmentInjector,
 );
 const global = injector.get(TranslocoService);
 global.setTranslation(es, 'es');
 global.setTranslation(en, 'en');
+global.setTranslation(ru, 'ru');
 global.setActiveLang('es');
 setActiveLanguage('es');
-setUiTextTranslator((key, params) => global.translate(`sharedTypes.${key}`, params), 'es');
+setUiTextTranslator(
+  (key, params) => global.translate(`sharedTypes.${key}`, params),
+  'es',
+);
 registerLocaleData(localeEs);
+registerLocaleData(localeRu);
 const withTransloco = () =>
   TestBed.configureTestingModule({
     imports: [TranslocoTestingModule.forRoot(TRANSLOCO)],

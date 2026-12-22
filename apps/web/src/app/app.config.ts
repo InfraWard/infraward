@@ -5,6 +5,7 @@ import {
   withInterceptors,
 } from '@angular/common/http';
 import localeEs from '@angular/common/locales/es';
+import localeRu from '@angular/common/locales/ru';
 import { provideTransloco } from '@jsverse/transloco';
 import { UI_LANGUAGES } from '@infraward/shared-types';
 import {
@@ -25,8 +26,9 @@ import { activeLanguage, activeLocale, languageInitializer } from './core/i18n/i
 import { DEFAULT_LANGUAGE } from './core/i18n/language';
 import { HttpTranslocoLoader } from './core/i18n/transloco-loader';
 
-// El inglés va incluido en Angular; el español se registra.
+// El inglés va incluido en Angular; el español y el ruso se registran.
 registerLocaleData(localeEs);
+registerLocaleData(localeRu);
 
 export const appConfig: ApplicationConfig = {
   providers: [
